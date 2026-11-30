@@ -44,7 +44,7 @@ public class SysOperLogController extends BaseController
     /**
      * 查询详情
      */
-    @PreAuthorize("@ss.hasPermi('system:operLog:query')")
+    @PreAuthorize("@ss.hasPermi('system:operLog:detail')")
     @Operation(summary = "操作日志详情")
     @GetMapping("/detail")
     public AjaxResult detail(@RequestParam Long operId)

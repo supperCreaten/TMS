@@ -7,6 +7,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<resultMap type="com.tms.system.system.domain.vo.SysDeptVo" id="SysDeptResult">
 		<id     property="deptId"     column="dept_id"     />
 		<result property="parentId"   column="parent_id"   />
+		<result property="parentName" column="parent_name" />
+		<result property="companyType"    column="company_type"    />
+		<result property="companyId"      column="company_id"      />
+		<result property="companyName" column="company_name" />
 		<result property="ancestors"  column="ancestors"   />
 		<result property="deptName"   column="dept_name"   />
 		<result property="orderNum"   column="order_num"   />
@@ -24,10 +28,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</resultMap>
 
 	<sql id="selectDeptVo">
-        select d.dept_id, d.parent_id, ifnull(d.ancestors, '0') as ancestors, d.dept_name, d.order_num, d.leader, d.phone, d.email,
+        select d.dept_id, d.parent_id, d.company_type, d.company_id,
+               case d.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
+               ifnull(d.ancestors, '0') as ancestors, d.dept_name,
+               CASE WHEN d.parent_id = 0 THEN '主类目'
+                    ELSE (select p.dept_name from sys_dept p where p.dept_id = d.parent_id limit 1)
+               END as parent_name,
+               d.order_num, d.leader, d.phone, d.email,
                d.status, d.is_del, d.create_by, d.create_time, d.update_by, d.update_time,
                (select count(1) from sys_dept c where cast(c.parent_id as char) = cast(d.dept_id as char) and c.is_del = '0') > 0 as has_children
         from sys_dept d
+        left join tms_customer cu on d.company_type = 'customer' and cu.customer_id = d.company_id and cu.is_del = '0'
+        left join tms_carrier ca on d.company_type = 'carrier' and ca.carrier_id = d.company_id and ca.is_del = '0'
     </sql>
 
 	<select id="selectDeptList" parameterType="com.tms.system.system.domain.dto.SysDeptQuery" resultMap="SysDeptResult">
@@ -41,6 +53,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="status != null and status != ''">
 			AND d.status = #{status}
+		</if>
+		<if test="companyType != null and companyType != ''">
+			AND d.company_type = #{companyType}
+			<if test="companyId != null">
+				AND d.company_id = #{companyId}
+			</if>
 		</if>
 		order by d.parent_id, d.order_num
     </select>
@@ -67,6 +85,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		insert into sys_dept(
  			<if test="deptId != null and deptId != 0">dept_id,</if>
  			<if test="parentId != null">parent_id,</if>
+ 			company_type,
+ 			company_id,
  			<if test="ancestors != null and ancestors != ''">ancestors,</if>
  			<if test="deptName != null and deptName != ''">dept_name,</if>
  			<if test="orderNum != null">order_num,</if>
@@ -82,6 +102,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		)values(
  			<if test="deptId != null and deptId != 0">#{deptId},</if>
  			<if test="parentId != null">#{parentId},</if>
+ 			<choose>
+ 				<when test="companyType != null and companyType != ''">#{companyType},</when>
+ 				<otherwise>'platform',</otherwise>
+ 			</choose>
+ 			#{companyId,jdbcType=BIGINT},
  			<if test="ancestors != null and ancestors != ''">#{ancestors},</if>
  			<if test="deptName != null and deptName != ''">#{deptName},</if>
  			<if test="orderNum != null">#{orderNum},</if>

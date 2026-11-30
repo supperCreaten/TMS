@@ -12,6 +12,7 @@ import com.tms.system.order.service.ITmsOrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,6 +28,7 @@ public class TmsOrderController extends BaseController {
     @Autowired
     private ITmsOrderService orderService;
 
+    @PreAuthorize("@ss.hasPermi('order:list')")
     @Operation(summary = "查询订单分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody TmsOrderQuery query) {
@@ -39,6 +41,7 @@ public class TmsOrderController extends BaseController {
     /**
      * 新增订单（含货物明细）
      */
+    @PreAuthorize("@ss.hasPermi('order:create')")
     @Log(title = "订单管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增订单")
     @PostMapping("/insert")
@@ -54,6 +57,7 @@ public class TmsOrderController extends BaseController {
     /**
      * 修改订单（含货物明细）
      */
+    @PreAuthorize("@ss.hasPermi('order:edit')")
     @Log(title = "订单管理", businessType = BusinessType.UPDATE)
     @Operation(summary = "修改订单")
     @PostMapping("/update")
@@ -66,9 +70,51 @@ public class TmsOrderController extends BaseController {
         }
     }
 
-    @Operation(summary = "查询订单分页列表")
-    @PostMapping("/queryById/{orederId}")
-    public AjaxResult  queryById(@PathVariable("orederId") Long orederId) {
-        return success(orderService.selectOrderById(orederId));
+    /**
+     * 订单详情
+     *
+     * @param orderId 订单id
+     * @return 订单详细信息
+     */
+    @PreAuthorize("@ss.hasPermi('order:detail')")
+    @Operation(summary = "查询订单详情")
+    @PostMapping("/queryById/{orderId}")
+    public AjaxResult queryById(@PathVariable("orderId") Long orderId) {
+        return success(orderService.selectOrderById(orderId));
+    }
+
+    /**
+     * 删除订单
+     *
+     * @param ids 订单id集合
+     *
+     */
+    @PreAuthorize("@ss.hasPermi('order:delete')")
+    @Operation(summary = "删除订单")
+    @PostMapping("/delete")
+    public AjaxResult delete(@RequestBody List<Long> ids) {
+        try {
+            orderService.deleteBatchById(ids);
+            return toAjax(true);
+        } catch (Exception e) {
+            throw new SecurityException(e);
+        }
+    }
+    /**
+     * 接单
+     *
+     * @param ids 订单id集合
+     *
+     */
+    @PreAuthorize("@ss.hasPermi('order:take')")
+    @Operation(summary = "删除订单")
+    @PostMapping("/takeOrder")
+    public AjaxResult takeOrder(@RequestBody List<Long> ids) {
+        try {
+            orderService.takeOrderByIds(ids);
+            return toAjax(true);
+        } catch (Exception e) {
+            throw new SecurityException(e);
+        }
     }
 }

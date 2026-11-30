@@ -17,6 +17,7 @@ export default function AuthUser(props: AuthUserProps) {
   const tableRef = useRef<BasicTableRef<RoleUserRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
   const [saving, setSaving] = useState(false)
+  const [orgQuery, setOrgQuery] = useState<Record<string, unknown> | null>(null)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -55,9 +56,26 @@ export default function AuthUser(props: AuthUserProps) {
   }, [roleId])
 
   useEffect(() => {
-    if (!visible) return
+    if (!visible || !roleId) {
+      setOrgQuery(null)
+      return
+    }
+    let cancelled = false
+    const loadOrg = async () => {
+      const data = (await api.getRoleDetail({ roleId })) || {}
+      if (cancelled) return
+      const companyType = data.companyType || "platform"
+      setOrgQuery({
+        companyType,
+        ...(companyType === "customer" || companyType === "carrier" ? { companyId: data.companyId } : {}),
+      })
+    }
+    void loadOrg()
     void loadSelectedUsers()
-  }, [visible, loadSelectedUsers])
+    return () => {
+      cancelled = true
+    }
+  }, [visible, roleId, loadSelectedUsers])
 
   const handleSave = async () => {
     if (!selectedKeys.length) {
@@ -102,18 +120,21 @@ export default function AuthUser(props: AuthUserProps) {
           onSearch={() => void tableRef.current?.refresh({ resetCurrent: true })}
         />
         <div className="h-105">
-          <BasicTable<RoleUserRow>
+          {orgQuery ? <BasicTable<RoleUserRow>
             ref={tableRef}
             rowKey="userId"
             columns={columns}
             request={api.getUserList}
-            searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
+            searchParams={() => ({
+              ...getParams(searchRef.current?.getFieldsValue(true) ?? {}),
+              ...(orgQuery ?? {}),
+            })}
             tableProps={{
               size: "small",
               selectedRowKeys: selectedKeys,
               onSelectChange: (keys) => setSelectedKeys(keys as Array<string | number>),
             }}
-          />
+          /> : null}
         </div>
       </div>
     </BasicDialog>

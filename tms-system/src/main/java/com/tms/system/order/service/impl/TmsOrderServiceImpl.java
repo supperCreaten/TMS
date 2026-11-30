@@ -1,9 +1,11 @@
 package com.tms.system.order.service.impl;
 
+import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
 import com.tms.system.order.domain.dto.TmsOrderCargoSaveReq;
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
+import com.tms.system.order.domain.dto.TmsOrderTakeReq;
 import com.tms.system.order.domain.vo.TmsOrderCargoVo;
 import com.tms.system.order.domain.vo.TmsOrderVo;
 import com.tms.system.order.mapper.TmsOrderCargoMapper;
@@ -125,5 +127,21 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             throw new RuntimeException(e);
         }
 
+    }
+
+    public void deleteBatchById(List<Long> orderIds) {
+        if (orderIds == null || orderIds.isEmpty()) {
+            throw new RuntimeException("主键id集合不能为空");
+        }
+        tmsOrderMapper.deleteOrderByIds(orderIds);
+        tmsOrderCargoMapper.deleteCargoByOrderIds(orderIds);
+    }
+
+    public void takeOrderByIds(List<Long> orderIds){
+        TmsOrderTakeReq orderTakeReq = new TmsOrderTakeReq();
+        Long companyId = SecurityUtils.getCompanyId();
+        orderTakeReq.setOrderIds(orderIds);
+        orderTakeReq.setCarrierId(companyId);
+        tmsOrderMapper.takeOrderByIds(orderTakeReq);
     }
 }

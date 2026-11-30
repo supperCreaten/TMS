@@ -10,6 +10,7 @@ import com.tms.system.system.domain.dto.SysPostSaveReq;
 import com.tms.system.system.domain.vo.SysPostVo;
 import com.tms.system.system.mapper.SysPostMapper;
 import com.tms.system.system.service.ISysPostService;
+import com.tms.system.system.service.OrgAccessService;
 
 /**
  * 岗位信息 服务实现
@@ -21,12 +22,17 @@ public class SysPostServiceImpl implements ISysPostService {
     @Autowired
     private SysPostMapper postMapper;
 
+    @Autowired
+    private OrgAccessService orgAccessService;
+
     /**
      * 查询岗位列表
      */
     @Override
     public List<SysPostVo> selectPostList(SysPostQuery query) {
-        return postMapper.selectPostList(query == null ? new SysPostQuery() : query);
+        SysPostQuery safeQuery = query == null ? new SysPostQuery() : query;
+        orgAccessService.applyPostQuery(safeQuery);
+        return postMapper.selectPostList(safeQuery);
     }
 
     /**
@@ -34,7 +40,11 @@ public class SysPostServiceImpl implements ISysPostService {
      */
     @Override
     public SysPostVo selectPostById(Long postId) {
-        return postMapper.selectPostById(postId);
+        SysPostVo post = postMapper.selectPostById(postId);
+        if (post != null) {
+            orgAccessService.assertRecord(post.getCompanyType(), post.getCompanyId());
+        }
+        return post;
     }
 
     /**
@@ -68,6 +78,7 @@ public class SysPostServiceImpl implements ISysPostService {
      */
     @Override
     public int insertPost(SysPostSaveReq post) {
+        orgAccessService.preparePost(post, false);
         if (StringUtils.isEmpty(post.getStatus())) {
             post.setStatus(UserConstants.NORMAL);
         }
@@ -79,6 +90,7 @@ public class SysPostServiceImpl implements ISysPostService {
      */
     @Override
     public int updatePost(SysPostSaveReq post) {
+        orgAccessService.preparePost(post, true);
         return postMapper.updatePost(post);
     }
 
@@ -87,6 +99,10 @@ public class SysPostServiceImpl implements ISysPostService {
      */
     @Override
     public int deletePostById(Long postId) {
+        SysPostVo existing = postMapper.selectPostById(postId);
+        if (existing != null) {
+            orgAccessService.assertRecord(existing.getCompanyType(), existing.getCompanyId());
+        }
         return postMapper.deletePostById(postId);
     }
 }

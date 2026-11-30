@@ -44,6 +44,22 @@ public class TmsOrderVo {
     private String customerName;
 
     /**
+     * 承运商ID
+     */
+    private Long carrierId;
+
+    /**
+     * 承运商名称（关联 tms_carrier）
+     */
+    private String carrierName;
+
+    /**
+     * 接单时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date takeOrderTime;
+
+    /**
      * 下单时间
      */
     private String orderTime;

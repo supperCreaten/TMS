@@ -5,139 +5,36 @@ import ContentSection from "@/components/ContentSection"
 import EditableTextCell from "@/components/EditableTextCell"
 import InputText from "@/components/InputText"
 import LayoutTitle from "@/components/LayoutTitle"
-import type { CargoRow, CargoTotals, FormConfig, OrderCargoItem } from "@/interface"
-import { formartPositiveInteger, trimTrailingZeros } from "@/utils/format/decimal"
-import { validateTableDataSource, type TableFieldRule } from "@/utils/table"
-import NP from "number-precision"
+import type { CargoRow, FormConfig, OrderWizardState, PageType, RootState } from "@/interface"
+import { formartPositiveInteger } from "@/utils/format/decimal"
+import { validateTableDataSource } from "@/utils/table"
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
-import type { ColProps, TableProps } from "tdesign-react"
+import type { TableProps } from "tdesign-react"
 import { Button, DatePicker, Form, MessagePlugin, Select } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
-import { ORDER_DICT } from "../constants"
-import { PartyInfoCard, PartyInfoPair } from "./PartyInfoCard"
+import {
+  ADDRESS_COL,
+  calcCargoTotals,
+  CARGO_TABLE_RULES,
+  CARGO_TABLE_SCROLL,
+  createEmptyCargoRow,
+  formatCargoTotal,
+  initialOrderWizardState,
+  ORDER_DICT,
+  PARTY_COL,
+  toCargoRow,
+} from "../constants"
+import { PartyInfoCard, PartyInfoPair } from "../components/PartyInfoCard"
 import "./index.css"
 import api from "@/api"
 import useDict from "@/hooks/use-dict"
 import { useSearchParams } from "react-router-dom"
 import { pickByFormConfig } from "@/utils/format/form"
-
-/** TDesign 12 栅格：xl 一行 3，md 一行 2，更小屏一行 1；地址始终整行 */
-const PARTY_COL: ColProps = { xl: 4, md: 6, sm: 12, xs: 12 }
-const ADDRESS_COL: ColProps = { xl: 12, md: 12, sm: 12, xs: 12 }
-
-/** 货物表虚拟滚动：超过阈值才启用；行高兼容货物名称多行 */
-const CARGO_TABLE_SCROLL = {
-  type: "virtual" as const,
-  threshold: 50,
-  rowHeight: 72,
-  isFixedRowHeight: false,
-  bufferSize: 10,
-}
-
-function createEmptyCargoRow(): CargoRow {
-  return {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    cargoName: "",
-    cargoType: "",
-    quantity: "",
-    unit: "",
-    weight: "",
-    vehicleType: "",
-    vehicleLength: "",
-    vehicleCount: "",
-  }
-}
-
-function toCargoRow(item: OrderCargoItem): CargoRow {
-  return {
-    id: item.id ?? item.cargoId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    cargoName: item.cargoName != null ? String(item.cargoName) : "",
-    cargoType: item.cargoType != null ? String(item.cargoType) : "",
-    quantity: item.quantity != null ? String(item.quantity) : "",
-    unit: item.unit != null ? String(item.unit) : "",
-    weight: item.weight != null ? String(item.weight) : "",
-    vehicleType: item.vehicleType != null ? String(item.vehicleType) : "",
-    vehicleLength: item.vehicleLength != null ? String(item.vehicleLength) : "",
-    vehicleCount: item.vehicleCount != null ? String(item.vehicleCount) : "",
-  }
-}
-
-const EMPTY_CARGO_TOTALS: CargoTotals = { quantity: 0, weight: 0, vehicleCount: 0 }
-
-function sumCargoField(rows: CargoRow[], field: "quantity" | "weight" | "vehicleCount") {
-  return rows.reduce((acc, row) => {
-    const raw = row[field]
-    if (raw == null || raw === "") return acc
-    const n = Number(raw)
-    if (!Number.isFinite(n)) return acc
-    return NP.plus(acc, n)
-  }, 0)
-}
-
-function calcCargoTotals(rows: CargoRow[]): CargoTotals {
-  return {
-    quantity: sumCargoField(rows, "quantity"),
-    weight: sumCargoField(rows, "weight"),
-    vehicleCount: sumCargoField(rows, "vehicleCount"),
-  }
-}
-
-function formatCargoTotal(value: number, decimalPlaces?: number) {
-  if (!Number.isFinite(value) || value === 0) return "0"
-  if (decimalPlaces == null) return String(NP.round(value, 0))
-  return trimTrailingZeros(NP.round(value, decimalPlaces).toFixed(decimalPlaces)) || "0"
-}
-
-type CustomerOption = { label: string; value: string | number }
-
-type OrderWizardState = {
-  cargoTotals: CargoTotals
-  loading: boolean
-  submitting: boolean
-  sendAreaList: string[]
-  receiverAreaList: string[]
-  customerList: CustomerOption[]
-}
-
-const initialOrderWizardState: OrderWizardState = {
-  cargoTotals: EMPTY_CARGO_TOTALS,
-  loading: false,
-  submitting: false,
-  sendAreaList: [],
-  receiverAreaList: [],
-  customerList: [],
-}
-
+import { useSelector } from "react-redux"
 function orderWizardReducer(state: OrderWizardState, patch: Partial<OrderWizardState>): OrderWizardState {
   return { ...state, ...patch }
 }
-
-/** 货物表数据校验规则（校验 getDataSource，不改行内样式） */
-const CARGO_TABLE_RULES: TableFieldRule<CargoRow>[] = [
-  { field: "cargoName", required: "货物名称不能为空" },
-  { field: "cargoType", required: "货物类型不能为空" },
-  {
-    field: "quantity",
-    required: "数量不能为空",
-    validator: (value) => {
-      if (value == null || value === "") return undefined
-      return formartPositiveInteger(String(value)) === String(value) ? undefined : "数量不能为空"
-    },
-  },
-  { field: "unit", required: "单位不能为空" },
-  { field: "vehicleType", required: "车辆类型不能为空" },
-  { field: "vehicleLength", required: "车辆长度不能为空" },
-  {
-    field: "vehicleCount",
-    required: "用车数量不能为空",
-    validator: (value) => {
-      if (value == null || value === "") return undefined
-      return formartPositiveInteger(String(value)) === String(value) ? undefined : "用车数量须为正整数"
-    },
-  },
-]
-
-export default function OrderWizard(props: { mode: "create" | "edit" }) {
+export default function OrderWizard(props: { mode: PageType }) {
   const { mode } = props
   const tableRef = useRef<BasicTableRef<CargoRow>>(null)
   const [baseInfoForm] = Form.useForm()
@@ -145,7 +42,8 @@ export default function OrderWizard(props: { mode: "create" | "edit" }) {
   const [receiverForm] = Form.useForm()
   const [searchParams] = useSearchParams()
   const [state, dispatch] = useReducer(orderWizardReducer, initialOrderWizardState)
-  const { cargoTotals, loading, submitting, sendAreaList, receiverAreaList, customerList } = state
+  const { companyId, companyName } = useSelector((state: RootState) => state.user.userInfo)
+  const { cargoTotals, loading, submitting, sendAreaList, receiverAreaList } = state
   const dict = useDict([
     ORDER_DICT.orderSource,
     ORDER_DICT.transportType,
@@ -164,14 +62,6 @@ export default function OrderWizard(props: { mode: "create" | "edit" }) {
     const rows = tableRef.current?.getDataSource() ?? []
     dispatch({ cargoTotals: calcCargoTotals(rows) })
   }, [])
-  const getCustomerList = useCallback(async () => {
-    dispatch({ customerList: [] })
-    const data = await api.customerAllQuery()
-    const list = data || []
-    dispatch({
-      customerList: list.map((v) => ({ label: v.customerName, value: v.customerId })),
-    })
-  }, [])
   const commitCargoPatch = useCallback(
     (rowId: string | number, patch: Partial<CargoRow>) => {
       tableRef.current?.updateRowByKey(rowId, patch)
@@ -185,12 +75,15 @@ export default function OrderWizard(props: { mode: "create" | "edit" }) {
     refreshCargoTotals()
   }, [refreshCargoTotals])
   useEffect(() => {
-    const request = async () => {
-      await getCustomerList()
-      const orderId = searchParams.get("orderId")
-      orderId && getOrderDetail(orderId)
+    const orderId = searchParams.get("orderId")
+    if (!orderId) {
+      baseInfoForm.setFieldsValue({
+        ...baseInfoForm.getFieldsValue(true),
+        customerId: companyId,
+        customerName: companyName,
+      })
     }
-    request()
+    orderId && getOrderDetail(orderId)
   }, [])
   // 基础信息
   const basicFormConfig = useMemo<FormConfig[]>(
@@ -201,24 +94,34 @@ export default function OrderWizard(props: { mode: "create" | "edit" }) {
         component: <InputText placeholder="自动生成" disabled />,
       },
       {
-        name: "customerId",
+        name: "customerName",
         label: "客户名称",
         rules: [{ required: true, message: "请选择客户名称" }],
-        component: (
-          <Select
-            placeholder="请选择客户名称"
-            clearable
-            filterable
-            options={customerList}
-            scroll={{ type: "virtual", threshold: 50 }}
-          />
-        ),
+        component: <InputText disabled />,
       },
+      ...(mode === "edit"
+        ? [
+            {
+              name: "carrierName",
+              label: "承运商名称",
+              component: <InputText disabled />,
+            },
+          ]
+        : []),
       {
         name: "createTime",
         label: "下单时间",
         component: <InputText disabled />,
       },
+      ...(mode === "edit"
+        ? [
+            {
+              name: "takeOrderTime",
+              label: "接单时间",
+              component: <InputText disabled />,
+            },
+          ]
+        : []),
       {
         name: "orderSource",
         label: "订单来源",
@@ -254,7 +157,7 @@ export default function OrderWizard(props: { mode: "create" | "edit" }) {
         component: <InputText clearable placeholder="请输入" positive decimalPlaces={2} suffix="元" />,
       },
     ],
-    [mode, customerList, orderSourceOptions, transportTypeOptions],
+    [mode, orderSourceOptions, transportTypeOptions],
   )
   // 发货人信息
   const senderFormConfig = useMemo<FormConfig[]>(
@@ -568,13 +471,7 @@ export default function OrderWizard(props: { mode: "create" | "edit" }) {
       <ContentSection.Content>
         <LayoutTitle title="基础信息" className="rounded-none bg-transparent">
           <div className="order-wizard-basic flex flex-col gap-3">
-            <BasicForm
-              form={baseInfoForm}
-              className="order-wizard-basic__form"
-              formConfig={basicFormConfig}
-              labelWidth={110}
-              gutter={[16, 0]}
-            />
+            <BasicForm form={baseInfoForm} formConfig={basicFormConfig} labelWidth={110} gutter={[16, 0]} />
             <PartyInfoPair
               sender={<PartyInfoCard variant="sender" formConfig={senderFormConfig} form={senderForm} />}
               receiver={<PartyInfoCard variant="receiver" formConfig={receiverFormConfig} form={receiverForm} />}
@@ -584,7 +481,6 @@ export default function OrderWizard(props: { mode: "create" | "edit" }) {
         <LayoutTitle
           title="货物信息"
           className="rounded-none bg-transparent"
-          contentClassName="order-wizard-cargo"
           actions={
             <Button
               theme="primary"

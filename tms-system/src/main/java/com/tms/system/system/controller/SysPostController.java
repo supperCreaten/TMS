@@ -37,7 +37,7 @@ public class SysPostController extends BaseController {
     /**
      * 岗位分页列表
      */
-    @PreAuthorize("@ss.hasPermi('system:post:list')")
+    @PreAuthorize("@ss.hasAnyPermi('system:post:list,system:user:add,system:user:edit')")
     @Operation(summary = "岗位分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) SysPostQuery query) {
@@ -50,7 +50,7 @@ public class SysPostController extends BaseController {
     /**
      * 新增岗位
      */
-    @PreAuthorize("@ss.hasPermi('system:post:edit')")
+    @PreAuthorize("@ss.hasPermi('system:post:add')")
     @Log(title = "岗位管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增岗位")
     @PostMapping("/insert")
@@ -84,7 +84,7 @@ public class SysPostController extends BaseController {
     /**
      * 岗位详情
      */
-    @PreAuthorize("@ss.hasPermi('system:post:query')")
+    @PreAuthorize("@ss.hasPermi('system:post:detail')")
     @Operation(summary = "岗位详情")
     @GetMapping("/detail")
     public AjaxResult detail(@RequestParam Long postId) {
@@ -94,7 +94,7 @@ public class SysPostController extends BaseController {
     /**
      * 删除岗位
      */
-    @PreAuthorize("@ss.hasPermi('system:post:remove')")
+    @PreAuthorize("@ss.hasPermi('system:post:delete')")
     @Log(title = "岗位管理", businessType = BusinessType.DELETE, bizId = "#postId")
     @Operation(summary = "删除岗位")
     @GetMapping("/delete")

@@ -60,7 +60,7 @@ public class SysRoleController extends BaseController
     private SysPermissionService permissionService;
 
     /** 角色分页列表 */
-    @PreAuthorize("@ss.hasPermi('system:role:list')")
+    @PreAuthorize("@ss.hasAnyPermi('system:role:list,system:user:add,system:user:edit,system:user:authRole')")
     @Operation(summary = "角色分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) SysRoleQuery query)
@@ -71,7 +71,7 @@ public class SysRoleController extends BaseController
     }
 
     /** 新增角色 */
-    @PreAuthorize("@ss.hasPermi('system:role:edit')")
+    @PreAuthorize("@ss.hasPermi('system:role:add')")
     @Log(title = "角色管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增角色")
     @PostMapping("/insert")
@@ -120,7 +120,7 @@ public class SysRoleController extends BaseController
     }
 
     /** 角色详情 */
-    @PreAuthorize("@ss.hasPermi('system:role:query')")
+    @PreAuthorize("@ss.hasPermi('system:role:detail')")
     @Operation(summary = "角色详情")
     @GetMapping("/detail")
     public AjaxResult detail(@RequestParam Long roleId)
@@ -139,7 +139,7 @@ public class SysRoleController extends BaseController
     }
 
     /** 角色已分配菜单 */
-    @PreAuthorize("@ss.hasPermi('system:role:query')")
+    @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Operation(summary = "查询角色菜单")
     @GetMapping("/roleToMenu")
     public AjaxResult roleToMenu(@RequestParam Long roleId)
@@ -161,7 +161,7 @@ public class SysRoleController extends BaseController
     }
 
     /** 角色已分配用户 */
-    @PreAuthorize("@ss.hasPermi('system:role:list')")
+    @PreAuthorize("@ss.hasPermi('system:role:authUser')")
     @Operation(summary = "查询角色用户")
     @GetMapping("/roleToUser")
     public AjaxResult roleToUser(@RequestParam Long roleId)
@@ -174,7 +174,7 @@ public class SysRoleController extends BaseController
     }
 
     /** 保存角色用户 */
-    @PreAuthorize("@ss.hasPermi('system:role:edit')")
+    @PreAuthorize("@ss.hasPermi('system:role:authUser')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT, bizId = "#body['roleId']")
     @Operation(summary = "保存角色用户")
     @PostMapping("/saveUserToRole")
@@ -184,7 +184,7 @@ public class SysRoleController extends BaseController
     }
 
     /** 取消角色用户授权 */
-    @PreAuthorize("@ss.hasPermi('system:role:edit')")
+    @PreAuthorize("@ss.hasPermi('system:role:authUser')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT, bizId = "#body['roleId']")
     @Operation(summary = "取消角色用户")
     @PostMapping("/cancelUserToRole")
@@ -194,7 +194,7 @@ public class SysRoleController extends BaseController
     }
 
     /** 删除角色 */
-    @PreAuthorize("@ss.hasPermi('system:role:remove')")
+    @PreAuthorize("@ss.hasPermi('system:role:delete')")
     @Log(title = "角色管理", businessType = BusinessType.DELETE, bizId = "#roleId")
     @Operation(summary = "删除角色")
     @GetMapping("/delete")

@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSelector, createSlice } from "@reduxjs/toolkit";
 import type { UserInfoPayload } from "@/interface";
 import api from "@/api";
 import { logout } from "@/utils/auth";
@@ -66,3 +66,23 @@ const userSlice = createSlice({
 
 export const { setUserInfo } = userSlice.actions;
 export default userSlice.reducer;
+
+export type UserScope = {
+  permissions: string[];
+  companyType?: string;
+  companyId?: string | number;
+};
+
+/** 登录用户权限与组织范围。结果按 user slice 记忆化，避免每次返回新对象触发重复渲染。 */
+export const selectUserScope = createSelector(
+  (state: { user: { permissions: string[]; userInfo?: Record<string, unknown> } }) => state.user,
+  (user): UserScope => {
+    const rawType = user.userInfo?.companyType;
+    const rawId = user.userInfo?.companyId;
+    return {
+      permissions: user.permissions,
+      companyType: typeof rawType === "string" ? rawType : undefined,
+      companyId: typeof rawId === "string" || typeof rawId === "number" ? rawId : undefined,
+    };
+  },
+);

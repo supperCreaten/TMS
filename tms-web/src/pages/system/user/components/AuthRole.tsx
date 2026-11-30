@@ -30,14 +30,15 @@ export default function AuthRole(props: AuthRoleProps) {
     const init = async () => {
       dispatch({ loading: true })
       try {
-        const [roleRes, detail] = await Promise.all([
-          api.getRoleList<{ roleId: string | number; roleName: string; roleKey?: string }>({
-            pageNum: 1,
-            pageSize: 500,
-            status: "0",
-          }),
-          api.getUserDetail({ userId }),
-        ])
+        const detail = (await api.getUserDetail({ userId })) || {}
+        const companyType = detail.companyType || "platform"
+        const roleRes = await api.getRoleList<{ roleId: string | number; roleName: string; roleKey?: string }>({
+          pageNum: 1,
+          pageSize: 500,
+          status: "0",
+          companyType,
+          ...(companyType === "customer" || companyType === "carrier" ? { companyId: detail.companyId } : {}),
+        })
         const rows = Array.isArray(roleRes?.rows) ? roleRes.rows : []
         dispatch({
           roleOptions: rows.map((item) => ({

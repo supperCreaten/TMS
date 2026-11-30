@@ -65,7 +65,9 @@ public interface SysRoleMapper {
      * @param roleName 角色名称
      * @return 角色信息
      */
-    SysRoleVo checkRoleNameUnique(String roleName);
+    SysRoleVo checkRoleNameUnique(@org.apache.ibatis.annotations.Param("roleName") String roleName,
+            @org.apache.ibatis.annotations.Param("companyType") String companyType,
+            @org.apache.ibatis.annotations.Param("companyId") Long companyId);
 
     /**
      * 校验权限字符是否唯一
@@ -73,7 +75,9 @@ public interface SysRoleMapper {
      * @param roleKey 权限字符
      * @return 角色信息
      */
-    SysRoleVo checkRoleKeyUnique(String roleKey);
+    SysRoleVo checkRoleKeyUnique(@org.apache.ibatis.annotations.Param("roleKey") String roleKey,
+            @org.apache.ibatis.annotations.Param("companyType") String companyType,
+            @org.apache.ibatis.annotations.Param("companyId") Long companyId);
 
     /**
      * 校验角色编码是否唯一

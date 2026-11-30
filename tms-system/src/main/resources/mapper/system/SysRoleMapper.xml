@@ -9,6 +9,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="roleCode"           column="role_code"             />
 		<result property="roleKey"            column="role_key"              />
 		<result property="roleName"           column="role_name"             />
+		<result property="companyType"            column="company_type"              />
+		<result property="companyId"              column="company_id"                />
+		<result property="companyName"        column="company_name"          />
 		<result property="roleSort"           column="order_num"             />
 		<result property="status"             column="status"                />
 		<result property="isDel"              column="is_del"                />
@@ -22,21 +25,27 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</resultMap>
 	
 	<sql id="selectRoleVo">
-	    select distinct r.role_id, r.role_name, r.role_code, r.role_key, r.order_num,
-            r.status, r.is_del, r.create_by, r.create_time, r.remark 
+	    select distinct r.role_id, r.role_name, r.role_code, r.role_key, r.company_type, r.company_id,
+            case r.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
+            r.order_num, r.status, r.is_del, r.create_by, r.create_time, r.remark
         from sys_role r
 	        left join sys_user_role ur on ur.role_id = r.role_id
 	        left join sys_user u on u.user_id = ur.user_id
+	        left join tms_customer cu on r.company_type = 'customer' and cu.customer_id = r.company_id and cu.is_del = '0'
+	        left join tms_carrier ca on r.company_type = 'carrier' and ca.carrier_id = r.company_id and ca.is_del = '0'
     </sql>
     
     <select id="selectRoleList" parameterType="com.tms.system.system.domain.dto.SysRoleQuery" resultMap="SysRoleResult">
-		select r.role_id, r.role_name, r.role_code, r.role_key, r.order_num,
-		       r.status, r.is_del, r.create_by, r.create_time, r.remark,
+		select r.role_id, r.role_name, r.role_code, r.role_key, r.company_type, r.company_id,
+		       case r.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
+		       r.order_num, r.status, r.is_del, r.create_by, r.create_time, r.remark,
 		       (select count(1)
 		          from sys_user_role ur
 		         inner join sys_user u on u.user_id = ur.user_id and u.is_del = 0
 		         where ur.role_id = r.role_id) as user_count
 		from sys_role r
+		left join tms_customer cu on r.company_type = 'customer' and cu.customer_id = r.company_id and cu.is_del = '0'
+		left join tms_carrier ca on r.company_type = 'carrier' and ca.carrier_id = r.company_id and ca.is_del = '0'
 		where r.is_del = '0'
 		<if test="roleId != null and roleId != 0">
 			AND r.role_id = #{roleId}
@@ -52,6 +61,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="roleKey != null and roleKey != ''">
 			AND r.role_key like concat('%', #{roleKey}, '%')
+		</if>
+		<if test="companyType != null and companyType != ''">
+			AND r.company_type = #{companyType}
+			<if test="companyId != null">
+				AND r.company_id = #{companyId}
+			</if>
 		</if>
 		order by r.order_num
 	</select>
@@ -84,14 +99,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		WHERE r.is_del = '0' and u.account = #{userName}
 	</select>
 	
-	<select id="checkRoleNameUnique" parameterType="String" resultMap="SysRoleResult">
+	<select id="checkRoleNameUnique" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
-		 where r.role_name=#{roleName} and r.is_del = '0' limit 1
+		 where r.role_name=#{roleName} and r.is_del = '0'
+		<if test="companyType != null and companyType != ''">
+			AND r.company_type = #{companyType}
+			<choose>
+				<when test="companyId != null">AND r.company_id = #{companyId}</when>
+				<otherwise>AND r.company_id = 0</otherwise>
+			</choose>
+		</if>
+		 limit 1
 	</select>
 	
-	<select id="checkRoleKeyUnique" parameterType="String" resultMap="SysRoleResult">
+	<select id="checkRoleKeyUnique" resultMap="SysRoleResult">
 		<include refid="selectRoleVo"/>
-		 where r.role_key=#{roleKey} and r.is_del = '0' limit 1
+		 where r.role_key=#{roleKey} and r.is_del = '0'
+		<if test="companyType != null and companyType != ''">
+			AND r.company_type = #{companyType}
+			<choose>
+				<when test="companyId != null">AND r.company_id = #{companyId}</when>
+				<otherwise>AND r.company_id = 0</otherwise>
+			</choose>
+		</if>
+		 limit 1
 	</select>
 
 	<select id="checkRoleCodeUnique" parameterType="String" resultMap="SysRoleResult">
@@ -105,6 +136,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="roleName != null and roleName != ''">role_name,</if>
  			<if test="roleCode != null and roleCode != ''">role_code,</if>
  			<if test="roleKey != null and roleKey != ''">role_key,</if>
+ 			company_type,
+ 			company_id,
  			<if test="roleSort != null">order_num,</if>
  			<if test="status != null and status != ''">status,</if>
  			<if test="remark != null and remark != ''">remark,</if>
@@ -118,6 +151,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="roleName != null and roleName != ''">#{roleName},</if>
  			<if test="roleCode != null and roleCode != ''">#{roleCode},</if>
  			<if test="roleKey != null and roleKey != ''">#{roleKey},</if>
+ 			<choose>
+ 				<when test="companyType != null and companyType != ''">#{companyType},</when>
+ 				<otherwise>'platform',</otherwise>
+ 			</choose>
+ 			#{companyId,jdbcType=BIGINT},
  			<if test="roleSort != null">#{roleSort},</if>
  			<if test="status != null and status != ''">#{status},</if>
  			<if test="remark != null and remark != ''">#{remark},</if>

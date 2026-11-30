@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import {
   Button,
   Card,
@@ -16,18 +17,16 @@ import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
-import type {
-  DeptTreeNode,
-  FormConfig,
-  UserPageState,
-  UserRow,
-} from "@/interface"
+import type { DeptTreeNode, FormConfig, UserPageState, UserRow } from "@/interface"
+import { selectUserScope } from "@/store/modules/user"
+import { useOrgTypeSearch } from "@/hooks/use-org-type-search"
 import { getParams, showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import InputText from "@/components/InputText"
 import AddUser from "./components/AddUser"
 import AuthRole from "./components/AuthRole"
 import ResetPwd from "./components/ResetPwd"
+import { isPlatformOperator } from "@/utils/org"
 
 const initialUserPageState: UserPageState = {
   deptKeyword: "",
@@ -63,8 +62,8 @@ function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNod
   })) as DeptTreeNode[]
 }
 
-async function loadDeptChildren(parentId: string | number) {
-  const data = await api.getDepts({ lazy: true, parentId, status: "0" })
+async function loadDeptChildren(parentId: string | number, org: Record<string, unknown> = {}) {
+  const data = await api.getDepts({ lazy: true, parentId, status: "0", ...org })
   return toLazyDeptNodes(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [])
 }
 
@@ -73,40 +72,48 @@ export default function UserPage() {
   const tableRef = useRef<BasicTableRef<UserRow>>(null)
   const [state, dispatch] = useReducer(userPageReducer, initialUserPageState)
   const { deptKeyword, deptTree, selectedDeptId, selectedKeys, userDialog, authDialog, resetPwdDialog } = state
+  const { permissions, companyType, companyId } = useSelector(selectUserScope)
+  const platform = isPlatformOperator(companyType)
   /** 首屏部门数据就绪后再挂载 Tree，避免 TDesign Tree 在未 mount 完时异步 setState */
   const [deptTreeReady, setDeptTreeReady] = useState(false)
+  const selectedDeptIdRef = useRef<string | null>(null)
+  const selectedDeptNameRef = useRef<string | undefined>(undefined)
+  selectedDeptIdRef.current = selectedDeptId ?? null
+
+  const orgSearch = useOrgTypeSearch(platform, companyId, searchRef)
+  const { scope } = orgSearch
 
   const treeKeys = useMemo(() => ({ label: "deptName", value: "deptId", children: "children" }), [])
-  const selectedDeptIdRef = useRef<string | null>(null)
-  selectedDeptIdRef.current = selectedDeptId ?? null
   const isDeptSearch = Boolean(deptKeyword.trim())
 
   const loadDeptTree = useCallback(async (keyword = "") => {
     const text = keyword.trim()
+    const org = scope(getParams(searchRef.current?.getFieldsValue(true) ?? {}))
     try {
       if (text) {
-        const data = await api.getDepts({ status: "0", deptName: text })
+        const data = await api.getDepts({ status: "0", deptName: text, ...org })
         dispatch({
           deptTree: normalizeDeptTree(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []),
         })
         return
       }
-      dispatch({ deptTree: await loadDeptChildren(0) })
+      dispatch({ deptTree: await loadDeptChildren(0, org) })
     } finally {
       setDeptTreeReady(true)
     }
-  }, [])
+  }, [scope])
 
   const onTreeLoad = useCallback<NonNullable<TreeProps["load"]>>(async (node) => {
-    return loadDeptChildren(node.value as string | number)
-  }, [])
+    const org = scope(getParams(searchRef.current?.getFieldsValue(true) ?? {}))
+    return loadDeptChildren(node.value as string | number, org)
+  }, [scope])
 
   useEffect(() => {
     void loadDeptTree(deptKeyword)
   }, [deptKeyword, loadDeptTree])
 
-  const formConfig = useMemo<FormConfig[]>(
-    () => [
+  const formConfig = useMemo<FormConfig[]>(() => {
+    const baseFormConfig = [
       {
         label: "账号",
         name: "account",
@@ -122,12 +129,12 @@ export default function UserPage() {
         name: "phone",
         component: <InputText clearable placeholder="请输入手机号码" />,
       },
-    ],
-    [],
-  )
+    ]
+    return [...baseFormConfig, ...orgSearch.fields]
+  }, [orgSearch.fields])
 
   const handleSearch = () => {
-     tableRef.current?.refresh({ resetCurrent: true })
+    tableRef.current?.refresh({ resetCurrent: true })
   }
 
   const openAdd = useCallback(
@@ -138,6 +145,7 @@ export default function UserPage() {
           title: userId ? "修改用户" : "新增用户",
           userId,
           defaultDeptId: userId ? undefined : selectedDeptId,
+          defaultDeptName: userId ? undefined : selectedDeptNameRef.current,
         },
       })
     },
@@ -202,6 +210,22 @@ export default function UserPage() {
         ellipsis: true,
       },
       {
+        title: "组织类型",
+        colKey: "companyType",
+        align: "center" as const,
+        width: 110,
+        cell: ({ row }: { row: UserRow }) =>
+          row.companyType === "customer" ? "客户" : row.companyType === "carrier" ? "承运商" : "平台内部",
+      },
+      {
+        title: "公司",
+        colKey: "companyName",
+        align: "center" as const,
+        minWidth: 160,
+        ellipsis: true,
+        cell: ({ row }: { row: UserRow }) => row.companyName || "-",
+      },
+      {
         title: "部门",
         colKey: "deptName",
         align: "center",
@@ -264,17 +288,20 @@ export default function UserPage() {
               {
                 key: "edit",
                 label: "修改",
+                visible: permissions.includes("system:user:edit"),
                 onClick: () => openAdd(String(row.userId)),
               },
               {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
+                visible: permissions.includes("system:user:delete"),
                 onClick: () => handleDelete([row]),
               },
               {
                 key: "resetPwd",
                 label: "重置密码",
+                visible: permissions.includes("system:user:resetPwd"),
                 onClick: () =>
                   dispatch({
                     resetPwdDialog: {
@@ -288,6 +315,7 @@ export default function UserPage() {
               {
                 key: "authRole",
                 label: "分配角色",
+                visible: permissions.includes("system:user:authRole"),
                 onClick: () =>
                   dispatch({
                     authDialog: {
@@ -302,15 +330,17 @@ export default function UserPage() {
         ),
       },
     ],
-    [openAdd, handleDelete],
+    [openAdd, handleDelete, permissions],
   )
 
   const onTreeActive: TreeProps["onActive"] = (_value, context) => {
-    const raw = context?.node?.value ?? (context?.node?.data as { deptId?: string | number } | undefined)?.deptId
+    const data = context?.node?.data as { deptId?: string | number; deptName?: string } | undefined
+    const raw = context?.node?.value ?? data?.deptId
     if (raw == null || raw === "") return
     const next = String(raw)
     if (next === selectedDeptIdRef.current) return
     selectedDeptIdRef.current = next
+    selectedDeptNameRef.current = data?.deptName || (context?.node?.label != null ? String(context.node.label) : undefined)
     dispatch({ selectedDeptId: next })
     void tableRef.current?.refresh({ resetCurrent: true })
   }
@@ -318,19 +348,32 @@ export default function UserPage() {
   return (
     <TableSection>
       <TableSection.Header>
-        <SearchBox ref={searchRef} formConfig={formConfig} fieldsPerRow={3} onSearch={handleSearch} />
+        <SearchBox
+          ref={searchRef}
+          formConfig={formConfig}
+          fieldsPerRow={3}
+          formProps={{ onValuesChange: orgSearch.onValuesChange }}
+          onReset={orgSearch.reset}
+          onSearch={handleSearch}
+        />
       </TableSection.Header>
 
       <TableSection.ToolbarRight>
-        <Button theme="primary" icon={<AddIcon />} onClick={() => openAdd()}>
-          新增
-        </Button>
-        <Button theme="danger" variant="outline" icon={<DeleteIcon />} onClick={handleToolbarDelete}>
-          删除
-        </Button>
-        <Button theme="warning" variant="outline" icon={<FileExportIcon />}>
-          导出
-        </Button>
+        {permissions.includes("system:user:add") && (
+          <Button theme="primary" icon={<AddIcon />} onClick={() => openAdd()}>
+            新增
+          </Button>
+        )}
+        {permissions.includes("system:user:delete") && (
+          <Button theme="danger" variant="outline" icon={<DeleteIcon />} onClick={handleToolbarDelete}>
+            删除
+          </Button>
+        )}
+        {permissions.includes("system:user:export") && (
+          <Button theme="warning" variant="outline" icon={<FileExportIcon />}>
+            导出
+          </Button>
+        )}
       </TableSection.ToolbarRight>
 
       <TableSection.Content>
@@ -375,14 +418,12 @@ export default function UserPage() {
                 rowKey="userId"
                 columns={columns}
                 request={api.getUserList}
-                searchParams={() =>
-                  getParams({
-                    ...(searchRef.current?.getFieldsValue(true) ?? {}),
-                    ...(selectedDeptId ? { deptId: selectedDeptId } : {}),
-                  })
-                }
+                searchParams={() => ({
+                  ...orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {})),
+                  ...(selectedDeptIdRef.current ? { deptId: selectedDeptIdRef.current } : {}),
+                })}
                 tableProps={{
-                  tableLayout: "auto",
+                  tableLayout: "fixed",
                   selectedRowKeys: selectedKeys,
                   onSelectChange: (keys) => dispatch({ selectedKeys: keys as Array<string | number> }),
                 }}
@@ -397,6 +438,7 @@ export default function UserPage() {
             title={userDialog.title}
             userId={userDialog.userId}
             defaultDeptId={userDialog.defaultDeptId}
+            defaultDeptName={userDialog.defaultDeptName}
             onClose={(submitted) => {
               dispatch({ userDialog: { visible: false, title: "" } })
               if (submitted) {

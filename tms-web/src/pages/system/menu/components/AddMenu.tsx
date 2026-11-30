@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Form, InputNumber, Radio, Select, TreeSelect, type TreeSelectProps } from "tdesign-react"
+import { Form, InputNumber, Radio, Select } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
+import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
 import { createIconList } from "@/icons"
 import type { AddMenuProps, FormConfig, MenuDetail, MenuFormValues, MenuTreeNode } from "@/interface"
@@ -18,7 +19,6 @@ import {
   shouldShowFrameFields,
   shouldShowIcon,
   shouldShowMenuDetailFields,
-  shouldShowRouteFields,
 } from "../constants"
 import { MENU_TYPE } from "@/constants/menu"
 import InputText from "@/components/InputText"
@@ -39,6 +39,8 @@ const initialValues: MenuFormValues = {
   keepAlive: "1",
   status: "0",
   orderNum: 0,
+  parentId: "0",
+  parentName: "主类目",
 }
 
 function asOptionValue(value?: string | number, fallback = "0") {
@@ -49,19 +51,15 @@ function toLazyMenuNodes(list: MenuTreeNode[] = []): MenuTreeNode[] {
   return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "menuId" }) as MenuTreeNode[]
 }
 
-async function loadMenuChildren(parentId: string | number) {
-  const data = await api.getMenus({ lazy: true, parentId })
-  return toLazyMenuNodes(Array.isArray(data) ? (data as MenuTreeNode[]) : [])
-}
-
-function buildParentTreeData(list: MenuTreeNode[] = []): MenuTreeNode[] {
-  return [{ menuId: "0", menuName: "主类目", children: list.length ? list : true }]
-}
+/** 打开弹窗不预拉列表。根节点标记为可展开，展开时才请求子级。 */
+const ROOT_PARENT_TREE: MenuTreeNode[] = [{ menuId: "0", menuName: "主类目", children: true }]
 
 function mapDetailToForm(data?: MenuDetail): MenuFormValues {
+  const parentId = data?.parentId != null && data.parentId !== "" ? String(data.parentId) : "0"
   return {
-    parentId: data?.parentId != null && data.parentId !== "" ? data.parentId : "0",
-    menuType: data?.menuType ?? MENU_TYPE.DIRECTORY,
+    parentId,
+    parentName: data?.parentName || (parentId === "0" ? "主类目" : ""),
+    menuType: data?.menuType ?? "",
     icon: data?.icon || undefined,
     menuName: data?.menuName,
     orderNum: data?.orderNum ?? 0,
@@ -77,7 +75,6 @@ function mapDetailToForm(data?: MenuDetail): MenuFormValues {
 function buildSubmitPayload(values?: MenuFormValues, menuId?: string) {
   const menuType = values?.menuType ?? MENU_TYPE.DIRECTORY
   const isMenuLike = menuType === MENU_TYPE.MENU || menuType === MENU_TYPE.PAGE
-  const isButton = menuType === MENU_TYPE.BUTTON
   const keepAlive = isMenuLike ? (values?.keepAlive ?? "1") : "0"
 
   return {
@@ -85,46 +82,49 @@ function buildSubmitPayload(values?: MenuFormValues, menuId?: string) {
     menuName: values?.menuName,
     menuType,
     parentId: values?.parentId ?? "0",
+    parentName: values?.parentName ?? "主类目",
     icon: values?.icon,
-    perms: values?.perms,
     orderNum: values?.orderNum ?? 0,
     status: values?.status ?? "0",
     visible: values?.hidden ?? "0",
     isCache: keepAliveToIsCache(keepAlive),
     isFrame: values?.isFrame ?? "1",
-    ...(!isButton ? { path: values?.path ?? "" } : {}),
+    path: values?.path ?? ""
   }
 }
 
 export type { AddMenuProps } from "@/interface"
 
 export default function AddMenu(props: AddMenuProps) {
-  const { visible, title, menuId, onClose } = props
+  const { visible, title, menuId, parentName, onClose } = props
   const [form] = Form.useForm()
-  const menuType = (Form.useWatch("menuType", form) as number | undefined) ?? MENU_TYPE.DIRECTORY
-  const [treeData, setTreeData] = useState<MenuTreeNode[]>([])
+  const menuType = (Form.useWatch("menuType", form) as string | undefined) ?? ''
+  const parentId = Form.useWatch("parentId", form) as string | undefined
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = title === "修改菜单"
+
+  const loadMenuChildren = useCallback(async (parentId: string | number) => {
+    const data = await api.getMenus({ lazy: true, parentId })
+    return toLazyMenuNodes(Array.isArray(data) ? (data as MenuTreeNode[]) : [])
+  }, [])
 
   const formConfig = useMemo((): FormConfig[] => {
     const fields: FormConfig[] = [
       {
         label: "上级菜单",
-        name: "parentId",
+        name: "parentName",
         colProps: { span: 12 },
         rules: [{ required: true, message: "请选择上级菜单" }],
         component: (
-          <TreeSelect
-            clearable
-            filterable
+          <LazyNameTreeSelect
+            nodeId={parentId}
+            onNodeId={(id) => form.setFieldsValue({ parentId: id })}
+            data={ROOT_PARENT_TREE as never}
+            idKey="menuId"
+            nameKey="menuName"
+            loadChildren={loadMenuChildren}
             placeholder="请选择上级菜单"
-            data={treeData as TreeSelectProps["data"]}
-            keys={{ label: "menuName", value: "menuId", children: "children" }}
-            treeProps={{
-              load: async (node) => loadMenuChildren(node.value as string | number),
-            }}
-            popupProps={{ overlayInnerStyle: { maxHeight: 360 } }}
           />
         ),
       },
@@ -181,27 +181,18 @@ export default function AddMenu(props: AddMenuProps) {
         component: <Radio.Group options={FRAME_OPTIONS} />,
       })
     }
-
-    if (shouldShowRouteFields(menuType)) {
-      fields.push({
-        label: "路由地址",
-        name: "path",
-        colProps: { span: 6 },
-        rules: [{ required: true, message: "请输入路由地址" }],
-        component: <InputText clearable placeholder="如 user；外链填完整 URL" />,
-      })
-    }
-
-    if (menuType !== MENU_TYPE.PAGE) {
-      fields.push({
-        label: "权限字符",
-        name: "perms",
-        colProps: { span: shouldShowRouteFields(menuType) ? 6 : 12 },
-        rules: menuType === MENU_TYPE.BUTTON ? [{ required: true, message: "请输入权限标识" }] : undefined,
-        component: <InputText clearable placeholder="如 system:user:list" />,
-      })
-    }
-
+    fields.push({
+      label: "路由地址",
+      name: "path",
+      colProps: { span: 6 },
+      rules: [{ required: true, message: "请输入路由地址" }],
+      component: (
+        <InputText
+          clearable
+          placeholder={menuType === MENU_TYPE.PAGE ? "如 create，对应 /order/create" : "如 user；外链填完整 URL"}
+        />
+      ),
+    })
     if (shouldShowMenuDetailFields(menuType)) {
       fields.push({
         label: "是否缓存",
@@ -228,25 +219,16 @@ export default function AddMenu(props: AddMenuProps) {
     })
 
     return fields
-  }, [menuType, treeData])
-
-  const loadTreeData = useCallback(async () => {
-    try {
-      const list = await loadMenuChildren(0)
-      setTreeData(buildParentTreeData(list))
-    } catch {
-      setTreeData(buildParentTreeData())
-    }
-  }, [])
+  }, [form, loadMenuChildren, menuType, parentId])
 
   useEffect(() => {
     if (!visible) return
     const init = async () => {
       setLoading(true)
       try {
-        await loadTreeData()
         if (menuId && title === "新增菜单") {
-          form.setFieldsValue({ parentId: menuId })
+          form.setFieldsValue({ parentId: String(menuId), parentName: parentName || "" })
+          return
         }
         if (!isEdit || !menuId) return
         const data = await api.getMenuDetail({ menuId })
@@ -256,7 +238,7 @@ export default function AddMenu(props: AddMenuProps) {
       }
     }
     init()
-  }, [visible, menuId, title, isEdit, form, loadTreeData])
+  }, [visible, menuId, parentName, title, isEdit, form])
 
   const handleSubmit = async () => {
     const validate = await form.validate()

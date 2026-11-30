@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import type {
   AddRowPosition,
   RefreshOptions,
+  TableQueryAction,
+  TableQueryState,
   UseTableQueryOptions,
   UseTableQueryReturn,
 } from "@/interface"
@@ -11,9 +13,46 @@ export type {
   AddRowPosition,
   RefreshOptions,
   TablePageResult,
+  TableQueryAction,
+  TableQueryState,
   UseTableQueryOptions,
   UseTableQueryReturn,
 } from "@/interface"
+
+function tableQueryReducer<T extends TableRowData>(
+  state: TableQueryState<T>,
+  action: TableQueryAction<T>,
+): TableQueryState<T> {
+  switch (action.type) {
+    case "FETCH_START":
+      return state.loading ? state : { ...state, loading: true }
+    case "FETCH_SUCCESS":
+      return {
+        ...state,
+        dataSource: action.rows,
+        total: action.total,
+        loading: false,
+      }
+    case "FETCH_END":
+      return state.loading ? { ...state, loading: false } : state
+    case "PAGE_CHANGE":
+      return {
+        ...state,
+        current: action.current,
+        pageSize: action.pageSize,
+      }
+    case "GO_FIRST":
+      return state.current === 1 ? state : { ...state, current: 1 }
+    case "SET_DATA":
+      return {
+        ...state,
+        dataSource: action.dataSource,
+        total: action.total,
+      }
+    default:
+      return state
+  }
+}
 
 /**
  * 表格数据与分页。
@@ -35,11 +74,14 @@ export default function useTableQuery<T extends TableRowData>(
   const isRemote = typeof request === "function"
   const isSearchParamsGetter = typeof searchParams === "function"
 
-  const [current, setCurrent] = useState(defaultCurrent)
-  const [pageSize, setPageSize] = useState(defaultPageSize)
-  const [loading, setLoading] = useState(false)
-  const [total, setTotal] = useState(0)
-  const [dataSource, setDataSource] = useState<T[]>([])
+  const [state, dispatch] = useReducer(tableQueryReducer<T>, {
+    current: defaultCurrent,
+    pageSize: defaultPageSize,
+    loading: false,
+    total: 0,
+    dataSource: [],
+  })
+  const { current, pageSize, loading, total, dataSource } = state
 
   const currentRef = useRef(current)
   const pageSizeRef = useRef(pageSize)
@@ -83,7 +125,7 @@ export default function useTableQuery<T extends TableRowData>(
       /** 当前请求是否仍是最新一次 */
       const isLatest = () => fetchId === fetchIdRef.current
 
-      setLoading(true)
+      dispatch({ type: "FETCH_START" })
       try {
         const page = nextCurrent ?? currentRef.current
         const size = nextPageSize ?? pageSizeRef.current
@@ -98,10 +140,13 @@ export default function useTableQuery<T extends TableRowData>(
         })
         if (!isLatest()) return
         const rows = data?.rows || []
-        setDataSource(rows)
-        setTotal(Number(data.total) || 0)
+        dispatch({
+          type: "FETCH_SUCCESS",
+          rows,
+          total: Number(data.total) || 0,
+        })
       } finally {
-        if (isLatest()) setLoading(false)
+        if (isLatest()) dispatch({ type: "FETCH_END" })
       }
     },
     [enablePagination, resolveSearchParams],
@@ -109,8 +154,8 @@ export default function useTableQuery<T extends TableRowData>(
 
   /** 页码重置为第 1 页（同步更新 state 与 ref） */
   const goFirstPage = useCallback(() => {
-    setCurrent(1)
     currentRef.current = 1
+    dispatch({ type: "GO_FIRST" })
   }, [])
 
   /**
@@ -133,21 +178,25 @@ export default function useTableQuery<T extends TableRowData>(
   /** TDesign 分页 onChange：更新页码并拉取对应页数据 */
   const onPageChange = useCallback(
     (pageInfo: PageInfo) => {
-      setCurrent(pageInfo.current)
-      setPageSize(pageInfo.pageSize)
+      currentRef.current = pageInfo.current
+      pageSizeRef.current = pageInfo.pageSize
+      dispatch({
+        type: "PAGE_CHANGE",
+        current: pageInfo.current,
+        pageSize: pageInfo.pageSize,
+      })
       void fetchData(pageInfo.current, pageInfo.pageSize)
     },
     [fetchData],
   )
 
-  /** 本地更新 dataSource，并同步 total（勿在 setState updater 内再调 setState） */
+  /** 本地更新 dataSource，并同步 total */
   const patchLocalData = useCallback(
     (updater: (prev: T[]) => T[]) => {
       if (isRemote) return
       const next = updater(dataSourceRef.current)
       dataSourceRef.current = next
-      setDataSource(next)
-      setTotal(next.length)
+      dispatch({ type: "SET_DATA", dataSource: next, total: next.length })
     },
     [isRemote],
   )

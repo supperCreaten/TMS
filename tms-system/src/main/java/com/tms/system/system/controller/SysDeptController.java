@@ -37,7 +37,7 @@ public class SysDeptController extends BaseController {
      * 部门列表。
      * lazy=true：按 parentId 返回直属子级（未传 parentId 则返回根节点）；否则返回完整树。
      */
-    @PreAuthorize("@ss.hasPermi('system:dept:list')")
+    @PreAuthorize("@ss.hasAnyPermi('system:dept:list,system:user:list,system:user:add,system:user:edit,system:post:add,system:post:edit')")
     @Operation(summary = "部门列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) SysDeptQuery query) {
@@ -56,7 +56,7 @@ public class SysDeptController extends BaseController {
     /**
      * 新增部门
      */
-    @PreAuthorize("@ss.hasPermi('system:dept:edit')")
+    @PreAuthorize("@ss.hasPermi('system:dept:add')")
     @Log(title = "部门管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增部门")
     @PostMapping("/insert")
@@ -88,7 +88,7 @@ public class SysDeptController extends BaseController {
     /**
      * 部门详情
      */
-    @PreAuthorize("@ss.hasPermi('system:dept:query')")
+    @PreAuthorize("@ss.hasPermi('system:dept:detail')")
     @Operation(summary = "部门详情")
     @GetMapping("/detail")
     public AjaxResult detail(@RequestParam Long deptId) {
@@ -98,7 +98,7 @@ public class SysDeptController extends BaseController {
     /**
      * 删除部门
      */
-    @PreAuthorize("@ss.hasPermi('system:dept:remove')")
+    @PreAuthorize("@ss.hasPermi('system:dept:delete')")
     @Log(title = "部门管理", businessType = BusinessType.DELETE, bizId = "#deptId")
     @Operation(summary = "删除部门")
     @GetMapping("/delete")

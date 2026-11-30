@@ -10,6 +10,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="waybillNo"             column="waybill_no"              />
 		<result property="customerId"            column="customer_id"             />
 		<result property="customerName"          column="customer_name"           />
+		<result property="carrierId"             column="carrier_id"              />
+		<result property="carrierName"           column="carrier_name"            />
+		<result property="takeOrderTime"         column="take_order_time"         />
 		<result property="orderStatus"           column="order_status"            />
 		<result property="orderSource"           column="order_source"            />
 		<result property="orderSourceText"       column="order_source_text"       />
@@ -48,39 +51,96 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			column="order_id" select="com.tms.system.order.mapper.TmsOrderCargoMapper.selectCargoListByOrderId" />
 	</resultMap>
 
+	<!-- 列表关联客户名称、承运商名称，下单时间取 create_time，接单时间取 take_order_time -->
 	<sql id="selectOrderVo">
-		select o.order_id, o.order_no, o.waybill_no, o.customer_id, c.customer_name,
-			o.order_status, o.order_source, o.transport_type, o.sender_name, o.sender_phone,
-			o.origin_province, o.origin_city, o.origin_district,
-			o.origin_province_text, o.origin_city_text, o.origin_district_text, o.sender_address,
-			o.receiver_name, o.receiver_phone,
-			o.destination_province, o.destination_city, o.destination_district,
-			o.destination_province_text, o.destination_city_text, o.destination_district_text, o.receiver_address,
-			o.expect_arrive_time, o.customer_quote,
-			(select d.dict_label from sys_dict_data d
-				inner join sys_dict t on t.dict_id = d.dict_id and t.is_del = '0'
-				where t.dict_code = 'tms_order_source'
-					and d.dict_value = o.order_source
-					and d.is_del = '0'
-				limit 1) as order_source_text,
-			(select d.dict_label from sys_dict_data d
-				inner join sys_dict t on t.dict_id = d.dict_id and t.is_del = '0'
-				where t.dict_code = 'tms_transport_type'
-					and d.dict_value = o.transport_type
-					and d.is_del = '0'
-				limit 1) as transport_type_text,
-			(select cgo.cargo_type from tms_order_cargo cgo
-				where cgo.order_id = o.order_id and cgo.is_del = '0'
-				order by cgo.sort_num asc, cgo.cargo_id asc limit 1) as cargo_type_summary,
-			(select ifnull(sum(cgo.quantity), 0) from tms_order_cargo cgo
-				where cgo.order_id = o.order_id and cgo.is_del = '0') as total_quantity,
-			(select ifnull(sum(cgo.weight), 0) from tms_order_cargo cgo
-				where cgo.order_id = o.order_id and cgo.is_del = '0') as total_weight,
-			(select ifnull(sum(cgo.vehicle_count), 0) from tms_order_cargo cgo
-				where cgo.order_id = o.order_id and cgo.is_del = '0') as total_vehicle_count,
-			o.is_del, o.create_by, o.create_time, o.update_by, o.update_time, o.remark
-		from tms_order o
-		left join tms_customer c on c.customer_id = o.customer_id and c.is_del = '0'
+		SELECT
+		o.order_id,
+		o.order_no,
+		o.waybill_no,
+		o.customer_id,
+		c.customer_name,
+		o.carrier_id,
+		ca.carrier_name,
+		o.take_order_time,
+		o.order_status,
+		o.order_source,
+		o.transport_type,
+		o.sender_name,
+		o.sender_phone,
+		o.origin_province,
+		o.origin_city,
+		o.origin_district,
+		o.origin_province_text,
+		o.origin_city_text,
+		o.origin_district_text,
+		o.sender_address,
+		o.receiver_name,
+		o.receiver_phone,
+		o.destination_province,
+		o.destination_city,
+		o.destination_district,
+		o.destination_province_text,
+		o.destination_city_text,
+		o.destination_district_text,
+		o.receiver_address,
+		o.expect_arrive_time,
+		o.customer_quote,
+		-- 字典翻译
+		dc.dict_label AS order_source_text,
+		dv.dict_label AS transport_type_text,
+		-- 货物首条类型（保留 LIMIT 1 子查询）
+		(SELECT cgo.cargo_type
+		FROM tms_order_cargo cgo
+		WHERE cgo.order_id = o.order_id
+		AND cgo.is_del = '0'
+		ORDER BY cgo.sort_num ASC, cgo.cargo_id ASC
+		LIMIT 1) AS cargo_type_summary,
+		-- 聚合统计（来自派生表，避免重复扫描）
+		IFNULL(cargo_agg.total_quantity, 0)      AS total_quantity,
+		IFNULL(cargo_agg.total_weight, 0)        AS total_weight,
+		IFNULL(cargo_agg.total_vehicle_count, 0) AS total_vehicle_count,
+		o.is_del,
+		o.create_by,
+		o.create_time,
+		o.update_by,
+		o.update_time,
+		o.remark
+		FROM tms_order o
+		-- 客户
+		LEFT JOIN tms_customer c
+		ON c.customer_id = o.customer_id
+		AND c.is_del = '0'
+		-- 承运商
+		LEFT JOIN tms_carrier ca
+		ON ca.carrier_id = o.carrier_id
+		AND ca.is_del = '0'
+		-- 订单来源字典
+		LEFT JOIN sys_dict tc
+		ON tc.dict_code = 'tms_order_source'
+		AND tc.is_del = '0'
+		LEFT JOIN sys_dict_data dc
+		ON dc.dict_id = tc.dict_id
+		AND dc.dict_value = o.order_source
+		AND dc.is_del = '0'
+		-- 运输方式字典
+		LEFT JOIN sys_dict tv
+		ON tv.dict_code = 'tms_transport_type'
+		AND tv.is_del = '0'
+		LEFT JOIN sys_dict_data dv
+		ON dv.dict_id = tv.dict_id
+		AND dv.dict_value = o.transport_type
+		AND dv.is_del = '0'
+		-- 货物聚合（一次扫描替代 3 个 SUM 子查询）
+		LEFT JOIN (
+		SELECT
+		order_id,
+		SUM(quantity)      AS total_quantity,
+		SUM(weight)        AS total_weight,
+		SUM(vehicle_count) AS total_vehicle_count
+		FROM tms_order_cargo
+		WHERE is_del = '0'
+		GROUP BY order_id
+		) cargo_agg ON cargo_agg.order_id = o.order_id
 	</sql>
 
 	<select id="selectOrderList" parameterType="com.tms.system.order.domain.dto.TmsOrderQuery" resultMap="TmsOrderVoResult">
@@ -94,6 +154,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="customerId != null">
 			AND o.customer_id = #{customerId}
+		</if>
+		<if test="customerName != null and customerName != ''">
+			AND c.customer_name like concat('%', #{customerName}, '%')
+		</if>
+		<if test="carrierName != null and carrierName != ''">
+			AND ca.carrier_name like concat('%', #{carrierName}, '%')
 		</if>
 		<if test="orderStatus != null and orderStatus != ''">
 			AND o.order_status = #{orderStatus}
@@ -126,7 +192,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			AND o.create_time &gt;= #{beginOrderTime}
 		</if>
 		<if test="endOrderTime != null">
-			AND o.create_time &lt;= #{endOrderTime}
+			AND o.create_time &lt; date_add(#{endOrderTime}, interval 1 day)
 		</if>
 		order by o.create_time desc
 	</select>
@@ -240,6 +306,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			update_time = sysdate()
 		</set>
 		where order_id = #{orderId}
+	</update>
+
+	<update id="takeOrderByIds" parameterType="com.tms.system.order.domain.dto.TmsOrderTakeReq">
+		update tms_order
+		<set>
+			<if test="carrierId != null and carrierId !=''">carrier_id = #{carrierId},</if>
+			order_status = 'accepted',
+			take_order_time = sysdate()
+		</set>
+		where order_id in
+		<foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+			#{orderId}
+		</foreach>
 	</update>
 
 	<update id="deleteOrderById" parameterType="Long">

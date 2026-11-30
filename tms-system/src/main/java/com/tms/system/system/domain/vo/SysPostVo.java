@@ -21,6 +21,18 @@ public class SysPostVo {
     /** 部门ID */
     private Long deptId;
 
+    /** 部门名称 */
+    private String deptName;
+
+    /** 组织类型 */
+    private String companyType;
+
+    /** 所属公司 ID。平台内部为空 */
+    private Long companyId;
+
+    /** 公司名称 */
+    private String companyName;
+
     /** 岗位排序 */
     private Integer postSort;
 

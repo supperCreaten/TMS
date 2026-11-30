@@ -122,3 +122,22 @@
   white-space: nowrap;
   line-height: var(--basic-table-cell-line-height);
 }
+
+/* 单元格内输入控件铺满列宽；单行文本域与输入框同高（32px） */
+.basic-table .t-input,
+.basic-table .t-textarea,
+.basic-table .t-select__wrap {
+  width: 100%;
+}
+
+.basic-table .t-textarea {
+  min-height: 32px;
+}
+
+.basic-table .t-textarea__inner {
+  min-height: 32px !important;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  line-height: 22px;
+  resize: none;
+}

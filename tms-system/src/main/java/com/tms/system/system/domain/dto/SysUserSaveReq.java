@@ -12,7 +12,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 用户新增/修改参数。必填与前端用户表单一致：昵称、归属部门、手机号、账号、岗位；密码仅新增必填。
+ * 用户新增/修改参数。昵称、手机号、账号必填，密码仅新增必填。
+ * 平台内部用户必填部门和岗位；客户、承运商用户必填所属公司。
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -37,9 +38,20 @@ public class SysUserSaveReq extends BaseEntity {
     @Size(max = 30, message = "用户昵称长度不能超过30个字符")
     private String nickName;
 
-    /** 归属部门 */
-    @NotBlank(message = "归属部门不能为空")
+    /** 归属部门。平台内部必填，客户和承运商用户留空 */
     private String deptId;
+
+    /** 部门名称。与 deptId 一起提交，落库以 deptId 为准 */
+    private String deptName;
+
+    /** 组织类型（platform 平台内部 customer 客户 carrier 承运商） */
+    private String companyType;
+
+    /** 所属公司 ID。客户为 customerId，承运商为 carrierId */
+    private Long companyId;
+
+    /** 为 true 时更新组织类型、公司、部门和岗位，避免资料修改把公司清空 */
+    private Boolean orgSpecified;
 
     /** 手机号码 */
     @NotBlank(message = "手机号码不能为空")
@@ -70,8 +82,7 @@ public class SysUserSaveReq extends BaseEntity {
     /** 账号状态（0启用 1禁用） */
     private String status;
 
-    /** 岗位 */
-    @NotBlank(message = "岗位不能为空")
+    /** 岗位。平台内部必填，客户和承运商用户留空 */
     private String postId;
 
     /** 角色组 */

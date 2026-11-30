@@ -39,7 +39,7 @@ public class TmsCarrierController extends BaseController {
     /**
      * 承运商分页列表
      */
-    @PreAuthorize("@ss.hasPermi('resource:carrier:list')")
+    @PreAuthorize("@ss.hasAnyPermi('resource:carrier:list,system:user:add,system:user:edit,system:role:add,system:role:edit,system:dept:add,system:dept:edit,system:post:add,system:post:edit')")
     @Operation(summary = "承运商分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsCarrierQuery query) {
@@ -52,7 +52,7 @@ public class TmsCarrierController extends BaseController {
     /**
      * 新增承运商
      */
-    @PreAuthorize("@ss.hasPermi('resource:carrier:edit')")
+    @PreAuthorize("@ss.hasPermi('resource:carrier:add')")
     @Log(title = "承运商管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增承运商")
     @PostMapping("/insert")
@@ -83,7 +83,7 @@ public class TmsCarrierController extends BaseController {
     /**
      * 承运商详情
      */
-    @PreAuthorize("@ss.hasPermi('resource:carrier:query')")
+    @PreAuthorize("@ss.hasPermi('resource:carrier:detail')")
     @Operation(summary = "承运商详情")
     @PostMapping("/queryById/{id}")
     public AjaxResult queryById(@PathVariable("id") Long id) {
@@ -93,7 +93,7 @@ public class TmsCarrierController extends BaseController {
     /**
      * 删除承运商
      */
-    @PreAuthorize("@ss.hasPermi('resource:carrier:remove')")
+    @PreAuthorize("@ss.hasPermi('resource:carrier:delete')")
     @Log(title = "承运商管理", businessType = BusinessType.DELETE)
     @Operation(summary = "删除承运商")
     @PostMapping("/delete")

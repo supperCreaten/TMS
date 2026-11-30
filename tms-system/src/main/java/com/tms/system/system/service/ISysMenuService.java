@@ -60,12 +60,25 @@ public interface ISysMenuService {
      Set<String> selectMenuPermsByRoleId(Long roleId);
 
     /**
+     * 查询全部菜单权限标识
+     *
+     * @return 权限列表
+     */
+    Set<String> selectMenuPerms();
+
+    /**
      * 根据用户ID查询菜单树信息
      *
      * @param userId 用户ID
      * @return 菜单列表
      */
      List<SysMenuVo> selectMenuTreeByUserId(Long userId);
+
+    /**
+     * 平台内部的超级管理员（用户 ID 为 1，或平台内部且角色权限字符为 admin）返回全部菜单。
+     * 客户、承运商里权限字符同为 admin 的角色不走这条，只按本公司角色菜单返回。
+     */
+    boolean grantsAllMenus(Long userId);
 
     /**
      * 根据角色ID查询菜单树信息
@@ -138,13 +151,6 @@ public interface ISysMenuService {
      * @return 结果
      */
     int insertMenu(SysMenuSaveReq menu);
-    /**
-     * 修改保存菜单信息
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    int updateMenu(SysMenuVo menu);
 
     /**
      * 修改保存菜单信息

@@ -44,13 +44,14 @@ public class SysPermissionService {
      */
     public Set<String> getMenuPermission(SysUserVo user) {
         Set<String> perms = new HashSet<String>();
-        if (user.isAdmin()) {
-            perms.add(Constants.ALL_PERMISSION);
+        if (menuService.grantsAllMenus(user.getUserId())) {
+            // 平台内部管理员返回全部菜单权限。客户、承运商的 admin 走下面的角色菜单。
+            perms.addAll(menuService.selectMenuPerms());
         } else {
             List<SysRoleVo> roles = user.getRoles();
             if (!CollectionUtils.isEmpty(roles)) {
                 for (SysRoleVo role : roles) {
-                    if (StringUtils.equals(role.getStatus(), UserConstants.ROLE_NORMAL) && !role.isAdmin()) {
+                    if (StringUtils.equals(role.getStatus(), UserConstants.ROLE_NORMAL)) {
                         Set<String> rolePerms = menuService.selectMenuPermsByRoleId(role.getRoleId());
                         role.setPermissions(rolePerms);
                         perms.addAll(rolePerms);

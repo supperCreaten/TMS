@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Switch, type TableProps } from "tdesign-react"
 import { UserAddIcon } from "tdesign-icons-react"
 import api from "@/api"
@@ -7,6 +8,9 @@ import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
 import type { FormConfig, RoleAuthDialogState, RoleDialogState, RoleRow } from "@/interface"
+import { useOrgTypeSearch } from "@/hooks/use-org-type-search"
+import { isPlatformOperator, companyTypeLabel } from "@/utils/org"
+import { selectUserScope } from "@/store/modules/user"
 import { getParams, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import AddRole from "./components/AddRole"
@@ -23,6 +27,9 @@ export default function RolePage() {
   const tableRef = useRef<BasicTableRef<RoleTableRow>>(null)
   const [roleDialog, setRoleDialog] = useState<RoleDialogState>({ visible: false, title: "" })
   const [authDialog, setAuthDialog] = useState<RoleAuthDialogState>({ visible: false })
+  const { permissions, companyType, companyId } = useSelector(selectUserScope)
+  const platform = isPlatformOperator(companyType)
+  const orgSearch = useOrgTypeSearch(platform, companyId, searchRef)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -50,8 +57,9 @@ export default function RolePage() {
           />
         ),
       },
+      ...orgSearch.fields,
     ],
-    [],
+    [orgSearch.fields],
   )
 
   const columns = useMemo<TableProps<RoleTableRow>["columns"]>(
@@ -72,6 +80,25 @@ export default function RolePage() {
         minWidth: 140,
         ellipsis: true,
       },
+      ...(platform
+        ? [
+            {
+              title: "组织类型",
+              colKey: "companyType",
+              align: "center" as const,
+              width: 110,
+              cell: ({ row }: { row: RoleTableRow }) => companyTypeLabel(String(row.companyType ?? "")),
+            },
+            {
+              title: "公司",
+              colKey: "companyName",
+              align: "center" as const,
+              minWidth: 160,
+              ellipsis: true,
+              cell: ({ row }: { row: RoleTableRow }) => (row.companyName ? String(row.companyName) : "-"),
+            },
+          ]
+        : []),
       {
         title: "权限字符",
         colKey: "roleKey",
@@ -121,12 +148,13 @@ export default function RolePage() {
               {
                 key: "edit",
                 label: "修改",
-                onClick: () =>
-                  setRoleDialog({ visible: true, title: "修改角色", roleId: String(row.roleId) }),
+                visible: permissions.includes("system:role:edit"),
+                onClick: () => setRoleDialog({ visible: true, title: "修改角色", roleId: String(row.roleId) }),
               },
               {
                 key: "authUser",
                 label: "分配用户",
+                visible: permissions.includes("system:role:authUser"),
                 onClick: () =>
                   setAuthDialog({
                     visible: true,
@@ -138,6 +166,7 @@ export default function RolePage() {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
+                visible: permissions.includes("system:role:delete"),
                 onClick: () => handleDelete(row),
               },
             ]}
@@ -145,7 +174,7 @@ export default function RolePage() {
         ),
       },
     ],
-    [],
+    [permissions, platform],
   )
 
   const handleSearch = () => {
@@ -173,16 +202,24 @@ export default function RolePage() {
   return (
     <TableSection>
       <TableSection.Header>
-        <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
+        <SearchBox
+          ref={searchRef}
+          formConfig={formConfig}
+          formProps={{ onValuesChange: orgSearch.onValuesChange }}
+          onReset={orgSearch.reset}
+          onSearch={handleSearch}
+        />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        <Button
-          theme="primary"
-          icon={<UserAddIcon />}
-          onClick={() => setRoleDialog({ visible: true, title: "新增角色" })}
-        >
-          新增
-        </Button>
+        {permissions.includes("system:role:add") && (
+          <Button
+            theme="primary"
+            icon={<UserAddIcon />}
+            onClick={() => setRoleDialog({ visible: true, title: "新增角色" })}
+          >
+            新增
+          </Button>
+        )}
       </TableSection.ToolbarRight>
       <TableSection.Content>
         <BasicTable<RoleTableRow>
@@ -190,7 +227,7 @@ export default function RolePage() {
           rowKey="roleId"
           columns={columns}
           request={api.getRoleList}
-          searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
+          searchParams={() => orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {}))}
           tableProps={{ tableLayout: "auto" }}
         />
         {roleDialog.visible && (

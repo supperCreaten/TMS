@@ -15,6 +15,7 @@ import com.tms.system.system.domain.dto.SysDeptSaveReq;
 import com.tms.system.system.domain.vo.SysDeptVo;
 import com.tms.system.system.mapper.SysDeptMapper;
 import com.tms.system.system.service.ISysDeptService;
+import com.tms.system.system.service.OrgAccessService;
 
 /**
  * 部门管理 服务实现
@@ -28,12 +29,17 @@ public class SysDeptServiceImpl implements ISysDeptService {
     @Autowired
     private SysDeptMapper deptMapper;
 
+    @Autowired
+    private OrgAccessService orgAccessService;
+
     /**
      * 查询部门列表
      */
     @Override
     public List<SysDeptVo> selectDeptList(SysDeptQuery query) {
-        return deptMapper.selectDeptList(query == null ? new SysDeptQuery() : query);
+        SysDeptQuery safeQuery = query == null ? new SysDeptQuery() : query;
+        orgAccessService.applyDeptQuery(safeQuery);
+        return deptMapper.selectDeptList(safeQuery);
     }
 
     /**
@@ -69,7 +75,11 @@ public class SysDeptServiceImpl implements ISysDeptService {
      */
     @Override
     public SysDeptVo selectDeptById(Long deptId) {
-        return deptMapper.selectDeptById(deptId);
+        SysDeptVo dept = deptMapper.selectDeptById(deptId);
+        if (dept != null) {
+            orgAccessService.assertRecord(dept.getCompanyType(), dept.getCompanyId());
+        }
+        return dept;
     }
 
     /**
@@ -99,6 +109,7 @@ public class SysDeptServiceImpl implements ISysDeptService {
      */
     @Override
     public int insertDept(SysDeptSaveReq dept) {
+        orgAccessService.prepareDept(dept, false);
         if (dept.getParentId() == null) {
             dept.setParentId(DEPT_ROOT_ID);
         }
@@ -125,6 +136,7 @@ public class SysDeptServiceImpl implements ISysDeptService {
      */
     @Override
     public int updateDept(SysDeptSaveReq dept) {
+        orgAccessService.prepareDept(dept, true);
         if (dept.getParentId() == null) {
             dept.setParentId(DEPT_ROOT_ID);
         }
@@ -183,6 +195,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
      */
     @Override
     public int deleteDeptById(Long deptId) {
+        SysDeptVo existing = deptMapper.selectDeptById(deptId);
+        if (existing != null) {
+            orgAccessService.assertRecord(existing.getCompanyType(), existing.getCompanyId());
+        }
         return deptMapper.deleteDeptById(deptId);
     }
 

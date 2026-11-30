@@ -44,7 +44,7 @@ public class SysLoginLogController extends BaseController
     /**
      * 查询详情
      */
-    @PreAuthorize("@ss.hasPermi('system:loginLog:query')")
+    @PreAuthorize("@ss.hasPermi('system:loginLog:detail')")
     @Operation(summary = "登录日志详情")
     @GetMapping("/detail")
     public AjaxResult detail(@RequestParam Long infoId)

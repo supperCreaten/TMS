@@ -31,10 +31,16 @@ import com.tms.system.system.domain.dto.SysUserResetPwdReq;
 import com.tms.system.system.domain.dto.SysUserSaveReq;
 import com.tms.system.system.domain.dto.SysUserStatusReq;
 import com.tms.system.system.domain.vo.SysUserPageVo;
+import com.tms.system.resource.domain.vo.TmsCarrierVo;
+import com.tms.system.resource.domain.vo.TmsCustomerVo;
+import com.tms.system.resource.mapper.TmsCarrierMapper;
+import com.tms.system.resource.mapper.TmsCustomerMapper;
+import com.tms.system.system.domain.enums.OrgType;
 import com.tms.system.system.mapper.SysRoleMapper;
 import com.tms.system.system.mapper.SysUserMapper;
 import com.tms.system.system.mapper.SysUserRoleMapper;
 import com.tms.system.system.service.ISysUserService;
+import com.tms.system.system.service.OrgAccessService;
 
 /**
  * 用户 业务层处理
@@ -55,6 +61,15 @@ public class SysUserServiceImpl implements ISysUserService {
     private SysUserRoleMapper userRoleMapper;
 
     @Autowired
+    private OrgAccessService orgAccessService;
+
+    @Autowired
+    private TmsCustomerMapper customerMapper;
+
+    @Autowired
+    private TmsCarrierMapper carrierMapper;
+
+    @Autowired
     protected Validator validator;
 
     /**
@@ -65,7 +80,9 @@ public class SysUserServiceImpl implements ISysUserService {
      */
     @Override
     public List<SysUserPageVo> selectUserList(SysUserQuery query) {
-        List<SysUserVo> list = userMapper.selectUserList(query == null ? new SysUserQuery() : query);
+        SysUserQuery safeQuery = query == null ? new SysUserQuery() : query;
+        orgAccessService.applyUserQuery(safeQuery);
+        List<SysUserVo> list = userMapper.selectUserList(safeQuery);
         for (SysUserVo item : list) {
             if (ensureSensitiveCrypto(item)) {
                 SysUserSaveReq crypto = new SysUserSaveReq();
@@ -88,7 +105,9 @@ public class SysUserServiceImpl implements ISysUserService {
      */
     @Override
     public List<SysUserPageVo> selectAllocatedList(SysUserQuery query) {
-        List<SysUserVo> list = userMapper.selectAllocatedList(query == null ? new SysUserQuery() : query);
+        SysUserQuery safeQuery = query == null ? new SysUserQuery() : query;
+        orgAccessService.applyUserQuery(safeQuery);
+        List<SysUserVo> list = userMapper.selectAllocatedList(safeQuery);
         return PageVos.map(list, SysUserPageVo::from);
     }
 
@@ -100,7 +119,9 @@ public class SysUserServiceImpl implements ISysUserService {
      */
     @Override
     public List<SysUserPageVo> selectUnallocatedList(SysUserQuery query) {
-        List<SysUserVo> list = userMapper.selectUnallocatedList(query == null ? new SysUserQuery() : query);
+        SysUserQuery safeQuery = query == null ? new SysUserQuery() : query;
+        orgAccessService.applyUserQuery(safeQuery);
+        List<SysUserVo> list = userMapper.selectUnallocatedList(safeQuery);
         return PageVos.map(list, SysUserPageVo::from);
     }
 
@@ -132,6 +153,9 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public SysUserVo selectUserVoById(Long userId) {
         SysUserVo user = selectUserById(userId);
+        if (user != null) {
+            orgAccessService.assertRecord(user.getCompanyType(), user.getCompanyId());
+        }
         if (user != null && user.getRoles() != null && (user.getRoleIds() == null || user.getRoleIds().length == 0)) {
             user.setRoleIds(user.getRoles().stream().map(SysRoleVo::getRoleId).filter(id -> id != null).toArray(Long[]::new));
         }
@@ -279,6 +303,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     @Transactional
     public int insertUser(SysUserSaveReq req) {
+        applyUserOrg(req, false);
         String rawPassword = StringUtils.isNotEmpty(req.getPassword()) ? req.getPassword() : TmsConfig.getInitPassword();
         req.setPassword(SecurityUtils.encryptPassword(rawPassword));
         if (StringUtils.isEmpty(req.getStatus())) {
@@ -329,6 +354,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Transactional
     public int updateUser(SysUserSaveReq req) {
         checkUserAllowed(req.getUserId());
+        applyUserOrg(req, true);
         if (StringUtils.isNotEmpty(req.getPassword())) {
             req.setPassword(SecurityUtils.encryptPassword(req.getPassword()));
         } else {
@@ -366,6 +392,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Transactional
     public void insertUserAuth(SysUserAuthRoleReq req) {
         checkUserAllowed(req.getUserId());
+        assertUserInScope(req.getUserId());
         insertUserAuth(req.getUserId(), req.getRoleIds());
     }
 
@@ -386,6 +413,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public int updateUserStatus(SysUserStatusReq req) {
         checkUserAllowed(req.getUserId());
+        assertUserInScope(req.getUserId());
         return userMapper.updateUserStatus(req.getUserId(), req.getStatus());
     }
 
@@ -446,6 +474,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public int resetPwd(SysUserResetPwdReq req) {
         checkUserAllowed(req.getUserId());
+        assertUserInScope(req.getUserId());
         return resetUserPwd(req.getUserId(), SecurityUtils.encryptPassword(req.getPassword()));
     }
 
@@ -497,6 +526,89 @@ public class SysUserServiceImpl implements ISysUserService {
         req.setUpdateBy(user.getUpdateBy());
         req.setRemark(user.getRemark());
         return req;
+    }
+
+    /**
+     * 按登录人确定组织。平台可指定类型，修改时不能改类型；客户和承运商只能维护本公司用户。
+     */
+    private void applyUserOrg(SysUserSaveReq req, boolean update) {
+        SysUserVo operator = orgAccessService.currentUser();
+        req.setOrgSpecified(Boolean.TRUE);
+        if (!orgAccessService.seesAll(operator)) {
+            if (operator.getCompanyId() == null) {
+                throw new ServiceException("当前账号未绑定公司");
+            }
+            if (update) {
+                assertUserInScope(req.getUserId());
+            }
+            req.setCompanyType(operator.getCompanyType());
+            req.setCompanyId(operator.getCompanyId());
+            orgAccessService.assertDeptAndPost(req.getDeptId(), req.getPostId(), req.getCompanyType(), req.getCompanyId());
+            assertRolesInOrg(req.getRoleIds(), req.getCompanyType(), req.getCompanyId());
+            return;
+        }
+        if (update) {
+            SysUserVo existing = userMapper.selectUserById(req.getUserId());
+            if (existing == null) {
+                throw new ServiceException("用户不存在");
+            }
+            req.setCompanyType(OrgType.normalize(existing.getCompanyType()));
+        } else if (!OrgType.isCustomer(req.getCompanyType()) && !OrgType.isCarrier(req.getCompanyType())) {
+            req.setCompanyType(OrgType.PLATFORM.getCode());
+        }
+        if (OrgType.isPlatform(req.getCompanyType())) {
+            req.setCompanyId(OrgType.PLATFORM_ORG_ID);
+            orgAccessService.assertDeptAndPost(req.getDeptId(), req.getPostId(), req.getCompanyType(), req.getCompanyId());
+            assertRolesInOrg(req.getRoleIds(), req.getCompanyType(), req.getCompanyId());
+            return;
+        }
+        if (req.getCompanyId() == null) {
+            throw new ServiceException(OrgType.isCustomer(req.getCompanyType()) ? "请选择所属客户" : "请选择所属承运商");
+        }
+        if (OrgType.isCustomer(req.getCompanyType())) {
+            TmsCustomerVo customer = customerMapper.selectCustomerById(req.getCompanyId());
+            if (customer == null) {
+                throw new ServiceException("所属客户不存在");
+            }
+            if (StringUtils.isNotEmpty(customer.getStatus()) && !UserConstants.NORMAL.equals(customer.getStatus())) {
+                throw new ServiceException("所属客户已停用");
+            }
+        } else if (OrgType.isCarrier(req.getCompanyType())) {
+            TmsCarrierVo carrier = carrierMapper.selectCarrierById(req.getCompanyId());
+            if (carrier == null) {
+                throw new ServiceException("所属承运商不存在");
+            }
+            if (StringUtils.isNotEmpty(carrier.getStatus()) && !UserConstants.NORMAL.equals(carrier.getStatus())) {
+                throw new ServiceException("所属承运商已停用");
+            }
+        } else {
+            throw new ServiceException("组织类型不正确");
+        }
+        orgAccessService.assertDeptAndPost(req.getDeptId(), req.getPostId(), req.getCompanyType(), req.getCompanyId());
+        assertRolesInOrg(req.getRoleIds(), req.getCompanyType(), req.getCompanyId());
+    }
+
+    private void assertRolesInOrg(Long[] roleIds, String companyType, Long companyId) {
+        if (roleIds == null) {
+            return;
+        }
+        for (Long roleId : roleIds) {
+            if (roleId == null) {
+                continue;
+            }
+            SysRoleVo role = roleMapper.selectRoleById(roleId);
+            if (role == null || !OrgType.same(companyType, companyId, role.getCompanyType(), role.getCompanyId())) {
+                throw new ServiceException("角色不属于当前公司");
+            }
+        }
+    }
+
+    private void assertUserInScope(Long userId) {
+        SysUserVo existing = userMapper.selectUserById(userId);
+        if (existing == null) {
+            throw new ServiceException("用户不存在");
+        }
+        orgAccessService.assertRecord(existing.getCompanyType(), existing.getCompanyId());
     }
 
     /**
@@ -580,7 +692,10 @@ public class SysUserServiceImpl implements ISysUserService {
      */
     public void insertUserRole(Long userId, Long[] roleIds) {
         if (StringUtils.isNotEmpty(roleIds)) {
-            // 新增用户与角色管理
+            SysUserVo user = userMapper.selectUserById(userId);
+            if (user != null) {
+                assertRolesInOrg(roleIds, OrgType.normalize(user.getCompanyType()), user.getCompanyId());
+            }
             List<SysUserRoleSaveReq> list = new ArrayList<SysUserRoleSaveReq>(roleIds.length);
             for (Long roleId : roleIds) {
                 SysUserRoleSaveReq ur = new SysUserRoleSaveReq();
@@ -601,6 +716,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     @Transactional
     public int deleteUserById(Long userId) {
+        assertUserInScope(userId);
         // 删除用户与角色关联
         userRoleMapper.deleteUserRoleByUserId(userId);
         return userMapper.deleteUserById(userId);
@@ -617,6 +733,7 @@ public class SysUserServiceImpl implements ISysUserService {
     public int deleteUserByIds(Long[] userIds) {
         for (Long userId : userIds) {
             checkUserAllowed(new SysUserVo(userId));
+            assertUserInScope(userId);
         }
         // 删除用户与角色关联
         userRoleMapper.deleteUserRole(userIds);

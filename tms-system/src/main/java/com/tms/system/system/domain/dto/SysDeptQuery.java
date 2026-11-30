@@ -25,4 +25,10 @@ public class SysDeptQuery extends BaseEntity {
 
     /** 部门状态（0正常 1停用） */
     private String status;
+
+    /** 组织类型。平台内部只按类型查；客户、承运商再按 companyId */
+    private String companyType;
+
+    /** 所属公司 ID。客户、承运商查询时使用；平台内部不需要 */
+    private Long companyId;
 }

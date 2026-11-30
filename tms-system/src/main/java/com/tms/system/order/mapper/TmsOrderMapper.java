@@ -1,6 +1,8 @@
 package com.tms.system.order.mapper;
 
 import java.util.List;
+
+import com.tms.system.order.domain.dto.TmsOrderTakeReq;
 import org.apache.ibatis.annotations.Param;
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
@@ -61,6 +63,14 @@ public interface TmsOrderMapper {
      */
     int updateOrder(TmsOrderSaveReq req);
 
+
+    /**
+     * 接单
+     *
+     * @param orderTakeReq 订单参数
+     * @return 影响行数
+     */
+    int takeOrderByIds(TmsOrderTakeReq orderTakeReq);
     /**
      * 按主键逻辑删除订单
      *
@@ -75,5 +85,5 @@ public interface TmsOrderMapper {
      * @param orderIds 订单ID数组
      * @return 影响行数
      */
-    int deleteOrderByIds(Long[] orderIds);
+    int deleteOrderByIds(List<Long> orderIds);
 }

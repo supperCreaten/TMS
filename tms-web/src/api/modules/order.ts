@@ -12,13 +12,13 @@ export default {
   updateOrder: (data: Record<string, unknown>) => request.post<void>("/api/order/update", data),
   getOrderDetail: (id: string | number) => request.post<OrderDetail>(`/api/order/queryById/${id}`),
   deleteOrder: (data: Array<string | number>) => request.post<void>("/api/order/delete", data),
+  takeOrder: (data: Array<string | number>) => request.post<void>("/api/order/takeOrder", data),
   importOrder: (data: FormData, config?: AxiosRequestConfig) =>
     request.post<ImportCommitResult>("/api/order/import", data, {
       headers: { "Content-Type": "multipart/form-data" },
       ...config,
     }),
-  downloadOrderImportTemplate: () =>
-    request.post<Blob>("/api/order/importTemplate", {}, { responseType: "blob" }),
+  downloadOrderImportTemplate: () => request.post<Blob>("/api/order/importTemplate", {}, { responseType: "blob" }),
   exportOrder: (data: Record<string, unknown>) =>
     request.post<Blob>("/api/order/export", data, { responseType: "blob" }),
 }

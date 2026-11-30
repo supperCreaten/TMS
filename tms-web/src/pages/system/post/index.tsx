@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
 import api from "@/api"
@@ -6,6 +7,9 @@ import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
 import type { FormConfig, PostDialogState, PostRow } from "@/interface"
+import { useOrgTypeSearch } from "@/hooks/use-org-type-search"
+import { isPlatformOperator, companyTypeLabel } from "@/utils/org"
+import { selectUserScope } from "@/store/modules/user"
 import { getParams, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import AddPost from "./components/AddPost"
@@ -14,9 +18,12 @@ export default function PostPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<PostRow>>(null)
   const [dialog, setDialog] = useState<PostDialogState>({ visible: false, title: "" })
+  const { permissions, companyType, companyId } = useSelector(selectUserScope)
+  const platform = isPlatformOperator(companyType)
+  const orgSearch = useOrgTypeSearch(platform, companyId, searchRef)
 
-  const formConfig = useMemo<FormConfig[]>(
-    () => [
+  const formConfig = useMemo<FormConfig[]>(() => {
+    const baseFormConfig = [
       {
         label: "岗位编码",
         name: "postCode",
@@ -41,10 +48,9 @@ export default function PostPage() {
           />
         ),
       },
-    ],
-    [],
-  )
-
+    ]
+    return [...baseFormConfig, ...orgSearch.fields]
+  }, [orgSearch.fields])
   const columns = useMemo<TableProps<PostRow>["columns"]>(
     () => [
       {
@@ -69,6 +75,25 @@ export default function PostPage() {
         minWidth: 140,
         ellipsis: true,
       },
+      ...(platform
+        ? [
+            {
+              title: "组织类型",
+              colKey: "companyType",
+              align: "center" as const,
+              width: 110,
+              cell: ({ row }: { row: PostRow }) => companyTypeLabel(String(row.companyType ?? "")),
+            },
+            {
+              title: "公司",
+              colKey: "companyName",
+              align: "center" as const,
+              minWidth: 160,
+              ellipsis: true,
+              cell: ({ row }: { row: PostRow }) => row.companyName || "-",
+            },
+          ]
+        : []),
       {
         title: "岗位排序",
         colKey: "postSort",
@@ -98,23 +123,25 @@ export default function PostPage() {
         fixed: "right",
         cell: ({ row }) => (
           <div className="flex flex-wrap items-center justify-center gap-1">
-            <Button
-              theme="primary"
-              variant="text"
-              onClick={() =>
-                setDialog({ visible: true, title: "修改岗位", postId: String(row.postId) })
-              }
-            >
-              修改
-            </Button>
-            <Button theme="danger" variant="text" onClick={() => handleDelete(row)}>
-              删除
-            </Button>
+            {permissions.includes("system:post:edit") && (
+              <Button
+                theme="primary"
+                variant="text"
+                onClick={() => setDialog({ visible: true, title: "修改岗位", postId: String(row.postId) })}
+              >
+                修改
+              </Button>
+            )}
+            {permissions.includes("system:post:delete") && (
+              <Button theme="danger" variant="text" onClick={() => handleDelete(row)}>
+                删除
+              </Button>
+            )}
           </div>
         ),
       },
     ],
-    [],
+    [permissions, platform],
   )
 
   const handleSearch = () => {
@@ -142,16 +169,20 @@ export default function PostPage() {
   return (
     <TableSection>
       <TableSection.Header>
-        <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
+        <SearchBox
+          ref={searchRef}
+          formConfig={formConfig}
+          formProps={{ onValuesChange: orgSearch.onValuesChange }}
+          onReset={orgSearch.reset}
+          onSearch={handleSearch}
+        />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        <Button
-          theme="primary"
-          icon={<AddIcon />}
-          onClick={() => setDialog({ visible: true, title: "添加岗位" })}
-        >
-          新增
-        </Button>
+        {permissions.includes("system:post:add") && (
+          <Button theme="primary" icon={<AddIcon />} onClick={() => setDialog({ visible: true, title: "添加岗位" })}>
+            新增
+          </Button>
+        )}
       </TableSection.ToolbarRight>
       <TableSection.Content>
         <BasicTable<PostRow>
@@ -159,7 +190,7 @@ export default function PostPage() {
           rowKey="postId"
           columns={columns}
           request={api.getPostList}
-          searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
+          searchParams={() => orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {}))}
           tableProps={{ tableLayout: "auto" }}
         />
         {dialog.visible && (

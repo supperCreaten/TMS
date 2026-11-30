@@ -11,6 +11,7 @@ import org.springframework.util.PatternMatchUtils;
 import com.tms.common.constant.Constants;
 import com.tms.common.constant.HttpStatus;
 import com.tms.common.core.domain.model.AuthRole;
+import com.tms.common.core.domain.model.AuthUser;
 import com.tms.common.core.domain.model.LoginUser;
 import com.tms.common.exception.ServiceException;
 
@@ -21,9 +22,6 @@ import com.tms.common.exception.ServiceException;
  */
 public class SecurityUtils {
 
-    /**
-     * 用户ID
-     **/
     /**
      * 获取用户ID *
      */
@@ -36,8 +34,21 @@ public class SecurityUtils {
     }
 
     /**
-     * 获取用户账户（登录账号 account）
-     **/
+     * 获取当前线程登录人的公司 ID。平台内部为 0。
+     */
+    public static Long getCompanyId() {
+        try {
+            AuthUser user = getLoginUser().getUser();
+            if (user == null) {
+                throw new ServiceException("获取公司ID异常", HttpStatus.UNAUTHORIZED);
+            }
+            return user.getCompanyId();
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ServiceException("获取公司ID异常", HttpStatus.UNAUTHORIZED);
+        }
+    }
     /**
      * 获取获取用户账户（登录账号 account） *
      */

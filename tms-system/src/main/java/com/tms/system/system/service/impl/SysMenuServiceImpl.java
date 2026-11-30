@@ -1,21 +1,7 @@
 package com.tms.system.system.service.impl;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.tms.common.constant.UserConstants;
 import com.tms.common.core.domain.TreeSelect;
-import com.tms.system.system.domain.vo.SysMenuVo;
-import com.tms.system.system.domain.vo.SysRoleVo;
 import com.tms.common.core.text.Convert;
 import com.tms.common.exception.ServiceException;
 import com.tms.common.utils.PageUtils;
@@ -23,11 +9,25 @@ import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
 import com.tms.system.system.domain.dto.SysMenuQuery;
 import com.tms.system.system.domain.dto.SysMenuSaveReq;
+import com.tms.system.system.domain.enums.MenuType;
+import com.tms.system.system.domain.enums.OrgType;
 import com.tms.system.system.domain.vo.AuthMenuVo;
+import com.tms.system.system.domain.vo.SysMenuVo;
+import com.tms.system.system.domain.vo.SysRoleVo;
+import com.tms.system.system.domain.vo.SysUserVo;
 import com.tms.system.system.mapper.SysMenuMapper;
 import com.tms.system.system.mapper.SysRoleMapper;
 import com.tms.system.system.mapper.SysRoleMenuMapper;
+import com.tms.system.system.mapper.SysUserMapper;
 import com.tms.system.system.service.ISysMenuService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 菜单 业务层处理
@@ -36,11 +36,10 @@ import com.tms.system.system.service.ISysMenuService;
  */
 @Service
 public class SysMenuServiceImpl implements ISysMenuService {
-    private static final Logger log = LoggerFactory.getLogger(SysMenuServiceImpl.class);
-
-
     public static final Long MENU_ROOT_ID = 0L;
-
+    /** 菜单层级上限，防止父级链路成环时一直向上查 */
+    private static final int MAX_MENU_LEVEL = 32;
+    private static final Logger log = LoggerFactory.getLogger(SysMenuServiceImpl.class);
     @Autowired
     private SysMenuMapper menuMapper;
 
@@ -49,6 +48,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
 
     @Autowired
     private SysRoleMenuMapper roleMenuMapper;
+
+    @Autowired
+    private SysUserMapper userMapper;
 
     /**
      * 根据用户查询系统菜单列表
@@ -68,7 +70,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
     public List<SysMenuVo> selectMenuList(SysMenuQuery query, Long userId) {
         SysMenuQuery menu = query == null ? new SysMenuQuery() : query;
         List<SysMenuVo> menuList;
-        if (SecurityUtils.isAdmin(userId)) {
+        if (grantsAllMenus(userId)) {
             menuList = menuMapper.selectMenuList(menu);
         } else {
             menu.getParams().put("userId", userId);
@@ -102,7 +104,24 @@ public class SysMenuServiceImpl implements ISysMenuService {
     @Override
     public List<SysMenuVo> selectAllMenuList() {
         List<SysMenuVo> menus = menuMapper.selectMenuAllList();
-        return getChildPerms(menus, MENU_ROOT_ID);
+        return buildMenuTreeByParentId(menus, MENU_ROOT_ID);
+    }
+
+    /**
+     * 查询全部菜单权限标识
+     *
+     * @return 权限列表
+     */
+    @Override
+    public Set<String> selectMenuPerms() {
+        List<String> perms = menuMapper.selectMenuPerms();
+        Set<String> permsSet = new HashSet<>();
+        for (String perm : perms) {
+            if (StringUtils.isNotEmpty(perm)) {
+                permsSet.addAll(Arrays.asList(perm.trim().split(",")));
+            }
+        }
+        return permsSet;
     }
 
     /**
@@ -152,12 +171,97 @@ public class SysMenuServiceImpl implements ISysMenuService {
         // 路由树必须全量查询；清理可能残留的 PageHelper 分页（默认 pageSize=10 会只查出前 10 个顶级目录）
         PageUtils.clearPage();
         List<SysMenuVo> menus;
-        if (SecurityUtils.isAdmin(userId)) {
+        if (grantsAllMenus(userId)) {
             menus = menuMapper.selectMenuTreeAll();
         } else {
-            menus = menuMapper.selectMenuTreeByUserId(userId);
+            // 查出的按钮只用来定位所属菜单，本身不进路由
+            menus = retainAuthRouteMenus(menuMapper.selectMenuTreeByUserId(userId));
         }
-        return getChildPerms(menus, MENU_ROOT_ID);
+        return buildMenuTreeByParentId(menus, MENU_ROOT_ID);
+    }
+
+    /**
+     * 只勾了按钮：路由里只留该按钮所属菜单。
+     * 勾了页面：页面和它所属的菜单都留。按钮本身不留。
+     */
+    private List<SysMenuVo> retainAuthRouteMenus(List<SysMenuVo> granted) {
+        if (granted == null || granted.isEmpty()) {
+            return granted == null ? new ArrayList<>() : granted;
+        }
+        Map<Long, SysMenuVo> loaded = new LinkedHashMap<>();
+        for (SysMenuVo menu : granted) {
+            if (menu != null && menu.getMenuId() != null) {
+                loaded.put(menu.getMenuId(), menu);
+            }
+        }
+        Map<Long, SysMenuVo> kept = new LinkedHashMap<>();
+        for (SysMenuVo menu : granted) {
+            if (menu == null || menu.getMenuId() == null) {
+                continue;
+            }
+            if (MenuType.BUTTON.matches(menu.getMenuType())) {
+                SysMenuVo owner = findOwningMenu(menu, loaded);
+                if (owner != null) {
+                    kept.putIfAbsent(owner.getMenuId(), owner);
+                }
+                continue;
+            }
+            kept.putIfAbsent(menu.getMenuId(), menu);
+            if (MenuType.PAGE.matches(menu.getMenuType())) {
+                SysMenuVo owner = findOwningMenu(menu, loaded);
+                if (owner != null) {
+                    kept.putIfAbsent(owner.getMenuId(), owner);
+                }
+            }
+        }
+        return new ArrayList<>(kept.values());
+    }
+
+    /**
+     * 从按钮或页面向上找到类型为菜单的节点。中间的页面不当作所属菜单。
+     */
+    private SysMenuVo findOwningMenu(SysMenuVo node, Map<Long, SysMenuVo> loaded) {
+        Long parentId = node.getParentId();
+        int level = 0;
+        while (parentId != null && !MENU_ROOT_ID.equals(parentId) && level++ < MAX_MENU_LEVEL) {
+            SysMenuVo parent = loaded.get(parentId);
+            if (parent == null) {
+                parent = menuMapper.selectMenuById(parentId);
+                if (parent == null || parent.getMenuId() == null) {
+                    return null;
+                }
+                loaded.put(parent.getMenuId(), parent);
+            }
+            if (MenuType.MENU.matches(parent.getMenuType())) {
+                return parent;
+            }
+            parentId = parent.getParentId();
+        }
+        return null;
+    }
+
+    /**
+     * 只有平台内部管理员拿全部菜单。客户、承运商的 admin 角色按本公司角色菜单返回。
+     */
+    @Override
+    public boolean grantsAllMenus(Long userId) {
+        if (SecurityUtils.isAdmin(userId)) {
+            return true;
+        }
+        SysUserVo user = userMapper.selectUserById(userId);
+        if (user == null || !OrgType.isPlatform(user.getCompanyType())) {
+            return false;
+        }
+        List<SysRoleVo> roles = roleMapper.selectRolePermissionByUserId(userId);
+        if (roles == null) {
+            return false;
+        }
+        for (SysRoleVo role : roles) {
+            if (role != null && (SysRoleVo.isAdmin(role.getRoleId()) || SysRoleVo.isAdmin(role.getRoleKey()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -183,7 +287,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
         }
         for (SysMenuVo menu : menus) {
             // 按钮不参与前端路由
-            if (UserConstants.TYPE_BUTTON.equals(menu.getMenuType())) {
+            if (MenuType.BUTTON.matches(menu.getMenuType())) {
                 continue;
             }
             AuthMenuVo node = new AuthMenuVo();
@@ -226,7 +330,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
         if (StringUtils.isNotEmpty(menu.getComponent())) {
             return menu.getComponent();
         }
-        if (UserConstants.TYPE_DIR.equals(menu.getMenuType())) {
+        if (MenuType.DIRECTORY.matches(menu.getMenuType())) {
             long parentId = menu.getParentId() == null ? 0L : menu.getParentId();
             return parentId == 0L ? UserConstants.LAYOUT : UserConstants.PARENT_VIEW;
         }
@@ -241,19 +345,20 @@ public class SysMenuServiceImpl implements ISysMenuService {
      */
     @Override
     public List<SysMenuVo> buildMenuTree(List<SysMenuVo> menus) {
-        List<SysMenuVo> returnList = new ArrayList<>();
-        List<Long> tempList = menus.stream().map(SysMenuVo::getMenuId).toList();
+        List<SysMenuVo> rootMenus = new ArrayList<>();
+        List<Long> menuIds = menus.stream().map(SysMenuVo::getMenuId).toList();
         for (SysMenuVo menu : menus) {
-            // 如果是顶级节点, 遍历该父节点的所有子节点
-            if (!tempList.contains(menu.getParentId())) {
+            // 父节点不在本次结果里，当前节点就是这棵树的根
+            if (!menuIds.contains(menu.getParentId())) {
                 recursionFn(menus, menu);
-                returnList.add(menu);
+                rootMenus.add(menu);
             }
         }
-        if (returnList.isEmpty()) {
-            returnList = menus;
+        // 没有可挂的根时返回平铺列表，避免菜单管理页空白
+        if (rootMenus.isEmpty()) {
+            return menus;
         }
-        return returnList;
+        return rootMenus;
     }
 
     /**
@@ -268,7 +373,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
         return menuTrees.stream().map(this::toTreeSelect).collect(Collectors.toList());
     }
 
-    /** 菜单节点转为树选择结构，并递归子节点 */
+    /**
+     * 菜单节点转为树选择结构，并递归子节点
+     */
     private TreeSelect toTreeSelect(SysMenuVo menu) {
         TreeSelect node = new TreeSelect();
         node.setId(menu.getMenuId());
@@ -323,6 +430,32 @@ public class SysMenuServiceImpl implements ISysMenuService {
         return result > 0;
     }
 
+    public String generatePermsToPath(Long parentId) {
+        String path = null;
+        SysMenuVo sysMenuVo = menuMapper.selectMenuById(parentId);
+        path = sysMenuVo.getPath();
+        if (sysMenuVo.getParentId() != 0) {
+            String result = generatePermsToPath(sysMenuVo.getParentId());
+            if (result != null) return result + ':' + path;
+        }
+        return path;
+    }
+
+    public String getPerms(SysMenuSaveReq menu) {
+        Long parentId = menu.getParentId();
+        String path = menu.getPath();
+        String result = generatePermsToPath(parentId);
+        return result + ':' + path;
+    }
+
+    /** 页面和按钮的权限标识都由上级路由地址与自身路由地址拼接，如 order + create → order:create。 */
+    private void fillPermsFromPath(SysMenuSaveReq menu) {
+        String menuType = menu.getMenuType();
+        if (MenuType.BUTTON.getCode().equals(menuType) || MenuType.PAGE.getCode().equals(menuType)) {
+            menu.setPerms(getPerms(menu));
+        }
+    }
+
     /**
      * 新增保存菜单信息
      *
@@ -331,34 +464,8 @@ public class SysMenuServiceImpl implements ISysMenuService {
      */
     @Override
     public int insertMenu(SysMenuSaveReq menu) {
+        fillPermsFromPath(menu);
         return menuMapper.insertMenu(menu);
-    }
-
-    /**
-     * 修改保存菜单信息
-     *
-     * @param menu 菜单信息
-     * @return 结果
-     */
-    @Override
-    public int updateMenu(SysMenuVo menu) {
-        SysMenuSaveReq req = new SysMenuSaveReq();
-        req.setMenuId(menu.getMenuId());
-        req.setParentId(menu.getParentId());
-        req.setMenuType(menu.getMenuType());
-        req.setIcon(menu.getIcon());
-        req.setMenuName(menu.getMenuName());
-        req.setOrderNum(menu.getOrderNum());
-        req.setIsFrame(menu.getIsFrame());
-        req.setPath(menu.getPath());
-        req.setPerms(menu.getPerms());
-        req.setIsCache(menu.getIsCache());
-        req.setVisible(menu.getVisible());
-        req.setStatus(menu.getStatus());
-        req.setCreateBy(menu.getCreateBy());
-        req.setUpdateBy(menu.getUpdateBy());
-        req.setRemark(menu.getRemark());
-        return updateMenu(req);
     }
 
     /**
@@ -372,6 +479,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
         if (StringUtils.isEmpty(menu.getIsFrame())) {
             menu.setIsFrame("1");
         }
+        fillPermsFromPath(menu);
         return menuMapper.updateMenu(menu);
     }
 
@@ -477,40 +585,126 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 根据父节点的ID获取所有子节点
+     * 按父节点组装菜单树。
+     * 上级已在列表中时，仍按原顺序挂到该父节点下。
+     * 只有下级菜单时，先逐层补齐祖先，再组装。
      *
-     * @param list     分类表
-     * @param parentId 传入的父节点ID
-     * @return String
+     * @param menus    菜单列表
+     * @param parentId 父节点ID，一级菜单传 {@link #MENU_ROOT_ID}
+     * @return 该父节点下的菜单树
      */
-    public List<SysMenuVo> getChildPerms(List<SysMenuVo> list, long parentId) {
-        List<SysMenuVo> returnList = new ArrayList<>();
-        for (SysMenuVo t : list) {
-            // 一、根据传入的某个父节点ID,遍历该父节点的所有子节点
-            if (t.getParentId() == parentId) {
-                recursionFn(list, t);
-                returnList.add(t);
+    private List<SysMenuVo> buildMenuTreeByParentId(List<SysMenuVo> menus, Long parentId) {
+        List<SysMenuVo> menuList = fillAncestorMenus(menus, parentId);
+        Map<Long, List<SysMenuVo>> childMenuMap = new HashMap<>();
+        List<SysMenuVo> rootMenus = new ArrayList<>();
+        for (SysMenuVo menu : menuList) {
+            if (menu == null || menu.getParentId() == null) {
+                continue;
+            }
+            // 按父节点归组，插入顺序跟查询结果一致，同级菜单顺序不变
+            childMenuMap.computeIfAbsent(menu.getParentId(), parentMenuId -> new ArrayList<>()).add(menu);
+            // parentId 一般为 0，这些节点才是返回给前端的一级菜单
+            if (parentId.equals(menu.getParentId())) {
+                rootMenus.add(menu);
             }
         }
-        return returnList;
+        // 记录已挂接的菜单，父级成环时不再向下递归
+        Set<Long> visitedMenuIds = new HashSet<>();
+        for (SysMenuVo rootMenu : rootMenus) {
+            attachChildMenus(childMenuMap, rootMenu, visitedMenuIds);
+        }
+        return rootMenus;
+    }
+
+    /**
+     * 上级菜单不在当前列表中时，按 parentId 逐层查询并补齐，直到目标父节点。
+     * 上级都已存在时返回原列表，不再查库。
+     */
+    private List<SysMenuVo> fillAncestorMenus(List<SysMenuVo> menus, Long parentId) {
+        if (menus == null || menus.isEmpty()) {
+            return menus == null ? new ArrayList<>() : menus;
+        }
+        // 保留原查询顺序，后面补上的祖先追加到末尾
+        Map<Long, SysMenuVo> menuById = new LinkedHashMap<>();
+        for (SysMenuVo menu : menus) {
+            if (menu != null && menu.getMenuId() != null) {
+                menuById.putIfAbsent(menu.getMenuId(), menu);
+            }
+        }
+        Set<Long> missingParentIds = new LinkedHashSet<>();
+        for (SysMenuVo menu : menuById.values()) {
+            Long menuParentId = menu.getParentId();
+            // 父节点不是目标根，且本次结果里没有它，才需要向上补。例如只查出了子页面
+            if (menuParentId != null && !menuParentId.equals(parentId) && !menuById.containsKey(menuParentId)) {
+                missingParentIds.add(menuParentId);
+            }
+        }
+        // 上级都在本次结果中，直接用原列表，已能组出的树保持不变
+        if (missingParentIds.isEmpty()) {
+            return menus;
+        }
+        Set<Long> queriedMenuIds = new HashSet<>();
+        int ancestorLevel = 0;
+        // 一层层向上查，直到挂到目标父节点，或达到层级上限
+        while (!missingParentIds.isEmpty() && ancestorLevel++ < MAX_MENU_LEVEL) {
+            Set<Long> nextParentIds = new LinkedHashSet<>();
+            for (Long ancestorMenuId : missingParentIds) {
+                // 多个子菜单共用同一父级时只查一次
+                if (!queriedMenuIds.add(ancestorMenuId)) {
+                    continue;
+                }
+                SysMenuVo ancestorMenu = menuMapper.selectMenuById(ancestorMenuId);
+                if (ancestorMenu == null || ancestorMenu.getMenuId() == null || menuById.containsKey(ancestorMenu.getMenuId())) {
+                    continue;
+                }
+                menuById.put(ancestorMenu.getMenuId(), ancestorMenu);
+                Long ancestorParentId = ancestorMenu.getParentId();
+                // 这一层仍不是目标父节点，继续查它的上级
+                if (ancestorParentId != null
+                        && !ancestorParentId.equals(parentId)
+                        && !menuById.containsKey(ancestorParentId)) {
+                    nextParentIds.add(ancestorParentId);
+                }
+            }
+            missingParentIds = nextParentIds;
+        }
+        return new ArrayList<>(menuById.values());
+    }
+
+    /**
+     * 把已按父节点分组的子菜单挂到当前节点上。
+     */
+    private void attachChildMenus(Map<Long, List<SysMenuVo>> childMenuMap, SysMenuVo menu, Set<Long> visitedMenuIds) {
+        // 没有主键或已经挂过的节点不再向下走，避免父子互相引用时死循环
+        if (menu.getMenuId() == null || !visitedMenuIds.add(menu.getMenuId())) {
+            return;
+        }
+        List<SysMenuVo> childMenus = childMenuMap.get(menu.getMenuId());
+        // 叶子节点不保留空 children，接口里不会多出一个空数组
+        if (childMenus == null || childMenus.isEmpty()) {
+            menu.setChildren(null);
+            return;
+        }
+        menu.setChildren(childMenus);
+        for (SysMenuVo childMenu : childMenus) {
+            attachChildMenus(childMenuMap, childMenu, visitedMenuIds);
+        }
     }
 
     /**
      * 递归列表
      *
-     * @param list 分类表
-     * @param t    子节点
+     * @param menus 菜单列表
+     * @param menu  当前菜单
      */
-    private void recursionFn(List<SysMenuVo> list, SysMenuVo t) {
-        // 得到子节点列表
-        List<SysMenuVo> childList = getChildList(list, t);
-        t.setChildren(childList.isEmpty() ? null : childList);
-        for (SysMenuVo tChild : childList) {
-            if (hasChild(list, tChild)) {
-                recursionFn(list, tChild);
-            }
-            else {
-                tChild.setChildren(null);
+    private void recursionFn(List<SysMenuVo> menus, SysMenuVo menu) {
+        List<SysMenuVo> childMenus = getChildList(menus, menu);
+        menu.setChildren(childMenus.isEmpty() ? null : childMenus);
+        for (SysMenuVo childMenu : childMenus) {
+            if (hasChild(menus, childMenu)) {
+                recursionFn(menus, childMenu);
+            } else {
+                childMenu.setChildren(null);
             }
         }
     }
@@ -518,20 +712,20 @@ public class SysMenuServiceImpl implements ISysMenuService {
     /**
      * 得到子节点列表
      */
-    private List<SysMenuVo> getChildList(List<SysMenuVo> list, SysMenuVo t) {
-        List<SysMenuVo> tlist = new ArrayList<>();
-        for (SysMenuVo n : list) {
-            if (n.getParentId().longValue() == t.getMenuId().longValue()) {
-                tlist.add(n);
+    private List<SysMenuVo> getChildList(List<SysMenuVo> menus, SysMenuVo menu) {
+        List<SysMenuVo> childMenus = new ArrayList<>();
+        for (SysMenuVo childMenu : menus) {
+            if (childMenu.getParentId().longValue() == menu.getMenuId().longValue()) {
+                childMenus.add(childMenu);
             }
         }
-        return tlist;
+        return childMenus;
     }
 
     /**
      * 判断是否有子节点
      */
-    private boolean hasChild(List<SysMenuVo> list, SysMenuVo t) {
-        return !getChildList(list, t).isEmpty();
+    private boolean hasChild(List<SysMenuVo> menus, SysMenuVo menu) {
+        return !getChildList(menus, menu).isEmpty();
     }
 }

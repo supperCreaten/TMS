@@ -33,6 +33,9 @@ public interface AuthUser {
     /** 账号状态（0启用 1禁用） */
     String getStatus();
 
+    /** 所属公司 ID */
+    Long getCompanyId();
+
     /** 是否超级管理员 */
     boolean isAdmin();
 

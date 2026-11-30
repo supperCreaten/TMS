@@ -39,18 +39,6 @@ public class UserConstants
     /** 是否菜单外链（否） */
     public static final String NO_FRAME = "1";
 
-    /** 菜单类型（目录） */
-    public static final String TYPE_DIR = "0";
-
-    /** 菜单类型（菜单） */
-    public static final String TYPE_MENU = "1";
-
-    /** 菜单类型（按钮） */
-    public static final String TYPE_BUTTON = "2";
-
-    /** 菜单类型（页面） */
-    public static final String TYPE_PAGE = "3";
-
     /** 软删除：未删除 */
     public static final String DEL_NORMAL = "0";
 

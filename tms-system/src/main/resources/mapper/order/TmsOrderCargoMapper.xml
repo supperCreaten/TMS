@@ -9,24 +9,55 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="orderId"        column="order_id"        />
 		<result property="cargoName"      column="cargo_name"      />
 		<result property="cargoType"      column="cargo_type"      />
+		<result property="cargoTypeText"  column="cargo_type_text"      />
 		<result property="quantity"       column="quantity"        />
 		<result property="unit"           column="unit"            />
+		<result property="unitText"       column="unit_text"            />
 		<result property="weight"         column="weight"          />
 		<result property="vehicleType"    column="vehicle_type"    />
+		<result property="vehicleTypeText" column="vehicle_type_text"    />
 		<result property="vehicleLength"  column="vehicle_length"  />
 		<result property="vehicleCount"   column="vehicle_count"   />
 	</resultMap>
 
 	<sql id="selectCargoVo">
-		select cargo_id, order_id, cargo_name, cargo_type, quantity, unit, weight,
-			vehicle_type, vehicle_length, vehicle_count
-		from tms_order_cargo
+		SELECT
+		oc.cargo_id,
+		oc.order_id,
+		oc.cargo_name,
+		oc.cargo_type,
+		oc.quantity,
+		oc.unit,
+		oc.weight,
+		oc.vehicle_type,
+		oc.vehicle_length,
+		oc.vehicle_count,
+		-- 分别取不同别名的字典标签
+		dc.dict_label AS cargo_type_text,
+		dv.dict_label AS vehicle_type_text,
+		du.dict_label AS unit_text
+		FROM tms_order_cargo oc
+		-- 1. 关联货物类型字典
+		LEFT JOIN sys_dict tc ON tc.dict_code = 'tms_cargo_type' AND tc.is_del = '0'
+		LEFT JOIN sys_dict_data dc ON dc.dict_id = tc.dict_id
+		AND dc.dict_value = oc.cargo_type
+		AND dc.is_del = '0'
+		-- 2. 关联车辆类型字典
+		LEFT JOIN sys_dict tv ON tv.dict_code = 'tms_vehicle_type' AND tv.is_del = '0'
+		LEFT JOIN sys_dict_data dv ON dv.dict_id = tv.dict_id
+		AND dv.dict_value = oc.vehicle_type
+		AND dv.is_del = '0'
+		-- 3. 关联单位字典
+		LEFT JOIN sys_dict tu ON tu.dict_code = 'tms_cargo_unit' AND tu.is_del = '0'
+		LEFT JOIN sys_dict_data du ON du.dict_id = tu.dict_id
+		AND du.dict_value = oc.unit
+		AND du.is_del = '0'
 	</sql>
 
 	<select id="selectCargoListByOrderId" parameterType="Long" resultMap="TmsOrderCargoVoResult">
 		<include refid="selectCargoVo"/>
-		where order_id = #{orderId} and is_del = '0'
-		order by cargo_id asc
+		where oc.order_id = #{orderId} and oc.is_del = '0'
+		order by oc.cargo_id asc
 	</select>
 
 	<insert id="insertCargo" parameterType="com.tms.system.order.domain.dto.TmsOrderCargoSaveReq" useGeneratedKeys="true" keyProperty="cargoId">
@@ -118,6 +149,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 	<update id="deleteCargoById" parameterType="Long">
 		update tms_order_cargo set is_del = '1', update_time = sysdate() where cargo_id = #{cargoId}
+	</update>
+
+
+	<update id="deleteCargoByOrderIds" parameterType="Long">
+		update tms_order_cargo set is_del = '1', update_time = sysdate()
+		where order_id in
+		<foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+			#{orderId}
+		</foreach>
 	</update>
 
 </mapper>

@@ -18,6 +18,18 @@ public class SysDeptVo {
     /** 父部门ID */
     private Long parentId;
 
+    /** 父部门名称。根节点为「主类目」 */
+    private String parentName;
+
+    /** 组织类型 */
+    private String companyType;
+
+    /** 所属公司 ID。平台内部为空 */
+    private Long companyId;
+
+    /** 公司名称 */
+    private String companyName;
+
     /** 祖级列表 */
     private String ancestors;
 

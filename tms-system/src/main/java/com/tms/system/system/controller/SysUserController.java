@@ -55,7 +55,7 @@ public class SysUserController extends BaseController
     }
 
     /** 用户详情 */
-    @PreAuthorize("@ss.hasPermi('system:user:query')")
+    @PreAuthorize("@ss.hasAnyPermi('system:user:detail,system:user:edit,system:user:authRole')")
     @Operation(summary = "用户详情")
     @GetMapping("/detail")
     public AjaxResult detail(@RequestParam Long userId)
@@ -64,7 +64,7 @@ public class SysUserController extends BaseController
     }
 
     /** 新增用户 */
-    @PreAuthorize("@ss.hasPermi('system:user:edit')")
+    @PreAuthorize("@ss.hasPermi('system:user:add')")
     @Log(title = "用户管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增用户")
     @PostMapping("/insert")
@@ -128,7 +128,7 @@ public class SysUserController extends BaseController
     }
 
     /** 删除用户 */
-    @PreAuthorize("@ss.hasPermi('system:user:remove')")
+    @PreAuthorize("@ss.hasPermi('system:user:delete')")
     @Log(title = "用户管理", businessType = BusinessType.DELETE, bizId = "#userId")
     @Operation(summary = "删除用户")
     @GetMapping("/delete")
@@ -139,7 +139,7 @@ public class SysUserController extends BaseController
     }
 
     /** 用户授权角色 */
-    @PreAuthorize("@ss.hasPermi('system:user:edit')")
+    @PreAuthorize("@ss.hasPermi('system:user:authRole')")
     @Log(title = "用户管理", businessType = BusinessType.GRANT, bizId = "#user.userId")
     @Operation(summary = "用户授权角色")
     @PostMapping("/authRole")

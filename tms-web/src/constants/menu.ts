@@ -6,8 +6,8 @@
  * - PAGE(3)：隐藏子页面（如「创建订单」→ `/order/create`）
  */
 export const MENU_TYPE = {
-  DIRECTORY: 0,
-  MENU: 1,
-  BUTTON: 2,
-  PAGE: 3,
+  DIRECTORY: "0",
+  MENU: "1",
+  BUTTON: "2",
+  PAGE: "3",
 } as const

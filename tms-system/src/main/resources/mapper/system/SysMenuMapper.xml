@@ -31,6 +31,9 @@
                CASE WHEN keep_alive = 1 THEN '0' ELSE '1' END as is_cache,
                CAST(menu_type AS CHAR) as menu_type, hidden, status, is_del,
                ifnull(perms,'') as perms, icon, create_time,
+               CASE WHEN parent_id = 0 THEN '主类目'
+                    ELSE (select p.menu_name from sys_menu p where p.menu_id = sys_menu.parent_id limit 1)
+               END as parent_name,
                (select count(1) from sys_menu c where cast(c.parent_id as char) = cast(sys_menu.menu_id as char) and c.is_del = '0') > 0 as has_children
 		from sys_menu
     </sql>
@@ -68,6 +71,11 @@
 		order by m.parent_id, m.order_num
 	</select>
 	
+	<sql id="sameOrgUserRole">
+		and ro.company_type = u.company_type
+		and ro.company_id = u.company_id
+	</sql>
+
 	<select id="selectMenuListByUserId" parameterType="com.tms.system.system.domain.dto.SysMenuQuery" resultMap="SysMenuResult">
 		select distinct m.menu_id, m.parent_id, m.menu_name, m.menu_path, NULL as component,
 		       CASE WHEN m.keep_alive = 1 THEN '0' ELSE '1' END as is_cache,
@@ -77,7 +85,9 @@
 		left join sys_role_menu rm on m.menu_id = rm.menu_id
 		left join sys_user_role ur on rm.role_id = ur.role_id
 		left join sys_role ro on ur.role_id = ro.role_id
+		left join sys_user u on ur.user_id = u.user_id
 		where ur.user_id = #{params.userId} and m.is_del = 0
+		<include refid="sameOrgUserRole"/>
 		<if test="parentId != null">
 			AND m.parent_id = #{parentId}
 		</if>
@@ -102,7 +112,8 @@
 			 left join sys_user_role ur on rm.role_id = ur.role_id
 			 left join sys_role ro on ur.role_id = ro.role_id
 			 left join sys_user u on ur.user_id = u.user_id
-		where u.user_id = #{userId} and m.menu_type in ('0', '1', '3') and m.status = 0 and m.is_del = '0' AND ro.status = 0 and ro.is_del = '0'
+		where u.user_id = #{userId} and m.menu_type in ('0', '1', '2', '3') and m.status = 0 and m.is_del = '0' AND ro.status = 0 and ro.is_del = '0'
+		<include refid="sameOrgUserRole"/>
 		order by m.parent_id, m.order_num
 	</select>
 	
@@ -130,8 +141,10 @@
 		from sys_menu m
 			 left join sys_role_menu rm on m.menu_id = rm.menu_id
 			 left join sys_user_role ur on rm.role_id = ur.role_id
-			 left join sys_role r on r.role_id = ur.role_id
-		where m.status = '0' and m.is_del = '0' and r.status = '0' and r.is_del = '0' and ur.user_id = #{userId}
+			 left join sys_role ro on ro.role_id = ur.role_id
+			 left join sys_user u on ur.user_id = u.user_id
+		where m.status = '0' and m.is_del = '0' and ro.status = '0' and ro.is_del = '0' and ur.user_id = #{userId}
+		<include refid="sameOrgUserRole"/>
 	</select>
 	
 	<select id="selectMenuPermsByRoleId" parameterType="Long" resultType="String">

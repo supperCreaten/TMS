@@ -24,6 +24,12 @@ public class TmsOrderQuery extends BaseEntity {
     /** 客户ID */
     private Long customerId;
 
+    /** 客户名称 */
+    private String customerName;
+
+    /** 承运商名称 */
+    private String carrierName;
+
     /** 订单状态 */
     private String orderStatus;
 

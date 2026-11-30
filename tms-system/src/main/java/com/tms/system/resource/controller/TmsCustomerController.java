@@ -48,7 +48,7 @@ public class TmsCustomerController extends BaseController {
     /**
      * 全量列表查询
      */
-    @PreAuthorize("@ss.hasPermi('resource:customer:list')")
+    @PreAuthorize("@ss.hasAnyPermi('resource:customer:list,system:user:add,system:user:edit,system:role:add,system:role:edit,system:dept:add,system:dept:edit,system:post:add,system:post:edit')")
     @Operation(summary = "客户全量列表")
     @PostMapping("/allQuery")
     public AjaxResult allQuery() {
@@ -58,7 +58,7 @@ public class TmsCustomerController extends BaseController {
     /**
      * 新增
      */
-    @PreAuthorize("@ss.hasPermi('resource:customer:edit')")
+    @PreAuthorize("@ss.hasPermi('resource:customer:add')")
     @Log(title = "客户管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增客户")
     @PostMapping("/insert")
@@ -89,7 +89,7 @@ public class TmsCustomerController extends BaseController {
     /**
      * 根据ID查询
      */
-    @PreAuthorize("@ss.hasPermi('resource:customer:query')")
+    @PreAuthorize("@ss.hasPermi('resource:customer:detail')")
     @Operation(summary = "客户详情")
     @PostMapping("/queryById/{id}")
     public AjaxResult queryById(@PathVariable("id") Long id) {
@@ -99,7 +99,7 @@ public class TmsCustomerController extends BaseController {
     /**
      * 删除
      */
-    @PreAuthorize("@ss.hasPermi('resource:customer:remove')")
+    @PreAuthorize("@ss.hasPermi('resource:customer:delete')")
     @Log(title = "客户管理", businessType = BusinessType.DELETE)
     @Operation(summary = "删除客户")
     @PostMapping("/delete")

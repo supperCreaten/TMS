@@ -36,19 +36,15 @@ export const KEEP_ALIVE_OPTIONS = [
   { label: "不缓存", value: "0" },
 ]
 
-export function shouldShowIcon(menuType?: number) {
+export function shouldShowIcon(menuType?: string) {
   return menuType === MENU_TYPE.DIRECTORY || menuType === MENU_TYPE.MENU
 }
 
-export function shouldShowRouteFields(menuType?: number) {
-  return menuType !== MENU_TYPE.BUTTON
-}
-
-export function shouldShowMenuDetailFields(menuType?: number) {
+export function shouldShowMenuDetailFields(menuType?: string) {
   return menuType === MENU_TYPE.MENU || menuType === MENU_TYPE.PAGE
 }
 
-export function shouldShowFrameFields(menuType?: number) {
+export function shouldShowFrameFields(menuType?: string) {
   return menuType === MENU_TYPE.MENU
 }
 

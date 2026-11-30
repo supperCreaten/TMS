@@ -22,6 +22,9 @@ public class SysDeptSaveReq extends BaseEntity {
     /** 父部门ID */
     private Long parentId;
 
+    /** 上级部门名称。与 parentId 一起提交，落库以 parentId 为准 */
+    private String parentName;
+
     /** 部门名称 */
     @NotBlank(message = "部门名称不能为空")
     @Size(min = 0, max = 50, message = "部门名称长度不能超过50个字符")
@@ -49,4 +52,10 @@ public class SysDeptSaveReq extends BaseEntity {
 
     /** 祖级列表（服务端维护） */
     private String ancestors;
+
+    /** 组织类型（服务端按登录人写入） */
+    private String companyType;
+
+    /** 所属公司 ID（服务端按登录人写入） */
+    private Long companyId;
 }

@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useReducer } from "react"
-import { Card, Col, Form, InputNumber, Loading, Row, Switch, Tree } from "tdesign-react"
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
+import { useSelector } from "react-redux"
+import { Card, Col, Form, InputNumber, Loading, Radio, Row, Select, Switch, Tree } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
-import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig, MenuTreeNode } from "@/interface"
+import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig, MenuTreeNode, OptionItem } from "@/interface"
+import type { RootState } from "@/store"
 import { showMessage } from "@/utils/methods"
+import { ORG_TYPE_OPTIONS, isPlatformOperator } from "@/utils/org"
 import InputText from "@/components/InputText"
 
 export type { AddRoleProps } from "@/interface"
@@ -36,9 +39,46 @@ export default function AddRole(props: AddRoleProps) {
   const [state, dispatch] = useReducer(addRoleReducer, initialAddRoleState)
   const { menuTree, checkedKeys, treeLoading, loading, submitting } = state
   const isEdit = title === "修改角色"
+  const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
+  const platform = isPlatformOperator(loginOrgType)
+  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const showCompany = platform && (companyType === "customer" || companyType === "carrier")
+  const [companyOptions, setCompanyOptions] = useState<OptionItem[]>([])
+  const loadedOrgType = useRef("platform")
+  const prevOrgType = useRef(companyType)
 
   const formConfig = useMemo(
     (): FormConfig[] => [
+      ...(platform
+        ? [
+            {
+              label: "组织类型",
+              name: "companyType",
+              colProps: { span: 12 },
+              rules: [{ required: true, message: "请选择组织类型" }],
+              component: <Radio.Group disabled={isEdit} options={ORG_TYPE_OPTIONS} />,
+            } satisfies FormConfig,
+          ]
+        : []),
+      ...(showCompany
+        ? [
+            {
+              label: companyType === "carrier" ? "所属承运商" : "所属客户",
+              name: "companyId",
+              colProps: { span: 12 },
+              rules: [{ required: true, message: companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户" }],
+              component: (
+                <Select
+                  clearable
+                  filterable
+                  disabled={isEdit}
+                  placeholder={companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户"}
+                  options={companyOptions}
+                />
+              ),
+            } satisfies FormConfig,
+          ]
+        : []),
       {
         label: "角色编码",
         name: "roleCode",
@@ -80,7 +120,7 @@ export default function AddRole(props: AddRoleProps) {
         component: <InputText clearable maxlength={500} placeholder="请输入备注" />,
       },
     ],
-    [isEdit],
+    [companyOptions, isEdit, companyType, platform, showCompany],
   )
 
   const loadMenuTree = useCallback(async () => {
@@ -110,9 +150,11 @@ export default function AddRole(props: AddRoleProps) {
       try {
         await loadMenuTree()
         form.reset()
-        form.setFieldsValue({ status: true, roleSort: 0 })
+        form.setFieldsValue({ status: true, roleSort: 0, companyType: "platform" })
+        loadedOrgType.current = "platform"
         if (!isEdit || !roleId) return
         const data = (await api.getRoleDetail({ roleId })) || {}
+        loadedOrgType.current = data.companyType || "platform"
         form.setFieldsValue({
           roleCode: data.roleCode,
           roleKey: data.roleKey,
@@ -120,6 +162,8 @@ export default function AddRole(props: AddRoleProps) {
           status: data.status === 0 || data.status === "0",
           roleSort: data.roleSort ?? data.orderNum ?? 0,
           remark: data.remark,
+          companyType: data.companyType || "platform",
+          companyId: data.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
         })
         await loadMenuConfig()
       } finally {
@@ -128,6 +172,46 @@ export default function AddRole(props: AddRoleProps) {
     }
     void init()
   }, [visible, roleId, isEdit, form, loadMenuTree, loadMenuConfig])
+
+  useEffect(() => {
+    if (!visible) {
+      prevOrgType.current = "platform"
+      return
+    }
+    if (!platform || isEdit || prevOrgType.current === companyType) {
+      prevOrgType.current = companyType
+      return
+    }
+    prevOrgType.current = companyType
+    form.setFieldsValue({ companyId: undefined })
+  }, [visible, platform, isEdit, companyType, form])
+
+  useEffect(() => {
+    if (!visible || !showCompany) return
+    let cancelled = false
+    const loadCompanies = async () => {
+      try {
+        const options =
+          companyType === "carrier"
+            ? ((await api.carrierPageQuery<{ carrierId: string | number; carrierName: string; status?: string | number }>({
+                pageNum: 1,
+                pageSize: 500,
+              }))?.rows ?? [])
+                .filter((item) => item.status == null || String(item.status) === "0")
+                .map((item) => ({ label: item.carrierName, value: String(item.carrierId) }))
+            : ((await api.customerAllQuery<{ customerId: string; customerName: string; status?: string | number }>()) ?? [])
+                .filter((item) => item.status == null || String(item.status) === "0")
+                .map((item) => ({ label: item.customerName, value: String(item.customerId) }))
+        if (!cancelled) setCompanyOptions(options)
+      } catch {
+        if (!cancelled) setCompanyOptions([])
+      }
+    }
+    void loadCompanies()
+    return () => {
+      cancelled = true
+    }
+  }, [visible, showCompany, companyType])
 
   const handleSubmit = async () => {
     const validate = await form.validate()
@@ -145,7 +229,10 @@ export default function AddRole(props: AddRoleProps) {
         status?: boolean
         roleSort?: number
         remark?: string
+        companyType?: string
+        companyId?: string
       }
+      const selectedType = values.companyType || (isEdit ? loadedOrgType.current : companyType)
       const params: Record<string, unknown> = {
         roleName: values.roleName,
         roleKey: values.roleKey?.trim(),
@@ -153,6 +240,11 @@ export default function AddRole(props: AddRoleProps) {
         roleSort: values.roleSort ?? 0,
         remark: values.remark ?? "",
         menuIds: toMenuIds(checkedKeys),
+      }
+      if (platform) {
+        params.companyType = selectedType
+        params.companyId =
+          selectedType === "customer" || selectedType === "carrier" ? Number(values.companyId) : 0
       }
       if (isEdit) {
         // 编辑不改角色编码，权限字符随表单提交

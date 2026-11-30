@@ -32,6 +32,15 @@ public class SysRoleVo implements AuthRole {
     @Size(max = 30, message = "角色名称长度不能超过30个字符")
     private String roleName;
 
+    /** 组织类型（platform 平台内部 customer 客户 carrier 承运商） */
+    private String companyType;
+
+    /** 所属公司 ID。平台内部为空 */
+    private Long companyId;
+
+    /** 公司名称 */
+    private String companyName;
+
     /** 权限字符。用户菜单查询中 role_code 也会映射到此字段 */
     @Excel(name = "权限字符")
     @NotBlank(message = "权限字符不能为空")

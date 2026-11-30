@@ -1,18 +1,22 @@
 import type { FormConfig } from "@/interface/form"
 import type { FormInstanceFunctions } from "tdesign-react"
+import { PageType } from "../common"
 
 /** 订单货物明细（后端字段为 cargoId） */
 export interface OrderCargoItem {
-  cargoId?: string | number
+  cargoId?: string
   id?: string | number
   cargoName?: string
   cargoType?: string
-  quantity?: string | number
+  cargoTypeText?: string
+  quantity?: string
   unit?: string
-  weight?: string | number
+  unitText?: string
+  weight?: string
   vehicleType?: string
+  vehicleTypeText?: string
   vehicleLength?: string
-  vehicleCount?: string | number
+  vehicleCount?: string
 }
 
 /** 订单详情（扁平字段 + 货物明细） */
@@ -31,6 +35,9 @@ export interface OrderRow {
   destinationText?: string[]
   customerId?: number | string
   customerName?: string
+  carrierId?: number | string
+  carrierName?: string
+  takeOrderTime?: string
   orderStatus?: string
   orderStatusText?: string
   senderName?: string
@@ -55,13 +62,16 @@ export interface OrderRow {
 
 /** 货物信息行（向导可编辑表） */
 export interface CargoRow {
-  id: string | number
+  id: string
   cargoName?: string
   cargoType?: string
+  cargoTypeText?: string
   quantity?: string
   unit?: string
+  unitText?: string
   weight?: string
   vehicleType?: string
+  vehicleTypeText?: string
   vehicleLength?: string
   vehicleCount?: string
 }
@@ -79,4 +89,12 @@ export interface PartyInfoCardProps {
   formConfig: FormConfig[]
   form: FormInstanceFunctions
   className?: string
+  mode?: PageType
+}
+export type OrderWizardState = {
+  cargoTotals: CargoTotals
+  loading: boolean
+  submitting: boolean
+  sendAreaList: string[]
+  receiverAreaList: string[]
 }

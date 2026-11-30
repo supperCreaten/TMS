@@ -31,10 +31,19 @@ public class SysPostSaveReq extends BaseEntity {
     /** 部门ID */
     private Long deptId;
 
+    /** 部门名称。与 deptId 一起提交，落库以 deptId 为准 */
+    private String deptName;
+
     /** 岗位排序 */
     @NotNull(message = "显示顺序不能为空")
     private Integer postSort;
 
     /** 状态（0正常 1停用） */
     private String status;
+
+    /** 组织类型（服务端按部门或登录人写入） */
+    private String companyType;
+
+    /** 所属公司 ID（服务端按部门或登录人写入） */
+    private Long companyId;
 }

@@ -23,17 +23,27 @@ public class TmsOrderCargoVo {
     /** 货物类型 */
     private String cargoType;
 
+    /** 货物类型中文 */
+    private String cargoTypeText;
+
     /** 数量 */
     private BigDecimal quantity;
 
     /** 单位 */
     private String unit;
 
+    /** 单位中文 */
+    private String unitText;
+
     /** 重量kg */
     private BigDecimal weight;
 
     /** 车辆类型（字典 tms_vehicle_type） */
     private String vehicleType;
+
+    /** 车辆类型中文 */
+    private String vehicleTypeText;
+
 
     /** 车辆长度（字典 tms_vehicle_length） */
     private String vehicleLength;

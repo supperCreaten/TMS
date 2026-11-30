@@ -38,7 +38,7 @@ public class SysMenuController extends BaseController {
      * 菜单列表（仅 is_del=0，含按钮）。
      * lazy=true：按 parentId 返回直属子级（未传 parentId 则返回根节点）；否则返回完整树。
      */
-    @PreAuthorize("@ss.hasPermi('system:menu:list')")
+    @PreAuthorize("@ss.hasAnyPermi('system:menu:list,system:role:add,system:role:edit')")
     @Operation(summary = "菜单列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) SysMenuQuery query) {
@@ -48,7 +48,7 @@ public class SysMenuController extends BaseController {
     /**
      * 新增菜单
      */
-    @PreAuthorize("@ss.hasPermi('system:menu:edit')")
+    @PreAuthorize("@ss.hasPermi('system:menu:add')")
     @Log(title = "菜单管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增菜单")
     @PostMapping("/insert")
@@ -67,6 +67,7 @@ public class SysMenuController extends BaseController {
 
     /**
      * 编辑菜单
+     *
      */
     @PreAuthorize("@ss.hasPermi('system:menu:edit')")
     @Log(title = "菜单管理", businessType = BusinessType.UPDATE, bizId = "#menu.menuId")
@@ -91,7 +92,7 @@ public class SysMenuController extends BaseController {
     /**
      * 菜单详情
      */
-    @PreAuthorize("@ss.hasPermi('system:menu:query')")
+    @PreAuthorize("@ss.hasPermi('system:menu:detail')")
     @Operation(summary = "菜单详情")
     @GetMapping("/detail")
     public AjaxResult detail(@RequestParam Long menuId) {
@@ -101,7 +102,7 @@ public class SysMenuController extends BaseController {
     /**
      * 删除菜单
      */
-    @PreAuthorize("@ss.hasPermi('system:menu:remove')")
+    @PreAuthorize("@ss.hasPermi('system:menu:delete')")
     @Log(title = "菜单管理", businessType = BusinessType.DELETE, bizId = "#menuId")
     @Operation(summary = "删除菜单")
     @GetMapping("/delete")

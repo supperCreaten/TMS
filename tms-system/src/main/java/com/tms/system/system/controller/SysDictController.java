@@ -12,7 +12,6 @@ import com.tms.system.system.service.SysDictService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -83,7 +82,6 @@ public class SysDictController extends BaseController {
     /**
      * 字典详情
      */
-    @PreAuthorize("@ss.hasPermi('system:menu:list')")
     @Operation(summary = "字典详情")
     @PostMapping("/queryById/{id}")
     public AjaxResult queryById(@Validated @PathVariable Long id) {
@@ -94,7 +92,6 @@ public class SysDictController extends BaseController {
     /**
      * 删除字典
      */
-    @PreAuthorize("@ss.hasPermi('system:menu:remove')")
     @Log(title = "字典管理", businessType = BusinessType.DELETE, bizId = "#dictId")
     @Operation(summary = "删除字典")
     @GetMapping("/delete")

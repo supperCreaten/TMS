@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useReducer } from "react"
+import { useEffect, useMemo, useReducer, useRef } from "react"
+import { useSelector } from "react-redux"
 import InputText from "@/components/InputText"
-import { Form, Radio, Select, TreeSelect, type TreeSelectProps } from "tdesign-react"
+import { Form, Radio, Select } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
+import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
 import PasswordStrength from "@/components/PasswordStrength"
 import { validatePasswordStrength } from "@/components/PasswordStrength/validate"
@@ -11,10 +13,13 @@ import type {
   AddUserState as AddUserStateBase,
   DeptTreeNode,
   FormConfig,
+  OptionItem,
   UserDetail,
   UserFormValues,
 } from "@/interface"
+import type { RootState } from "@/store"
 import { showMessage } from "@/utils/methods"
+import { orgScopeQuery } from "@/utils/org"
 import { markLazyChildren } from "@/utils/tree/lazy"
 
 const SELECT_SCROLL = { type: "virtual" as const }
@@ -30,6 +35,14 @@ const STATUS_OPTIONS = [
   { label: "停用", value: "1" },
 ]
 
+const ORG_TYPE_OPTIONS = [
+  { label: "平台内部", value: "platform" },
+  { label: "客户", value: "customer" },
+  { label: "承运商", value: "carrier" },
+]
+
+type CompanySeed = { id?: string; name?: string; companyType?: string }
+
 const initialValues: UserFormValues = {
   sex: "男",
   status: "0",
@@ -37,7 +50,11 @@ const initialValues: UserFormValues = {
   remark: "",
 }
 
-type AddUserState = AddUserStateBase & { submitting: boolean }
+type AddUserState = AddUserStateBase & {
+  submitting: boolean
+  companyOptions: OptionItem[]
+  companySeed?: CompanySeed
+}
 
 const initialAddUserState: AddUserState = {
   loading: false,
@@ -45,6 +62,7 @@ const initialAddUserState: AddUserState = {
   deptTree: [],
   postOptions: [],
   roleOptions: [],
+  companyOptions: [],
 }
 
 function addUserReducer(state: AddUserState, patch: Partial<AddUserState>): AddUserState {
@@ -59,8 +77,8 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
   return markLazyChildren(list as unknown as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTreeNode[]
 }
 
-const loadDeptChildren = async (parentId: string | number) => {
-  const data = await api.getDepts({ lazy: true, parentId, status: "0" })
+const loadDeptChildren = async (parentId: string | number, org?: Record<string, unknown>) => {
+  const data = await api.getDepts({ lazy: true, parentId, status: "0", ...org })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
@@ -68,6 +86,7 @@ function mapDetailToForm(data?: UserDetail): UserFormValues {
   return {
     nickName: data?.nickName,
     deptId: data?.deptId != null && data.deptId !== "" ? String(data.deptId) : undefined,
+    deptName: data?.deptName,
     phone: data?.phone || data?.phonenumber,
     email: data?.email,
     account: data?.account || data?.userName,
@@ -77,19 +96,44 @@ function mapDetailToForm(data?: UserDetail): UserFormValues {
     postId: data?.postId != null && data.postId !== "" ? String(data.postId) : undefined,
     roleIds: (data?.roleIds ?? []).map((id) => String(id)),
     remark: data?.remark ?? "",
+    companyType: data?.companyType || "platform",
+    companyId: data?.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
   }
+}
+
+function activeCompanyOptions(list: Array<{ id: string | number; name?: string; status?: string | number }>, seed?: CompanySeed, companyType?: string) {
+  const options = list
+    .filter((item) => item.status == null || item.status === "" || String(item.status) === "0")
+    .filter((item) => item.name)
+    .map((item) => ({ label: String(item.name), value: String(item.id) }))
+  if (seed?.id && seed.companyType === companyType && !options.some((item) => item.value === seed.id)) {
+    options.unshift({ label: seed.name || seed.id, value: seed.id })
+  }
+  return options
 }
 
 export type { AddUserProps } from "@/interface"
 
 export default function AddUser(props: AddUserProps) {
-  const { visible, title, userId, defaultDeptId, onClose } = props
+  const { visible, title, userId, defaultDeptId, defaultDeptName, onClose } = props
   const [form] = Form.useForm()
   const [state, dispatch] = useReducer(addUserReducer, initialAddUserState)
-  const { loading, submitting, deptTree, postOptions, roleOptions } = state
+  const { loading, submitting, deptTree, postOptions, roleOptions, companyOptions, companySeed } = state
   const isEdit = Boolean(userId) && title.includes("修改")
+  const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
+  const isPlatformOperator = loginOrgType !== "customer" && loginOrgType !== "carrier"
   const password = (Form.useWatch("password", form) as string) || ""
   const selectedDeptId = Form.useWatch("deptId", form) as string | undefined
+  const deptLoadedKey = useRef("")
+  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
+  const showOrgType = isPlatformOperator
+  const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
+  const orgReady = !showCompany || Boolean(selectedOrgId)
+  const scopeQuery = orgScopeQuery(isPlatformOperator, companyType, selectedOrgId)
+  const prevOrgType = useRef(companyType)
+  const prevOrgId = useRef<string | undefined>(undefined)
+  const loadedOrgType = useRef("platform")
 
   const passwordRules = useMemo(
     () =>
@@ -124,23 +168,60 @@ export default function AddUser(props: AddUserProps) {
         rules: [{ required: true, message: "请输入昵称" }],
         component: <InputText clearable placeholder="昵称" />,
       },
+      ...(showOrgType
+        ? [
+            {
+              label: "组织类型",
+              name: "companyType",
+              colProps: { span: 12 },
+              rules: [{ required: true, message: "请选择组织类型" }],
+              component: <Radio.Group disabled={isEdit} options={ORG_TYPE_OPTIONS} />,
+            } satisfies FormConfig,
+          ]
+        : []),
+      ...(showCompany
+        ? [
+            {
+              label: companyType === "carrier" ? "所属承运商" : "所属客户",
+              name: "companyId",
+              colProps: { span: 6 },
+              rules: [{ required: true, message: companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户" }],
+              component: (
+                <Select
+                  clearable
+                  filterable
+                  placeholder={companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户"}
+                  options={companyOptions}
+                  scroll={SELECT_SCROLL}
+                />
+              ),
+            } satisfies FormConfig,
+          ]
+        : []),
       {
         label: "归属部门",
-        name: "deptId",
+        name: "deptName",
         colProps: { span: 6 },
         rules: [{ required: true, message: "请选择归属部门" }],
         component: (
-          <TreeSelect
-            clearable
-            filterable
-            placeholder="请选择归属部门"
-            data={deptTree as unknown as TreeSelectProps["data"]}
-            keys={{ label: "deptName", value: "deptId", children: "children" }}
-            treeProps={{
-              load: async (node) => loadDeptChildren(node.value as string | number),
-            }}
-            onChange={() => {
-              form.setFieldsValue({ postId: undefined })
+          <LazyNameTreeSelect
+            key={`${companyType}-${selectedOrgId ?? ""}`}
+            nodeId={selectedDeptId}
+            onNodeId={(id) => form.setFieldsValue({ deptId: id, postId: undefined })}
+            data={deptTree as never}
+            idKey="deptId"
+            nameKey="deptName"
+            loadChildren={(id) => loadDeptChildren(id, scopeQuery ?? undefined)}
+            disabled={!orgReady}
+            placeholder={orgReady ? "请选择归属部门" : "请先选择公司"}
+            onPopupVisibleChange={(open) => {
+              if (!open || !scopeQuery) return
+              const key = JSON.stringify(scopeQuery)
+              if (deptLoadedKey.current === key && deptTree.length) return
+              void loadDeptChildren(0, scopeQuery).then((list) => {
+                deptLoadedKey.current = key
+                dispatch({ deptTree: list })
+              })
             }}
           />
         ),
@@ -204,7 +285,7 @@ export default function AddUser(props: AddUserProps) {
           <Select
             clearable
             filterable
-            placeholder={selectedDeptId ? "请选择岗位" : "请先选择归属部门"}
+            placeholder={selectedDeptId ? "请选择岗位" : orgReady ? "请先选择归属部门" : "请先选择公司"}
             disabled={!selectedDeptId}
             options={postOptions}
             scroll={SELECT_SCROLL}
@@ -220,7 +301,8 @@ export default function AddUser(props: AddUserProps) {
             clearable
             filterable
             multiple
-            placeholder="请选择"
+            disabled={!orgReady}
+            placeholder={orgReady ? "请选择" : "请先选择公司"}
             options={roleOptions}
             scroll={SELECT_SCROLL}
           />
@@ -235,7 +317,7 @@ export default function AddUser(props: AddUserProps) {
         ),
       },
     ],
-    [deptTree, form, isEdit, passwordRules, postOptions, roleOptions, selectedDeptId],
+    [companyOptions, companyType, deptTree, form, isEdit, orgReady, passwordRules, postOptions, roleOptions, scopeQuery, selectedDeptId, selectedOrgId, showCompany, showOrgType],
   )
 
   const formConfigWithStrength = useMemo(
@@ -256,34 +338,123 @@ export default function AddUser(props: AddUserProps) {
         form.reset()
         form.setFieldsValue({
           ...initialValues,
-          ...(defaultDeptId ? { deptId: defaultDeptId } : {}),
+          companyType: "platform",
+          ...(defaultDeptId ? { deptId: defaultDeptId, deptName: defaultDeptName } : {}),
         })
-        dispatch({ postOptions: [] })
-
-        const [deptRes, roleRes] = await Promise.all([
-          loadDeptChildren(0),
-          api.getRoleList<{ roleId: string | number; roleName: string }>({
-            pageNum: 1,
-            pageSize: 500,
-            status: "0",
-          }),
-        ])
-
-        const roles = Array.isArray(roleRes?.rows) ? roleRes.rows : []
-        dispatch({
-          deptTree: deptRes,
-          roleOptions: roles.map((item) => ({ label: item.roleName, value: String(item.roleId) })),
-        })
+        loadedOrgType.current = "platform"
+        deptLoadedKey.current = ""
+        dispatch({ postOptions: [], companyOptions: [], companySeed: undefined, deptTree: [], roleOptions: [] })
 
         if (!isEdit || !userId) return
-        const detail = await api.getUserDetail({ userId })
-        form.setFieldsValue(mapDetailToForm(detail || {}))
+        const detail = (await api.getUserDetail({ userId })) || {}
+        form.setFieldsValue(mapDetailToForm(detail))
+        loadedOrgType.current = detail.companyType || "platform"
+        dispatch({
+          companySeed: {
+            id: detail.companyId != null && detail.companyId !== "" ? String(detail.companyId) : undefined,
+            name: detail.companyName,
+            companyType: detail.companyType || "platform",
+          },
+        })
       } finally {
         dispatch({ loading: false })
       }
     }
     void init()
-  }, [visible, userId, isEdit, defaultDeptId, form])
+  }, [visible, userId, isEdit, defaultDeptId, defaultDeptName, form])
+
+  useEffect(() => {
+    if (!visible) {
+      prevOrgType.current = "platform"
+      return
+    }
+    if (!isPlatformOperator || isEdit || prevOrgType.current === companyType) {
+      prevOrgType.current = companyType
+      return
+    }
+    prevOrgType.current = companyType
+    form.setFieldsValue({ companyId: undefined, deptId: undefined, deptName: undefined, postId: undefined, roleIds: [] })
+    deptLoadedKey.current = ""
+    dispatch({ postOptions: [], deptTree: [], roleOptions: [] })
+  }, [visible, isPlatformOperator, isEdit, companyType, form])
+
+  useEffect(() => {
+    if (!visible) {
+      prevOrgId.current = undefined
+      return
+    }
+    const current = selectedOrgId ? String(selectedOrgId) : undefined
+    if (prevOrgId.current && prevOrgId.current !== current) {
+      form.setFieldsValue({ deptId: undefined, deptName: undefined, postId: undefined, roleIds: [] })
+      deptLoadedKey.current = ""
+      dispatch({ postOptions: [], deptTree: [] })
+    }
+    prevOrgId.current = current
+  }, [visible, isEdit, selectedOrgId, form])
+
+  useEffect(() => {
+    if (!visible) return
+    const query = orgScopeQuery(isPlatformOperator, companyType, selectedOrgId)
+    if (!query) {
+      dispatch({ roleOptions: [] })
+      return
+    }
+    let cancelled = false
+    const loadScoped = async () => {
+      try {
+        const roleRes = await api.getRoleList<{ roleId: string | number; roleName: string }>({
+          pageNum: 1,
+          pageSize: 500,
+          status: "0",
+          ...query,
+        })
+        if (cancelled) return
+        const roles = Array.isArray(roleRes?.rows) ? roleRes.rows : []
+        dispatch({
+          roleOptions: roles.map((item) => ({ label: item.roleName, value: String(item.roleId) })),
+        })
+      } catch {
+        if (!cancelled) dispatch({ roleOptions: [] })
+      }
+    }
+    void loadScoped()
+    return () => {
+      cancelled = true
+    }
+  }, [visible, isPlatformOperator, companyType, selectedOrgId])
+
+  useEffect(() => {
+    if (!visible || !showCompany) return
+    let cancelled = false
+    const loadCompanies = async () => {
+      try {
+        const list =
+          companyType === "carrier"
+            ? ((await api.carrierPageQuery<{ carrierId: string | number; carrierName: string; status?: string | number }>({
+                pageNum: 1,
+                pageSize: 500,
+              }))?.rows ?? []).map((item) => ({
+                id: item.carrierId,
+                name: item.carrierName,
+                status: item.status,
+              }))
+            : ((await api.customerAllQuery<{ customerId: string; customerName: string; status?: string | number }>()) ?? []).map(
+                (item) => ({
+                  id: item.customerId,
+                  name: item.customerName,
+                  status: item.status,
+                }),
+              )
+        if (!cancelled) dispatch({ companyOptions: activeCompanyOptions(list, companySeed, companyType) })
+      } catch {
+        if (!cancelled) dispatch({ companyOptions: activeCompanyOptions([], companySeed, companyType) })
+      }
+    }
+    void loadCompanies()
+    return () => {
+      cancelled = true
+    }
+  }, [visible, showCompany, companyType, companySeed])
 
   useEffect(() => {
     if (!visible) return
@@ -322,10 +493,12 @@ export default function AddUser(props: AddUserProps) {
     dispatch({ submitting: true })
     try {
       const values = form.getFieldsValue(true) as UserFormValues
+      const selectedType = values.companyType || (isEdit ? loadedOrgType.current : companyType)
       const payload: Record<string, unknown> = {
         ...(isEdit && userId ? { userId } : {}),
         nickName: values.nickName?.trim(),
         deptId: values.deptId ?? "",
+        deptName: values.deptName,
         phone: values.phone?.trim(),
         email: values.email?.trim() || undefined,
         account: values.account?.trim(),
@@ -335,6 +508,11 @@ export default function AddUser(props: AddUserProps) {
         postId: values.postId ?? "",
         roleIds: (values.roleIds ?? []).map((id) => Number(id)),
         remark: values.remark ?? "",
+      }
+      if (isPlatformOperator) {
+        payload.companyType = selectedType
+        payload.companyId =
+          selectedType === "customer" || selectedType === "carrier" ? Number(values.companyId) : 0
       }
       if (!isEdit || values.password) {
         payload.password = values.password

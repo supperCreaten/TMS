@@ -58,6 +58,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <addResources>true</addResources>
+                    <jvmArguments>-Xshare:off</jvmArguments>
                 </configuration>
                 <executions>
                     <execution>

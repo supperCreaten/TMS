@@ -1,0 +1,18 @@
+.t-select__dropdown .t-popup__content.pagination-select__popup {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.t-select__dropdown .t-popup__content.pagination-select__popup .t-select__dropdown-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.t-select__dropdown .t-popup__content.pagination-select__popup .t-pagination {
+  flex: none;
+  margin: 0;
+  padding: 8px;
+  border-top: 1px solid var(--td-component-stroke);
+}

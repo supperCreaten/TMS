@@ -35,6 +35,15 @@ public class SysUserPageVo {
     /** 岗位名称 */
     private String postName;
 
+    /** 组织类型 */
+    private String companyType;
+
+    /** 所属公司 ID */
+    private Long companyId;
+
+    /** 公司名称 */
+    private String companyName;
+
     /** 邮箱 */
     private String email;
 
@@ -71,6 +80,9 @@ public class SysUserPageVo {
         vo.setDeptName(user.getDeptName());
         vo.setPostId(user.getPostId());
         vo.setPostName(user.getPostName());
+        vo.setCompanyType(user.getCompanyType());
+        vo.setCompanyId(user.getCompanyId());
+        vo.setCompanyName(user.getCompanyName());
         vo.setEmail(user.getEmail());
         if (StringUtils.isNotEmpty(user.getPhonenumber())) {
             String phone = SensitiveDataCrypto.desensitizePhone(user.getPhonenumber());

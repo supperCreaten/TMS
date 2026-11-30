@@ -1,3 +1,7 @@
+import { CargoRow, CargoTotals, OrderCargoItem, OrderWizardState, TableFieldRule } from "@/interface"
+import { ColProps } from "tdesign-react"
+import NP from "number-precision"
+import { formartPositiveInteger, trimTrailingZeros } from "@/utils/format/decimal"
 /** 订单相关字典编码（与 sql/tms_order_dict_seed.sql 一致） */
 export const ORDER_DICT = {
   orderSource: "tms_order_source",
@@ -23,95 +27,106 @@ export const ORDER_STATUS_TAG_THEME = {
 
 export type OrderStatusCode = keyof typeof ORDER_STATUS_TAG_THEME
 
+/** TDesign 12 栅格：xl 一行 3，md 一行 2，更小屏一行 1；地址始终整行 */
+export const PARTY_COL: ColProps = { xl: 4, md: 6, sm: 12, xs: 12 }
+export const ADDRESS_COL: ColProps = { xl: 12, md: 12, sm: 12, xs: 12 }
+
+/** 货物表虚拟滚动：超过阈值才启用；行高兼容货物名称多行 */
+export const CARGO_TABLE_SCROLL = {
+  type: "virtual" as const,
+  threshold: 50,
+  rowHeight: 72,
+  isFixedRowHeight: false,
+  bufferSize: 10,
+}
+export const EMPTY_CARGO_TOTALS: CargoTotals = { quantity: 0, weight: 0, vehicleCount: 0 }
+export const initialOrderWizardState: OrderWizardState = {
+  cargoTotals: EMPTY_CARGO_TOTALS,
+  loading: false,
+  submitting: false,
+  sendAreaList: [],
+  receiverAreaList: [],
+}
+
+/** 货物表数据校验规则（校验 getDataSource，不改行内样式） */
+export const CARGO_TABLE_RULES: TableFieldRule<CargoRow>[] = [
+  { field: "cargoName", required: "货物名称不能为空" },
+  { field: "cargoType", required: "货物类型不能为空" },
+  {
+    field: "quantity",
+    required: "数量不能为空",
+    validator: (value) => {
+      if (value == null || value === "") return undefined
+      return formartPositiveInteger(String(value)) === String(value) ? undefined : "数量不能为空"
+    },
+  },
+  { field: "unit", required: "单位不能为空" },
+  { field: "vehicleType", required: "车辆类型不能为空" },
+  { field: "vehicleLength", required: "车辆长度不能为空" },
+  {
+    field: "vehicleCount",
+    required: "用车数量不能为空",
+    validator: (value) => {
+      if (value == null || value === "") return undefined
+      return formartPositiveInteger(String(value)) === String(value) ? undefined : "用车数量须为正整数"
+    },
+  },
+]
 export function getOrderStatusTagTheme(status?: string) {
   if (!status) return "default" as const
   return ORDER_STATUS_TAG_THEME[status as OrderStatusCode] ?? ("default" as const)
 }
 
-/** 基础信息 baseInfoForm（value 为字典英文编码） */
-export const mockBaseInfo = {
-  orderNo: "", // 新增为空，自动生成
-  customerId: "1",
-  customerName: "杭州云启科技有限公司", // 注意：当前 Select 的 value 是 customerId，回显要用真实 customerId 才能选中
-  createTime: "",
-  orderSource: "manual",
-  transportType: "ftl",
-  expectArriveTime: "2026-11-19 20:00:00",
+export function toCargoRow(item: OrderCargoItem): CargoRow {
+  return {
+    id: item.cargoId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    cargoName: item?.cargoName || "",
+    cargoType: item?.cargoType || "",
+    cargoTypeText: item?.cargoTypeText || "",
+    quantity: item?.quantity || "",
+    unit: item?.unit || "",
+    unitText: item?.unitText || "",
+    weight: item?.weight || "",
+    vehicleType: item?.vehicleType || "",
+    vehicleTypeText: item?.vehicleTypeText || "",
+    vehicleLength: item?.vehicleLength || "",
+    vehicleCount: item?.vehicleCount || "",
+  }
 }
 
-/** 寄货人 senderForm */
-export const mockSender = {
-  senderName: "陈思远",
-  senderPhone: "13800001001",
-  origin: ["33", "3301", "330106"], // 浙江省/杭州市/西湖区（AreaCascader 行政区划编码）
-  sendAreaList:["浙江省","杭州市","西湖区"],
-  senderAddress: "浙江省杭州市西湖区文三路488号",
+function sumCargoField(rows: CargoRow[], field: "quantity" | "weight" | "vehicleCount") {
+  return rows.reduce((acc, row) => {
+    const raw = row[field]
+    if (raw == null || raw === "") return acc
+    const n = Number(raw)
+    if (!Number.isFinite(n)) return acc
+    return NP.plus(acc, n)
+  }, 0)
 }
 
-/** 收货人 receiverForm */
-export const mockReceiver = {
-  receiverName: "刘婉清",
-  receiverPhone: "13800001002",
-  destination: ["31", "3101", "310115"], 
-  receiverAreaList: ["上海市", "市辖区", "浦东新区"],
-  receiverAddress: "上海市浦东新区张杨路1881号",
+export function calcCargoTotals(rows: CargoRow[]): CargoTotals {
+  return {
+    quantity: sumCargoField(rows, "quantity"),
+    weight: sumCargoField(rows, "weight"),
+    vehicleCount: sumCargoField(rows, "vehicleCount"),
+  }
 }
 
-/** 货物表 tableRef.setTableData（枚举字段存字典英文 value） */
-export const mockCargoList = [
-  {
-    id: "mock-cargo-1",
-    cargoName: "华为 MatePad 平板（纸箱装）",
-    cargoType: "general",
-    quantity: "120",
-    unit: "box",
-    weight: "3000",
-    vehicleType: "van",
-    vehicleLength: "9.6m",
-    vehicleCount: "1",
-  },
-  {
-    id: "mock-cargo-2",
-    cargoName: "冷冻带鱼（泡沫箱）",
-    cargoType: "refrigerated",
-    quantity: "80",
-    unit: "box",
-    weight: "4200",
-    vehicleType: "reefer",
-    vehicleLength: "7.6m",
-    vehicleCount: "1",
-  },
-  {
-    id: "mock-cargo-3",
-    cargoName: "建筑用螺纹钢 Φ12",
-    cargoType: "building_material",
-    quantity: "200",
-    unit: "bundle",
-    weight: "28000",
-    vehicleType: "high_sided",
-    vehicleLength: "13m",
-    vehicleCount: "2",
-  },
-  {
-    id: "mock-cargo-4",
-    cargoName: "白酒（玻璃瓶装）",
-    cargoType: "fragile",
-    quantity: "60",
-    unit: "box",
-    weight: "2400",
-    vehicleType: "van",
-    vehicleLength: "6.8m",
-    vehicleCount: "1",
-  },
-  {
-    id: "mock-cargo-5",
-    cargoName: "食用调和油",
-    cargoType: "liquid",
-    quantity: "40",
-    unit: "barrel",
-    weight: "8000",
-    vehicleType: "van",
-    vehicleLength: "9.6m",
-    vehicleCount: "1",
-  },
-]
+export function formatCargoTotal(value: number, decimalPlaces?: number) {
+  if (!Number.isFinite(value) || value === 0) return "0"
+  if (decimalPlaces == null) return String(NP.round(value, 0))
+  return trimTrailingZeros(NP.round(value, decimalPlaces).toFixed(decimalPlaces)) || "0"
+}
+export function createEmptyCargoRow(): CargoRow {
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    cargoName: "",
+    cargoType: "",
+    quantity: "",
+    unit: "",
+    weight: "",
+    vehicleType: "",
+    vehicleLength: "",
+    vehicleCount: "",
+  }
+}

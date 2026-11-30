@@ -44,6 +44,12 @@ public class SysRoleSaveReq extends BaseEntity {
     /** 角色状态（0正常 1停用） */
     private String status;
 
+    /** 组织类型（platform 平台内部 customer 客户 carrier 承运商）。修改时不可变更 */
+    private String companyType;
+
+    /** 所属公司 ID。平台内部为空，客户为 customerId，承运商为 carrierId */
+    private Long companyId;
+
     /** 菜单权限 */
     @NotEmpty(message = "请选择菜单权限")
     private Long[] menuIds;

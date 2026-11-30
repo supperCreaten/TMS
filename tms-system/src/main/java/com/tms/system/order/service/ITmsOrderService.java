@@ -2,6 +2,7 @@ package com.tms.system.order.service;
 
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
+import com.tms.system.order.domain.dto.TmsOrderTakeReq;
 import com.tms.system.order.domain.vo.TmsOrderVo;
 
 import java.util.List;
@@ -34,10 +35,26 @@ public interface ITmsOrderService {
      */
     void updateOrder(TmsOrderSaveReq tmsOrderSaveReq);
 
+
+    /**
+     * 修改订单及货物明细
+     *
+     * @param orderIds 订单id集合
+     */
+    void takeOrderByIds(List<Long> orderIds);
+
     /**
      * 修改订单及货物明细
      *
      * @param orderId 订单主键id
      */
     TmsOrderVo selectOrderById(Long orderId);
+
+
+    /**
+     * 批量删除订单
+     *
+     * @param orderIds 订单主键id集合
+     */
+    void deleteBatchById(List<Long> orderIds);
 }

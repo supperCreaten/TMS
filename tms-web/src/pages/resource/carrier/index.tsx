@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import api from "@/api"
@@ -40,6 +41,7 @@ export default function ResourceCarrier() {
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
   const [dialog, setDialog] = useState<CarrierDialogState>({ visible: false, title: "" })
   const [importVisible, setImportVisible] = useState(false)
+  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -142,23 +144,27 @@ export default function ResourceCarrier() {
         fixed: "right",
         cell: ({ row }) => (
           <div className="flex flex-wrap items-center justify-center gap-1">
-            <Button
-              theme="primary"
-              variant="text"
-              onClick={() =>
-                setDialog({ visible: true, title: "修改承运商", carrierId: String(row.carrierId) })
-              }
-            >
-              修改
-            </Button>
-            <Button theme="danger" variant="text" onClick={() => handleDelete([row.carrierId], row.carrierName)}>
-              删除
-            </Button>
+            {permissions.includes("resource:carrier:edit") && (
+              <Button
+                theme="primary"
+                variant="text"
+                onClick={() =>
+                  setDialog({ visible: true, title: "修改承运商", carrierId: String(row.carrierId) })
+                }
+              >
+                修改
+              </Button>
+            )}
+            {permissions.includes("resource:carrier:delete") && (
+              <Button theme="danger" variant="text" onClick={() => handleDelete([row.carrierId], row.carrierName)}>
+                删除
+              </Button>
+            )}
           </div>
         ),
       },
     ],
-    [],
+    [permissions],
   )
 
   const buildSearchParams = () => {
@@ -211,23 +217,31 @@ export default function ResourceCarrier() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        <Button theme="primary" icon={<AddIcon />} onClick={() => setDialog({ visible: true, title: "新增承运商" })}>
-          新增
-        </Button>
-        <Button variant="outline" icon={<FileImportIcon />} onClick={() => setImportVisible(true)}>
-          导入
-        </Button>
-        <Button
-          theme="danger"
-          variant="outline"
-          disabled={!selectedKeys.length}
-          onClick={() => handleDelete(selectedKeys)}
-        >
-          批量删除
-        </Button>
-        <Button variant="outline" icon={<FileExportIcon />} onClick={() => void handleExport()}>
-          导出
-        </Button>
+        {permissions.includes("resource:carrier:add") && (
+          <Button theme="primary" icon={<AddIcon />} onClick={() => setDialog({ visible: true, title: "新增承运商" })}>
+            新增
+          </Button>
+        )}
+        {permissions.includes("resource:carrier:import") && (
+          <Button variant="outline" icon={<FileImportIcon />} onClick={() => setImportVisible(true)}>
+            导入
+          </Button>
+        )}
+        {permissions.includes("resource:carrier:delete") && (
+          <Button
+            theme="danger"
+            variant="outline"
+            disabled={!selectedKeys.length}
+            onClick={() => handleDelete(selectedKeys)}
+          >
+            批量删除
+          </Button>
+        )}
+        {permissions.includes("resource:carrier:export") && (
+          <Button variant="outline" icon={<FileExportIcon />} onClick={() => void handleExport()}>
+            导出
+          </Button>
+        )}
       </TableSection.ToolbarRight>
       <TableSection.Content>
         <BasicTable<CarrierTableRow>

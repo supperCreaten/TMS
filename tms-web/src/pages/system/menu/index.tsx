@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react"
+import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
 import api from "@/api"
@@ -43,6 +44,7 @@ export default function MenuPage() {
   const tableRef = useRef<BasicTableRef<MenuTableRow>>(null)
   const loadingChildrenRef = useRef<Set<string>>(new Set())
   const [dialog, setDialog] = useState<MenuDialogState>({ visible: false, title: "" })
+  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -132,19 +134,27 @@ export default function MenuPage() {
               {
                 key: "edit",
                 label: "修改",
+                visible: permissions.includes("system:menu:edit"),
                 onClick: () =>
                   setDialog({ visible: true, title: "修改菜单", menuId: String(row.menuId) }),
               },
               {
                 key: "add",
                 label: "新增",
+                visible: permissions.includes("system:menu:add"),
                 onClick: () =>
-                  setDialog({ visible: true, title: "新增菜单", menuId: String(row.menuId) }),
+                  setDialog({
+                    visible: true,
+                    title: "新增菜单",
+                    menuId: String(row.menuId),
+                    parentName: row.menuName,
+                  }),
               },
               {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
+                visible: permissions.includes("system:menu:delete"),
                 onClick: () => handleDelete(row),
               },
             ]}
@@ -152,7 +162,7 @@ export default function MenuPage() {
         ),
       },
     ],
-    [],
+    [permissions],
   )
 
   const handleSearch = () => {
@@ -203,15 +213,17 @@ export default function MenuPage() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        <Button
-          theme="primary"
-          icon={<AddIcon />}
-          onClick={() => {
-            setDialog({ visible: true, title: "新增菜单" })
-          }}
-        >
-          新增
-        </Button>
+        {permissions.includes("system:menu:add") && (
+          <Button
+            theme="primary"
+            icon={<AddIcon />}
+            onClick={() => {
+              setDialog({ visible: true, title: "新增菜单" })
+            }}
+          >
+            新增
+          </Button>
+        )}
       </TableSection.ToolbarRight>
       <TableSection.Content>
         <BasicTable<MenuTableRow>
@@ -250,6 +262,7 @@ export default function MenuPage() {
             visible={dialog.visible}
             title={dialog.title}
             menuId={dialog.menuId}
+            parentName={dialog.parentName}
             onClose={(submitted) => {
               setDialog({ visible: false, title: "" })
               if (submitted) {

@@ -12,7 +12,7 @@ const VARIANT_META: Record<PartyVariant, { title: string; hint: string }> = {
 }
 
 export function PartyInfoCard(props: PartyInfoCardProps) {
-  const { variant, formConfig, className,form } = props
+  const { variant, formConfig, className, form } = props
   const meta = VARIANT_META[variant]
 
   return (
@@ -43,7 +43,12 @@ type PartyInfoPairProps = {
 /** 寄/收成对展示 */
 export function PartyInfoPair(props: PartyInfoPairProps) {
   const { sender, receiver, className } = props
-  return <div className={cn("party-info-pair", className)}>{sender}{receiver}</div>
+  return (
+    <div className={cn("party-info-pair", className)}>
+      {sender}
+      {receiver}
+    </div>
+  )
 }
 
 export default PartyInfoCard

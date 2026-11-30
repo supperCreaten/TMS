@@ -2,7 +2,7 @@ import BasicTable, { BasicTableRef } from "@/components/BasicTable"
 import TableSection from "@/components/TableSection"
 import { useMemo, useRef, useState } from "react"
 import { AddIcon, DeleteIcon, FileExportIcon } from "tdesign-icons-react"
-import { Button, TableProps, Tag } from "tdesign-react"
+import { Button, DateRangePicker, MessagePlugin, TableProps, Tag } from "tdesign-react"
 import type { FormConfig, OrderRow } from "@/interface"
 import api from "@/api"
 import { getParams } from "@/utils/methods"
@@ -11,27 +11,36 @@ import MoreActions from "@/components/MoreActions"
 import InputText from "@/components/InputText"
 import { useNavigate } from "react-router-dom"
 import { getOrderStatusTagTheme } from "./constants"
+import { useSelector } from "react-redux"
 export default function order() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<OrderRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
   const navigate = useNavigate()
+  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
-        label: "账号",
-        name: "account",
-        component: <InputText clearable placeholder="请输入账号" />,
+        label: "客户名称",
+        name: "customerName",
+        component: <InputText clearable placeholder="请输入客户名称" />,
       },
       {
-        label: "昵称",
-        name: "nickName",
-        component: <InputText clearable placeholder="请输入昵称" />,
+        label: "承运商名称",
+        name: "carrierName",
+        component: <InputText clearable placeholder="请输入承运商名称" />,
       },
       {
-        label: "手机号码",
-        name: "phone",
-        component: <InputText clearable placeholder="请输入手机号码" />,
+        label: "下单时间",
+        name: "orderTimeRange",
+        component: (
+          <DateRangePicker
+            clearable
+            placeholder={["开始日期", "结束日期"]}
+            format="YYYY-MM-DD"
+            valueType="YYYY-MM-DD"
+          />
+        ),
       },
     ],
     [],
@@ -47,7 +56,14 @@ export default function order() {
         fixed: "left",
         ellipsis: true,
         cell: ({ row }) => (
-          <Button theme="primary" variant="text" style={{ padding: 0 }}>
+          <Button
+            theme="primary"
+            variant="text"
+            style={{ padding: 0 }}
+            onClick={() => {
+              navigate(`/order/detail/?orderId=${row?.orderId}`)
+            }}
+          >
             {row.orderNo || "-"}
           </Button>
         ),
@@ -90,6 +106,7 @@ export default function order() {
         },
       },
       { title: "客户名称", colKey: "customerName", width: 140, align: "center", ellipsis: true },
+      { title: "承运商名称", colKey: "carrierName", width: 140, align: "center", ellipsis: true },
       {
         title: "订单状态",
         colKey: "orderStatus",
@@ -160,6 +177,7 @@ export default function order() {
       },
       { title: "订单备注", colKey: "remark", width: 160, align: "center", ellipsis: true },
       { title: "下单时间", colKey: "createTime", width: 170, align: "center", ellipsis: true },
+      { title: "接单时间", colKey: "takeOrderTime", width: 170, align: "center", ellipsis: true },
       { title: "创建人", colKey: "createBy", width: 100, align: "center", ellipsis: true },
       {
         title: "操作",
@@ -175,45 +193,87 @@ export default function order() {
               {
                 key: "edit",
                 label: "修改",
+                visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
                 onClick: () => {
                   navigate(`/order/edit/?orderId=${row?.orderId}`)
                 },
               },
-              { key: "takeOrder", label: "接单", onClick: () => {} },
-              { key: "delete", label: "删除", theme: "danger", onClick: () => {} },
+              {
+                key: "takeOrder",
+                label: "接单",
+                visible: permissions.includes("order:take") && row?.orderStatus === "pending_accept",
+                onClick: async () => {
+                  await api.takeOrder([row?.orderId])
+                  MessagePlugin.success("接单成功")
+                  tableRef.current?.refresh()
+                },
+              },
+              {
+                key: "delete",
+                label: "删除",
+                theme: "danger",
+                visible: permissions.includes("order:delete") && row?.orderStatus === "pending_accept",
+                onClick: async () => {
+                  await api.deleteOrder([row?.orderId])
+                  MessagePlugin.success("删除订单成功")
+                  tableRef.current?.refresh()
+                },
+              },
             ]}
           />
         ),
       },
     ],
-    [navigate],
+    [navigate, permissions],
   )
+  const buildSearchParams = () => {
+    const raw = searchRef.current?.getFieldsValue(true) ?? {}
+    const { orderTimeRange, ...rest } = raw as Record<string, unknown>
+    const params = getParams(rest)
+    if (Array.isArray(orderTimeRange) && orderTimeRange[0] && orderTimeRange[1]) {
+      params.beginOrderTime = orderTimeRange[0]
+      params.endOrderTime = orderTimeRange[1]
+    }
+    return params
+  }
   const handleSearch = () => {
     tableRef.current?.refresh({ resetCurrent: true })
   }
   return (
     <TableSection>
       <TableSection.Header>
-        <SearchBox ref={searchRef} formConfig={formConfig} fieldsPerRow={3} onSearch={handleSearch} />
+        <SearchBox
+          ref={searchRef}
+          formConfig={formConfig}
+          fieldsPerRow={3}
+          onSearch={handleSearch}
+          formProps={{ labelWidth: 100 }}
+        />
       </TableSection.Header>
       <TableSection.Content>
         <TableSection.ToolbarRight>
-          <Button theme="primary" icon={<AddIcon />} onClick={() => navigate("/order/create")}>
-            新增
-          </Button>
-          <Button theme="danger" variant="outline" icon={<DeleteIcon />}>
-            删除
-          </Button>
-          <Button theme="warning" variant="outline" icon={<FileExportIcon />}>
-            导出
-          </Button>
+          {permissions.includes("order:create") && (
+            <Button theme="primary" icon={<AddIcon />} onClick={() => navigate("/order/create")}>
+              新增
+            </Button>
+          )}
+          {permissions.includes("order:delete") && (
+            <Button theme="danger" variant="outline" icon={<DeleteIcon />}>
+              删除
+            </Button>
+          )}
+          {permissions.includes("order:export") && (
+            <Button theme="warning" variant="outline" icon={<FileExportIcon />}>
+              导出
+            </Button>
+          )}
         </TableSection.ToolbarRight>
         <BasicTable
           ref={tableRef}
           rowKey="orderId"
           columns={columns}
           request={api.orderPageQuery}
-          searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
+          searchParams={buildSearchParams}
           tableProps={{
             tableLayout: "fixed",
             selectedRowKeys: selectedKeys,

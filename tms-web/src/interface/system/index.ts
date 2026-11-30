@@ -4,6 +4,7 @@ import type { TablePageResult } from "@/interface/common"
 export interface UserDetail {
   nickName?: string
   deptId?: string | number
+  deptName?: string
   phone?: string
   phonenumber?: string
   email?: string
@@ -14,6 +15,9 @@ export interface UserDetail {
   postId?: string | number
   roleIds?: Array<string | number>
   remark?: string
+  companyType?: string
+  companyId?: string | number
+  companyName?: string
 }
 
 /** 头像上传结果 */
@@ -31,6 +35,9 @@ export interface RoleDetail {
   roleSort?: number
   orderNum?: number
   remark?: string
+  companyType?: string
+  companyId?: string | number
+  companyName?: string
 }
 
 /** 角色已勾选菜单 */
@@ -51,12 +58,16 @@ export type RoleUserConfig = TablePageResult<RoleUserRow> | RoleUserRow[]
 /** 部门详情 */
 export interface DeptDetail {
   parentId?: string | number
+  parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
   phone?: string
   email?: string
   status?: string | number
+  companyType?: string
+  companyId?: string | number
+  companyName?: string
 }
 
 /** 岗位详情 */
@@ -64,15 +75,20 @@ export interface PostDetail {
   postName?: string
   postCode?: string
   deptId?: string | number
+  deptName?: string
   postSort?: number
   status?: string | number
   remark?: string
+  companyType?: string
+  companyId?: string | number
+  companyName?: string
 }
 
 /** 菜单详情 */
 export interface MenuDetail {
   parentId?: string | number
-  menuType?: number
+  parentName?: string
+  menuType?: string
   icon?: string
   menuName?: string
   orderNum?: number
@@ -134,6 +150,8 @@ export interface UserRow {
   nickName?: string
   deptName?: string
   postName?: string
+  companyType?: string
+  companyName?: string
   phone?: string
   phonenumber?: string
   status?: string | number
@@ -145,6 +163,7 @@ export interface UserDialogState {
   title: string
   userId?: string
   defaultDeptId?: string
+  defaultDeptName?: string
 }
 
 export interface UserAuthDialogState {
@@ -178,6 +197,7 @@ export interface OptionItem {
 export interface UserFormValues {
   nickName?: string
   deptId?: string | number
+  deptName?: string
   phone?: string
   email?: string
   account?: string
@@ -187,6 +207,8 @@ export interface UserFormValues {
   roleIds?: Array<string | number>
   remark?: string
   password?: string
+  companyType?: string
+  companyId?: string
 }
 
 export interface AddUserState {
@@ -201,6 +223,7 @@ export interface AddUserProps {
   title: string
   userId?: string
   defaultDeptId?: string
+  defaultDeptName?: string
   onClose: (changed?: boolean) => void
 }
 
@@ -251,16 +274,20 @@ export interface DeptDialogState {
   title: string
   deptId?: string
   parentId?: string
+  parentName?: string
 }
 
 export interface DeptFormValues {
   parentId?: string | number
+  parentName?: string
   deptName?: string
   orderNum?: number
   leader?: string
   phone?: string
   email?: string
   status?: string | number
+  companyType?: string
+  companyId?: string
 }
 
 export interface AddDeptProps {
@@ -268,6 +295,7 @@ export interface AddDeptProps {
   title: string
   deptId?: string
   parentId?: string
+  parentName?: string
   onClose: (changed?: boolean) => void
 }
 
@@ -289,11 +317,13 @@ export interface MenuDialogState {
   title: string
   menuId?: string
   parentId?: string
+  parentName?: string
 }
 
 export interface MenuFormValues {
   parentId?: string | number
-  menuType?: number
+  parentName?: string
+  menuType?: string
   icon?: string
   menuName?: string
   orderNum?: number
@@ -310,6 +340,7 @@ export interface AddMenuProps {
   title: string
   menuId?: string
   parentId?: string
+  parentName?: string
   onClose: (changed?: boolean) => void
 }
 
@@ -321,6 +352,8 @@ export interface PostRow {
   postSort?: number
   status?: string | number
   createTime?: string
+  companyType?: string
+  companyName?: string
 }
 
 export interface PostDialogState {
@@ -333,9 +366,12 @@ export interface PostFormValues {
   postName?: string
   postCode?: string
   deptId?: string | number
+  deptName?: string
   postSort?: number
   status?: string | number
   remark?: string
+  companyType?: string
+  companyId?: string
 }
 
 export interface AddPostProps {

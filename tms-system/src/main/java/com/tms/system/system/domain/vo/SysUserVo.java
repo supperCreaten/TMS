@@ -51,6 +51,15 @@ public class SysUserVo implements AuthUser {
     /** 部门名称 */
     private String deptName;
 
+    /** 组织类型（platform 平台内部 customer 客户 carrier 承运商） */
+    private String companyType;
+
+    /** 所属公司 ID */
+    private Long companyId;
+
+    /** 公司名称。客户取客户名称，承运商取承运商名称 */
+    private String companyName;
+
     /** 岗位ID */
     private String postId;
 

@@ -13,7 +13,9 @@ import com.tms.system.system.domain.dto.SysRoleStatusReq;
 import com.tms.system.system.mapper.SysRoleMapper;
 import com.tms.system.system.mapper.SysRoleMenuMapper;
 import com.tms.system.system.mapper.SysUserRoleMapper;
+import com.tms.system.system.domain.enums.OrgType;
 import com.tms.system.system.service.ISysRoleService;
+import com.tms.system.system.service.OrgAccessService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
     @Autowired
     private SysUserRoleMapper userRoleMapper;
 
+    @Autowired
+    private OrgAccessService orgAccessService;
+
     /**
      * 根据条件分页查询角色数据
      *
@@ -44,7 +49,11 @@ public class SysRoleServiceImpl implements ISysRoleService {
      */
     @Override
     public List<SysRoleVo> selectRoleList(SysRoleQuery query) {
-        return roleMapper.selectRoleList(query == null ? new SysRoleQuery() : query);
+        if (query == null) {
+            query = new SysRoleQuery();
+        }
+        orgAccessService.applyRoleQuery(query);
+        return roleMapper.selectRoleList(query);
     }
 
     /**
@@ -131,7 +140,11 @@ public class SysRoleServiceImpl implements ISysRoleService {
      */
     @Override
     public SysRoleVo selectRoleVoById(Long roleId) {
-        return selectRoleById(roleId);
+        SysRoleVo role = selectRoleById(roleId);
+        if (role != null) {
+            orgAccessService.assertRecord(role.getCompanyType(), role.getCompanyId());
+        }
+        return role;
     }
 
     /**
@@ -143,7 +156,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
     @Override
     public boolean checkRoleNameUnique(SysRoleVo role) {
         Long roleId = StringUtils.isNull(role.getRoleId()) ? -1L : role.getRoleId();
-        SysRoleVo info = roleMapper.checkRoleNameUnique(role.getRoleName());
+        SysRoleVo info = roleMapper.checkRoleNameUnique(role.getRoleName(), null, null);
         if (StringUtils.isNotNull(info) && info.getRoleId().longValue() != roleId.longValue()) {
             return UserConstants.NOT_UNIQUE;
         }
@@ -155,8 +168,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
      */
     @Override
     public boolean checkRoleNameUnique(SysRoleSaveReq role) {
+        orgAccessService.prepareRole(role, role.getRoleId() != null);
         Long roleId = StringUtils.isNull(role.getRoleId()) ? -1L : role.getRoleId();
-        SysRoleVo info = roleMapper.checkRoleNameUnique(role.getRoleName());
+        SysRoleVo info = roleMapper.checkRoleNameUnique(role.getRoleName(), role.getCompanyType(), role.getCompanyId());
         if (StringUtils.isNotNull(info) && info.getRoleId().longValue() != roleId.longValue()) {
             return UserConstants.NOT_UNIQUE;
         }
@@ -176,7 +190,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
         if (StringUtils.isEmpty(roleKey)) {
             return UserConstants.UNIQUE;
         }
-        SysRoleVo info = roleMapper.checkRoleKeyUnique(roleKey);
+        SysRoleVo info = roleMapper.checkRoleKeyUnique(roleKey, null, null);
         if (StringUtils.isNotNull(info) && info.getRoleId().longValue() != roleId.longValue()) {
             return UserConstants.NOT_UNIQUE;
         }
@@ -188,12 +202,13 @@ public class SysRoleServiceImpl implements ISysRoleService {
      */
     @Override
     public boolean checkRoleKeyUnique(SysRoleSaveReq role) {
+        orgAccessService.prepareRole(role, role.getRoleId() != null);
         Long roleId = StringUtils.isNull(role.getRoleId()) ? -1L : role.getRoleId();
         String roleKey = role.getRoleKey();
         if (StringUtils.isEmpty(roleKey)) {
             return UserConstants.UNIQUE;
         }
-        SysRoleVo info = roleMapper.checkRoleKeyUnique(roleKey);
+        SysRoleVo info = roleMapper.checkRoleKeyUnique(roleKey, role.getCompanyType(), role.getCompanyId());
         if (StringUtils.isNotNull(info) && info.getRoleId().longValue() != roleId.longValue()) {
             return UserConstants.NOT_UNIQUE;
         }
@@ -276,6 +291,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
     @Override
     @Transactional
     public int insertRole(SysRoleSaveReq req) {
+        orgAccessService.prepareRole(req, false);
         if (req.getRoleSort() == null) {
             req.setRoleSort(0);
         }
@@ -302,6 +318,8 @@ public class SysRoleServiceImpl implements ISysRoleService {
         req.setRoleSort(role.getRoleSort());
         req.setStatus(role.getStatus());
         req.setMenuIds(role.getMenuIds());
+        req.setCompanyType(role.getCompanyType());
+        req.setCompanyId(role.getCompanyId());
         req.setRemark(role.getRemark());
         req.setCreateBy(role.getCreateBy());
         req.setUpdateBy(role.getUpdateBy());
@@ -340,9 +358,10 @@ public class SysRoleServiceImpl implements ISysRoleService {
     @Override
     @Transactional
     public int updateRole(SysRoleSaveReq req) {
-        if (req.getRoleId() != null && (SysRoleVo.isAdmin(req.getRoleId()) || SysRoleVo.isAdmin(req.getRoleKey()))) {
+        if (req.getRoleId() != null && SysRoleVo.isAdmin(req.getRoleId())) {
             throw new ServiceException("不允许操作超级管理员角色");
         }
+        orgAccessService.prepareRole(req, true);
         roleMapper.updateRole(req);
         roleMenuMapper.deleteRoleMenuByRoleId(req.getRoleId());
         return insertRoleMenu(req);
@@ -355,6 +374,11 @@ public class SysRoleServiceImpl implements ISysRoleService {
     @Transactional
     public int saveRoleMenu(SysRoleMenuReq req) {
         checkRoleAllowed(new SysRoleVo(req.getRoleId()));
+        SysRoleVo existing = selectRoleById(req.getRoleId());
+        if (existing == null) {
+            throw new ServiceException("角色不存在");
+        }
+        orgAccessService.assertRecord(existing.getCompanyType(), existing.getCompanyId());
         SysRoleSaveReq role = new SysRoleSaveReq();
         role.setRoleId(req.getRoleId());
         role.setMenuIds(req.getMenuIds());
@@ -380,6 +404,11 @@ public class SysRoleServiceImpl implements ISysRoleService {
     @Override
     public int updateRoleStatus(SysRoleStatusReq req) {
         checkRoleAllowed(new SysRoleVo(req.getRoleId()));
+        SysRoleVo existing = selectRoleById(req.getRoleId());
+        if (existing == null) {
+            throw new ServiceException("角色不存在");
+        }
+        orgAccessService.assertRecord(existing.getCompanyType(), existing.getCompanyId());
         SysRoleSaveReq role = new SysRoleSaveReq();
         role.setRoleId(req.getRoleId());
         role.setStatus(req.getStatus());
@@ -417,7 +446,11 @@ public class SysRoleServiceImpl implements ISysRoleService {
     @Override
     @Transactional
     public int deleteRoleById(Long roleId) {
-        // 删除角色与菜单关联
+        SysRoleVo existing = selectRoleById(roleId);
+        if (existing == null) {
+            throw new ServiceException("角色不存在");
+        }
+        orgAccessService.assertRecord(existing.getCompanyType(), existing.getCompanyId());
         roleMenuMapper.deleteRoleMenuByRoleId(roleId);
         return roleMapper.deleteRoleById(roleId);
     }
@@ -434,6 +467,10 @@ public class SysRoleServiceImpl implements ISysRoleService {
         for (Long roleId : roleIds) {
             checkRoleAllowed(new SysRoleVo(roleId));
             SysRoleVo role = selectRoleById(roleId);
+            if (role == null) {
+                throw new ServiceException("角色不存在");
+            }
+            orgAccessService.assertRecord(role.getCompanyType(), role.getCompanyId());
             if (countUserRoleByRoleId(roleId) > 0) {
                 throw new ServiceException(String.format("%1$s已分配,不能删除", role.getRoleName()));
             }
@@ -475,7 +512,12 @@ public class SysRoleServiceImpl implements ISysRoleService {
      */
     @Override
     public int insertAuthUsers(Long roleId, Long[] userIds) {
-        // 新增用户与角色管理
+        SysRoleVo role = selectRoleById(roleId);
+        if (role == null) {
+            throw new ServiceException("角色不存在");
+        }
+        orgAccessService.assertRecord(role.getCompanyType(), role.getCompanyId());
+        orgAccessService.assertUsersInOrg(userIds, OrgType.normalize(role.getCompanyType()), role.getCompanyId());
         List<SysUserRoleSaveReq> list = new ArrayList<SysUserRoleSaveReq>();
         for (Long userId : userIds) {
             SysUserRoleSaveReq ur = new SysUserRoleSaveReq();

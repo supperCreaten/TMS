@@ -134,10 +134,7 @@ public class TokenService implements ITokenService
         setUserAgent(loginUser);
         refreshToken(loginUser);
 
-        Map<String, Object> claims = new HashMap<>();
-        claims.put(Constants.LOGIN_USER_KEY, token);
-        claims.put(Constants.JWT_USERNAME, loginUser.getUsername());
-        return createToken(claims);
+        return createToken(buildClaims(token, loginUser));
     }
 
     /**
@@ -184,6 +181,21 @@ public class TokenService implements ITokenService
         // 不用 YAUAA：首次加载规则要数秒到十几秒，会顶满前端 5 秒超时
         loginUser.setBrowser(UserAgentUtils.getBrowserFast(userAgent));
         loginUser.setOs(UserAgentUtils.getOperatingSystemFast(userAgent));
+    }
+
+    /**
+     * 组装 JWT 声明：会话标识、用户名、所属公司
+     */
+    private Map<String, Object> buildClaims(String uuid, LoginUser loginUser)
+    {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(Constants.LOGIN_USER_KEY, uuid);
+        claims.put(Constants.JWT_USERNAME, loginUser.getUsername());
+        if (loginUser.getUser() != null && loginUser.getUser().getCompanyId() != null)
+        {
+            claims.put(Constants.JWT_ORG_ID, loginUser.getUser().getCompanyId());
+        }
+        return claims;
     }
 
     /**
@@ -263,10 +275,7 @@ public class TokenService implements ITokenService
         session.put("accessTokenId", loginUser.getToken());
         redisCache.setCacheObject(CacheConstants.REFRESH_TOKEN_KEY + uuid, session, ttlSeconds, TimeUnit.SECONDS);
 
-        Map<String, Object> claims = new HashMap<>();
-        claims.put(Constants.LOGIN_USER_KEY, uuid);
-        claims.put(Constants.JWT_USERNAME, account);
-        String refreshToken = createToken(claims);
+        String refreshToken = createToken(buildClaims(uuid, loginUser));
 
         Cookie cookie = new Cookie("refreshToken", refreshToken);
         cookie.setHttpOnly(true);
@@ -304,10 +313,7 @@ public class TokenService implements ITokenService
         {
             // access 会话仍在：续期并签发同 uuid 的新 JWT
             refreshToken(loginUser);
-            Map<String, Object> claims = new HashMap<>();
-            claims.put(Constants.LOGIN_USER_KEY, loginUser.getToken());
-            claims.put(Constants.JWT_USERNAME, loginUser.getUsername());
-            return createToken(claims);
+            return createToken(buildClaims(loginUser.getToken(), loginUser));
         }
 
         // access 已过期：凭 refresh 会话中的 account 重建 LoginUser，签发新 accessToken

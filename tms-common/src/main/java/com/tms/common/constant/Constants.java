@@ -121,6 +121,11 @@ public class Constants
     public static final String JWT_USERNAME = Claims.SUBJECT;
 
     /**
+     * 所属公司 ID
+     */
+    public static final String JWT_ORG_ID = "org_id";
+
+    /**
      * 用户头像
      */
     public static final String JWT_AVATAR = "avatar";

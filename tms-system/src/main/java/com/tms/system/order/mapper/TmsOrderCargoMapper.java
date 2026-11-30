@@ -52,12 +52,12 @@ public interface TmsOrderCargoMapper {
     int batchUpdateCargo(@Param("cargoList") List<TmsOrderCargoSaveReq> cargoList);
 
     /**
-     * 按订单ID逻辑删除货物
+     * 按订单ID逻辑批量删除货物
      *
-     * @param orderId 订单ID
+     * @param orderIds 订单ID集合
      * @return 结果
      */
-    int deleteCargoByOrderId(Long orderId);
+    int deleteCargoByOrderIds(List<Long> orderIds);
 
     /**
      * 按货物ID逻辑删除

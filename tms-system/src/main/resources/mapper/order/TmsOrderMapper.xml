@@ -311,9 +311,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<update id="takeOrderByIds" parameterType="com.tms.system.order.domain.dto.TmsOrderTakeReq">
 		update tms_order
 		<set>
-			<if test="carrierId != null and carrierId !=''">carrier_id = #{carrierId},</if>
-			order_status = 'accepted',
-			take_order_time = sysdate()
+			<if test="carrierId != null and carrierId != ''">
+				carrier_id = #{carrierId},
+			</if>
+			<if test="orderStatus != null and orderStatus != ''">
+				order_status = #{orderStatus},
+			</if>
+			<!-- 接单时记录时间，取消接单时置空 -->
+			<choose>
+				<when test="orderStatus != null and orderStatus == 'accepted'">
+					take_order_time = sysdate(),
+				</when>
+				<otherwise>
+					take_order_time = NULL,
+				</otherwise>
+			</choose>
 		</set>
 		where order_id in
 		<foreach collection="orderIds" item="orderId" open="(" separator="," close=")">

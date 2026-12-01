@@ -36,6 +36,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="contractSigned"      column="contract_signed"       />
 		<result property="contractFileUrl"     column="contract_file_url"     />
 		<result property="contractExpireDate"  column="contract_expire_date"  />
+		<result property="driverCount"         column="driver_count"          />
+		<result property="vehicleCount"        column="vehicle_count"         />
 		<result property="remark"              column="remark"                />
 		<result property="createBy"            column="create_by"             />
 		<result property="createTime"          column="create_time"           />
@@ -48,9 +50,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			contact_name, contact_phone, contact_dept, contact_title, contact_email, contact_wechat,
 			settle_type, invoice_title, tax_no, bank_name, bank_account_name, bank_account_no,
 			contract_signed, contract_file_url, contract_expire_date,
+			(select count(1) from tms_driver d where d.carrier_id = tms_carrier.carrier_id and d.is_del = '0') as driver_count,
+			(select count(1) from tms_vehicle v where v.carrier_id = tms_carrier.carrier_id and v.is_del = '0') as vehicle_count,
 			remark, is_del, create_by, create_time, update_by, update_time
 		from tms_carrier
 	</sql>
+
 
 	<select id="selectCarrierList" parameterType="com.tms.system.resource.domain.dto.TmsCarrierQuery" resultMap="TmsCarrierResult">
 		<include refid="selectCarrierVo"/>

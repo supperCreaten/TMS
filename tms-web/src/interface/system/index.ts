@@ -209,6 +209,7 @@ export interface UserFormValues {
   password?: string
   companyType?: string
   companyId?: string
+  companyName?: string
 }
 
 export interface AddUserState {
@@ -288,6 +289,7 @@ export interface DeptFormValues {
   status?: string | number
   companyType?: string
   companyId?: string
+  companyName?: string
 }
 
 export interface AddDeptProps {
@@ -372,6 +374,7 @@ export interface PostFormValues {
   remark?: string
   companyType?: string
   companyId?: string
+  companyName?: string
 }
 
 export interface AddPostProps {

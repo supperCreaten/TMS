@@ -13,7 +13,10 @@ public class TmsOrderTakeReq extends BaseEntity {
      * 订单ID集合
      */
     private List<Long> orderIds;
-
+    /**
+     * 订单状态
+     */
+    private String orderStatus;
     /**
      * 承运商id
      */

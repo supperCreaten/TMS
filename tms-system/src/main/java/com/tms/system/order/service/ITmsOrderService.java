@@ -41,7 +41,7 @@ public interface ITmsOrderService {
      *
      * @param orderIds 订单id集合
      */
-    void takeOrderByIds(List<Long> orderIds);
+    void takeOrderByIds(String type, List<Long> orderIds);
 
     /**
      * 修改订单及货物明细

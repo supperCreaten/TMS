@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import InputText from "@/components/InputText"
-import { Form, InputNumber, Radio, Select } from "tdesign-react"
+import { Form, InputNumber, Radio } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
-import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
-import type { AddPostProps, DeptTreeNode, FormConfig, OptionItem, PostDetail, PostFormValues } from "@/interface"
+import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
+import OrgCompanySelect from "@/components/OrgCompanySelect"
+import type { AddPostProps, DeptTreeNode, FormConfig, PostDetail, PostFormValues } from "@/interface"
 import type { RootState } from "@/store"
 import { showMessage } from "@/utils/methods"
 import { ORG_TYPE_OPTIONS, isPlatformOperator, orgScopeQuery } from "@/utils/org"
@@ -48,27 +49,67 @@ function mapDetailToForm(data?: PostDetail): PostFormValues {
     remark: data?.remark ?? "",
     companyType: data?.companyType || "platform",
     companyId: data?.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
+    companyName: data?.companyName,
   }
 }
 
 export type { AddPostProps } from "@/interface"
+
+/** 归属部门：内部 watch，避免 formConfig 随 deptId/org 重建 */
+function PostDeptField({
+  form,
+  platform,
+}: {
+  form: ReturnType<typeof Form.useForm>[0]
+  platform: boolean
+}) {
+  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
+  const watchedDeptId = Form.useWatch("deptId", form) as string | undefined
+  const showCompany = platform && (companyType === "customer" || companyType === "carrier")
+  const scopeQuery = orgScopeQuery(platform, companyType, selectedOrgId)
+  const [deptTree, setDeptTree] = useState<DeptTreeNode[]>([])
+  const deptLoadedKey = useRef("")
+
+  useEffect(() => {
+    setDeptTree([])
+    deptLoadedKey.current = ""
+  }, [companyType, selectedOrgId])
+
+  return (
+    <LazyNameTreeSelect
+      key={`${companyType}-${selectedOrgId ?? ""}`}
+      nodeId={watchedDeptId}
+      onNodeId={(id) => form.setFieldsValue({ deptId: id })}
+      data={deptTree as never}
+      idKey="deptId"
+      nameKey="deptName"
+      loadChildren={(id) => loadDeptChildren(id, scopeQuery ?? undefined)}
+      disabled={showCompany && !selectedOrgId}
+      placeholder={showCompany && !selectedOrgId ? "请先选择公司" : "请选择归属部门"}
+      onPopupVisibleChange={(open) => {
+        if (!open || !scopeQuery) return
+        const key = JSON.stringify(scopeQuery)
+        if (deptLoadedKey.current === key && deptTree.length) return
+        void loadDeptChildren(0, scopeQuery).then((list) => {
+          deptLoadedKey.current = key
+          setDeptTree(list)
+        })
+      }}
+    />
+  )
+}
 
 export default function AddPost(props: AddPostProps) {
   const { visible, title, postId, onClose } = props
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [deptTree, setDeptTree] = useState<DeptTreeNode[]>([])
-  const [companyOptions, setCompanyOptions] = useState<OptionItem[]>([])
   const isEdit = Boolean(postId) && title.includes("修改")
   const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
   const platform = isPlatformOperator(loginOrgType)
   const companyType = (Form.useWatch("companyType", form) as string) || "platform"
-  const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
-  const watchedDeptId = Form.useWatch("deptId", form) as string | undefined
-  const deptLoadedKey = useRef("")
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
-  const scopeQuery = orgScopeQuery(platform, companyType, selectedOrgId)
   const prevOrgType = useRef(companyType)
 
   const formConfig = useMemo(
@@ -92,12 +133,11 @@ export default function AddPost(props: AddPostProps) {
               colProps: { span: 12 },
               rules: [{ required: true, message: companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户" }],
               component: (
-                <Select
-                  clearable
-                  filterable
+                <OrgCompanySelect
+                  form={form}
+                  orgType={companyType === "carrier" ? "carrier" : "customer"}
                   disabled={isEdit}
                   placeholder={companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户"}
-                  options={companyOptions}
                 />
               ),
             } satisfies FormConfig,
@@ -122,28 +162,7 @@ export default function AddPost(props: AddPostProps) {
         name: "deptName",
         colProps: { span: 12 },
         rules: [{ required: true, message: "请选择归属部门" }],
-        component: (
-          <LazyNameTreeSelect
-            key={`${companyType}-${selectedOrgId ?? ""}`}
-            nodeId={watchedDeptId}
-            onNodeId={(id) => form.setFieldsValue({ deptId: id })}
-            data={deptTree as never}
-            idKey="deptId"
-            nameKey="deptName"
-            loadChildren={(id) => loadDeptChildren(id, scopeQuery ?? undefined)}
-            disabled={showCompany && !selectedOrgId}
-            placeholder={showCompany && !selectedOrgId ? "请先选择公司" : "请选择归属部门"}
-            onPopupVisibleChange={(open) => {
-              if (!open || !scopeQuery) return
-              const key = JSON.stringify(scopeQuery)
-              if (deptLoadedKey.current === key && deptTree.length) return
-              void loadDeptChildren(0, scopeQuery).then((list) => {
-                deptLoadedKey.current = key
-                setDeptTree(list)
-              })
-            }}
-          />
-        ),
+        component: <PostDeptField form={form} platform={platform} />,
       },
       {
         label: "岗位顺序",
@@ -165,7 +184,7 @@ export default function AddPost(props: AddPostProps) {
         component: <InputText textarea maxlength={200} placeholder="备注" autosize={{ minRows: 3, maxRows: 5 }} />,
       },
     ],
-    [companyOptions, companyType, deptTree, form, isEdit, platform, scopeQuery, selectedOrgId, showCompany, watchedDeptId],
+    [companyType, form, isEdit, platform, showCompany],
   )
 
   useEffect(() => {
@@ -175,8 +194,6 @@ export default function AddPost(props: AddPostProps) {
       try {
         form.reset()
         form.setFieldsValue({ ...initialValues })
-        setDeptTree([])
-        deptLoadedKey.current = ""
         if (!isEdit || !postId) return
         const data = await api.getPostDetail({ postId })
         form.setFieldsValue(mapDetailToForm(data || {}))
@@ -197,37 +214,8 @@ export default function AddPost(props: AddPostProps) {
       return
     }
     prevOrgType.current = companyType
-    form.setFieldsValue({ companyId: undefined, deptId: undefined, deptName: undefined })
-    setDeptTree([])
-    deptLoadedKey.current = ""
+    form.setFieldsValue({ companyId: undefined, companyName: undefined, deptId: undefined, deptName: undefined })
   }, [visible, platform, isEdit, companyType, form])
-
-  useEffect(() => {
-    if (!visible || !showCompany) return
-    let cancelled = false
-    const loadCompanies = async () => {
-      try {
-        const options =
-          companyType === "carrier"
-            ? ((await api.carrierPageQuery<{ carrierId: string | number; carrierName: string; status?: string | number }>({
-                pageNum: 1,
-                pageSize: 500,
-              }))?.rows ?? [])
-                .filter((item) => item.status == null || String(item.status) === "0")
-                .map((item) => ({ label: item.carrierName, value: String(item.carrierId) }))
-            : ((await api.customerAllQuery<{ customerId: string; customerName: string; status?: string | number }>()) ?? [])
-                .filter((item) => item.status == null || String(item.status) === "0")
-                .map((item) => ({ label: item.customerName, value: String(item.customerId) }))
-        if (!cancelled) setCompanyOptions(options)
-      } catch {
-        if (!cancelled) setCompanyOptions([])
-      }
-    }
-    void loadCompanies()
-    return () => {
-      cancelled = true
-    }
-  }, [visible, showCompany, companyType])
 
   const handleSubmit = async () => {
     const validate = await form.validate()

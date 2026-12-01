@@ -1,3 +1,59 @@
+import { getParams } from "@/utils/methods"
+
+/** 下拉选项 */
+export type ResourceSelectOption = { label: string; value: string | number }
+
+/** 手机号校验（必填） */
+export const MOBILE_RULES = [
+  { required: true, message: "请输入手机号码" },
+  { pattern: /^1\d{10}$/, message: "请输入正确的手机号" },
+]
+
+/** 触发浏览器下载 Blob */
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** 列表查询：把创建日期范围拆成 begin/end */
+export function buildCreateTimeSearchParams(raw: Record<string, unknown> = {}) {
+  const { createTimeRange, ...rest } = raw
+  const params = getParams(rest)
+  if (Array.isArray(createTimeRange) && createTimeRange.length === 2) {
+    params.beginCreateTime = createTimeRange[0]
+    params.endCreateTime = createTimeRange[1]
+  }
+  return params
+}
+
+/** 司机分页行 → Select options */
+export function toDriverOptions(
+  rows?: Array<{ driverId: string | number; driverName?: string; phone?: string }>,
+): ResourceSelectOption[] {
+  return (rows ?? []).map((item) => ({
+    label: item.phone ? `${item.driverName}（${item.phone}）` : (item.driverName ?? "未知司机"),
+    value: item.driverId,
+  }))
+}
+/**
+ * 公司字段提交：承运商场景下 companyId = carrierId
+ * companyName 由表单选择时写入，后端仍会按 carrier 再校验回填
+ */
+export function resolveCompanyFields(
+  companyId: string | number | undefined | null,
+  companyName?: string,
+) {
+  return {
+    companyId: companyId ?? undefined,
+    companyName: companyName || undefined,
+    carrierId: companyId ?? undefined,
+  }
+}
+
 /** 合作状态 */
 export const COOP_STATUS_OPTIONS = [
   { label: "启用", value: "0" },
@@ -68,6 +124,51 @@ export const CARRIER_LEVEL_OPTIONS = [
 export const CONTRACT_SIGNED_OPTIONS = [
   { label: "是", value: "1" },
   { label: "否", value: "0" },
+]
+
+/** 性别 */
+export const GENDER_OPTIONS = [
+  { label: "男", value: "0" },
+  { label: "女", value: "1" },
+]
+
+/** 驾照类型 */
+export const LICENSE_TYPE_OPTIONS = [
+  { label: "A1", value: "A1" },
+  { label: "A2", value: "A2" },
+  { label: "A3", value: "A3" },
+  { label: "B1", value: "B1" },
+  { label: "B2", value: "B2" },
+  { label: "C1", value: "C1" },
+  { label: "C2", value: "C2" },
+  { label: "C3", value: "C3" },
+  { label: "C4", value: "C4" },
+  { label: "C5", value: "C5" },
+  { label: "C6", value: "C6" },
+]
+
+/** 车辆类型（行业常用车型） */
+export const VEHICLE_TYPE_OPTIONS = [
+  { label: "厢式车", value: "厢式车" },
+  { label: "高栏车", value: "高栏车" },
+  { label: "平板车", value: "平板车" },
+  { label: "低栏车", value: "低栏车" },
+  { label: "飞翼车", value: "飞翼车" },
+  { label: "冷藏车", value: "冷藏车" },
+  { label: "集装箱", value: "集装箱" },
+  { label: "罐式车", value: "罐式车" },
+]
+
+/** 车辆长度（行业常用车长） */
+export const VEHICLE_LENGTH_OPTIONS = [
+  { label: "4.2米", value: "4.2米" },
+  { label: "5.2米", value: "5.2米" },
+  { label: "6.8米", value: "6.8米" },
+  { label: "7.6米", value: "7.6米" },
+  { label: "9.6米", value: "9.6米" },
+  { label: "13米", value: "13米" },
+  { label: "16.5米", value: "16.5米" },
+  { label: "17.5米", value: "17.5米" },
 ]
 
 export function labelOf(options: Array<{ label: string; value: string }>, value?: string) {

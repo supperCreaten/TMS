@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tms.system.resource.mapper.TmsDriverMapper">
+
+	<resultMap type="com.tms.system.resource.domain.vo.TmsDriverVo" id="TmsDriverResult">
+		<id     property="driverId"           column="driver_id"            />
+		<result property="driverNo"           column="driver_no"            />
+		<result property="driverName"         column="driver_name"          />
+		<result property="idCardNo"           column="id_card_no"           />
+		<result property="gender"             column="gender"               />
+		<result property="phone"              column="phone"                />
+		<result property="licenseType"        column="license_type"         />
+		<result property="drivingYears"       column="driving_years"        />
+		<result property="emergencyContact"   column="emergency_contact"    />
+		<result property="emergencyPhone"     column="emergency_phone"      />
+		<result property="carrierId"          column="carrier_id"           />
+		<result property="carrierName"        column="carrier_name"         />
+		<result property="companyId"          column="company_id"           />
+		<result property="companyName"        column="company_name"         />
+		<result property="address"            column="address"              />
+		<result property="idCardFrontUrl"     column="id_card_front_url"    />
+		<result property="idCardBackUrl"      column="id_card_back_url"     />
+		<result property="licenseFrontUrl"    column="license_front_url"    />
+		<result property="licenseBackUrl"     column="license_back_url"     />
+		<result property="status"             column="status"               />
+		<result property="remark"             column="remark"               />
+		<result property="createBy"           column="create_by"            />
+		<result property="createTime"         column="create_time"          />
+	</resultMap>
+
+	<sql id="selectDriverVo">
+		select d.driver_id, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
+			d.license_type, d.driving_years, d.emergency_contact, d.emergency_phone,
+			d.carrier_id, ifnull(d.company_name, c.carrier_name) as carrier_name,
+			d.company_id, ifnull(d.company_name, c.carrier_name) as company_name, d.address,
+			d.id_card_front_url, d.id_card_back_url, d.license_front_url, d.license_back_url,
+			d.status, d.remark, d.is_del, d.create_by, d.create_time, d.update_by, d.update_time
+		from tms_driver d
+		left join tms_carrier c on c.carrier_id = d.carrier_id and c.is_del = '0'
+	</sql>
+
+	<select id="selectDriverList" parameterType="com.tms.system.resource.domain.dto.TmsDriverQuery" resultMap="TmsDriverResult">
+		<include refid="selectDriverVo"/>
+		where d.is_del = '0'
+		<if test="licenseType != null and licenseType != ''">
+			AND d.license_type = #{licenseType}
+		</if>
+		<if test="carrierId != null">
+			AND d.carrier_id = #{carrierId}
+		</if>
+		<if test="companyId != null">
+			AND d.company_id = #{companyId}
+		</if>
+		<if test="status != null and status != ''">
+			AND d.status = #{status}
+		</if>
+		<if test="beginCreateTime != null">
+			AND d.create_time &gt;= #{beginCreateTime}
+		</if>
+		<if test="endCreateTime != null">
+			AND d.create_time &lt;= #{endCreateTime}
+		</if>
+		order by d.create_time desc
+	</select>
+
+	<select id="selectDriverById" parameterType="Long" resultMap="TmsDriverResult">
+		<include refid="selectDriverVo"/>
+		where d.driver_id = #{driverId} and d.is_del = '0'
+	</select>
+
+	<select id="checkPhoneUnique" resultMap="TmsDriverResult">
+		<include refid="selectDriverVo"/>
+		where d.phone = #{phone} and d.is_del = '0' limit 1
+	</select>
+
+	<select id="checkIdCardUnique" resultMap="TmsDriverResult">
+		<include refid="selectDriverVo"/>
+		where d.id_card_no = #{idCardNo} and d.is_del = '0' limit 1
+	</select>
+
+	<select id="selectMaxDriverNoByPrefix" resultType="String">
+		select max(driver_no) from tms_driver where driver_no like concat(#{prefix}, '%')
+	</select>
+
+	<insert id="insertDriver" parameterType="com.tms.system.resource.domain.dto.TmsDriverSaveReq" useGeneratedKeys="true" keyProperty="driverId">
+		insert into tms_driver(
+			driver_no, driver_name, id_card_no, gender, phone, license_type,
+			<if test="drivingYears != null">driving_years,</if>
+			emergency_contact, emergency_phone,
+			<if test="carrierId != null">carrier_id,</if>
+			<if test="companyId != null">company_id,</if>
+			<if test="companyName != null and companyName != ''">company_name,</if>
+			<if test="address != null and address != ''">address,</if>
+			<if test="idCardFrontUrl != null and idCardFrontUrl != ''">id_card_front_url,</if>
+			<if test="idCardBackUrl != null and idCardBackUrl != ''">id_card_back_url,</if>
+			<if test="licenseFrontUrl != null and licenseFrontUrl != ''">license_front_url,</if>
+			<if test="licenseBackUrl != null and licenseBackUrl != ''">license_back_url,</if>
+			status,
+			<if test="remark != null and remark != ''">remark,</if>
+			is_del, create_by, update_by, create_time, update_time
+		) values (
+			#{driverNo}, #{driverName}, #{idCardNo}, #{gender}, #{phone}, #{licenseType},
+			<if test="drivingYears != null">#{drivingYears},</if>
+			#{emergencyContact}, #{emergencyPhone},
+			<if test="carrierId != null">#{carrierId},</if>
+			<if test="companyId != null">#{companyId},</if>
+			<if test="companyName != null and companyName != ''">#{companyName},</if>
+			<if test="address != null and address != ''">#{address},</if>
+			<if test="idCardFrontUrl != null and idCardFrontUrl != ''">#{idCardFrontUrl},</if>
+			<if test="idCardBackUrl != null and idCardBackUrl != ''">#{idCardBackUrl},</if>
+			<if test="licenseFrontUrl != null and licenseFrontUrl != ''">#{licenseFrontUrl},</if>
+			<if test="licenseBackUrl != null and licenseBackUrl != ''">#{licenseBackUrl},</if>
+			#{status},
+			<if test="remark != null and remark != ''">#{remark},</if>
+			'0', #{createBy}, #{updateBy}, sysdate(), sysdate()
+		)
+	</insert>
+
+	<update id="updateDriver" parameterType="com.tms.system.resource.domain.dto.TmsDriverSaveReq">
+		update tms_driver
+		<set>
+			<if test="driverName != null and driverName != ''">driver_name = #{driverName},</if>
+			<if test="idCardNo != null and idCardNo != ''">id_card_no = #{idCardNo},</if>
+			<if test="gender != null and gender != ''">gender = #{gender},</if>
+			<if test="phone != null and phone != ''">phone = #{phone},</if>
+			<if test="licenseType != null and licenseType != ''">license_type = #{licenseType},</if>
+			driving_years = #{drivingYears},
+			<if test="emergencyContact != null and emergencyContact != ''">emergency_contact = #{emergencyContact},</if>
+			<if test="emergencyPhone != null and emergencyPhone != ''">emergency_phone = #{emergencyPhone},</if>
+			carrier_id = #{carrierId},
+			company_id = #{companyId},
+			company_name = #{companyName},
+			address = #{address},
+			id_card_front_url = #{idCardFrontUrl},
+			id_card_back_url = #{idCardBackUrl},
+			license_front_url = #{licenseFrontUrl},
+			license_back_url = #{licenseBackUrl},
+			<if test="status != null and status != ''">status = #{status},</if>
+			remark = #{remark},
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			update_time = sysdate()
+		</set>
+		where driver_id = #{driverId} and is_del = '0'
+	</update>
+
+	<update id="deleteDriverByIds">
+		update tms_driver set is_del = '1', update_time = sysdate()
+		where driver_id in
+		<foreach collection="driverIds" item="id" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</update>
+</mapper>

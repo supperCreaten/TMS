@@ -83,7 +83,32 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         scale: 1,
       }),
       tailwindcss(),
-      react(),
+      // TDesign 按需：需先 npm i（babel-plugin-import 已写入 package.json）
+      react({
+        babel: {
+          plugins: [
+            [
+              "import",
+              {
+                libraryName: "tdesign-react",
+                libraryDirectory: "es",
+                // 全局样式已在 main.tsx 引入，避免重复拉组件 style
+                style: false,
+              },
+              "tdesign-react",
+            ],
+            [
+              "import",
+              {
+                libraryName: "tdesign-icons-react",
+                libraryDirectory: "esm",
+                camel2DashComponentName: false,
+              },
+              "tdesign-icons-react",
+            ],
+          ],
+        },
+      }),
     ],
     optimizeDeps: {
       include: OPTIMIZE_DEPS_INCLUDE,
@@ -120,6 +145,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
               /[\\/]react[\\/]/.test(id)
             ) {
               return "react-vendor";
+            }
+            if (id.includes("tdesign-react") || id.includes("tdesign-icons-react")) {
+              return "tdesign-vendor";
             }
             if (id.includes("dayjs")) {
               return "dayjs";

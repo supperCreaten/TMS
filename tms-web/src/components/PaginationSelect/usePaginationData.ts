@@ -1,8 +1,9 @@
 import { useState } from "react"
-import type { SelectOption } from "tdesign-react"
 import type { TablePageResult } from "@/interface"
 
-export type PaginationOption<T extends object, IdKey extends keyof T> = SelectOption & {
+export type PaginationOption<T extends object, IdKey extends keyof T> = {
+  label: string
+  value: string | number
   id: T[IdKey]
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Form, InputNumber, Radio, Select } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
@@ -27,11 +27,6 @@ export type { MenuTreeNode } from "@/interface"
 
 const SELECT_SCROLL = { type: "virtual" as const }
 
-const ICON_OPTIONS = createIconList().map((item) => ({
-  label: item.label,
-  value: item.value,
-}))
-
 const initialValues: MenuFormValues = {
   menuType: MENU_TYPE.DIRECTORY,
   isFrame: "1",
@@ -53,6 +48,14 @@ function toLazyMenuNodes(list: MenuTreeNode[] = []): MenuTreeNode[] {
 
 /** 打开弹窗不预拉列表。根节点标记为可展开，展开时才请求子级。 */
 const ROOT_PARENT_TREE: MenuTreeNode[] = [{ menuId: "0", menuName: "主类目", children: true }]
+
+function hideCol(hidden: boolean): FormConfig["colProps"] {
+  return hidden ? { span: 12, style: { display: "none" } } : { span: 12 }
+}
+
+function hideColHalf(hidden: boolean, span = 6): FormConfig["colProps"] {
+  return hidden ? { span, style: { display: "none" } } : { span }
+}
 
 function mapDetailToForm(data?: MenuDetail): MenuFormValues {
   const parentId = data?.parentId != null && data.parentId !== "" ? String(data.parentId) : "0"
@@ -89,17 +92,63 @@ function buildSubmitPayload(values?: MenuFormValues, menuId?: string) {
     visible: values?.hidden ?? "0",
     isCache: keepAliveToIsCache(keepAlive),
     isFrame: values?.isFrame ?? "1",
-    path: values?.path ?? ""
+    path: values?.path ?? "",
   }
 }
 
 export type { AddMenuProps } from "@/interface"
 
+function ParentMenuField({
+  form,
+  loadMenuChildren,
+}: {
+  form: ReturnType<typeof Form.useForm>[0]
+  loadMenuChildren: (parentId: string | number) => Promise<MenuTreeNode[]>
+}) {
+  const parentId = Form.useWatch("parentId", form) as string | undefined
+  return (
+    <LazyNameTreeSelect
+      nodeId={parentId}
+      onNodeId={(id) => form.setFieldsValue({ parentId: id })}
+      data={ROOT_PARENT_TREE as never}
+      idKey="menuId"
+      nameKey="menuName"
+      loadChildren={loadMenuChildren}
+      placeholder="请选择上级菜单"
+    />
+  )
+}
+
+function MenuIconSelect() {
+  const [options, setOptions] = useState<Array<{ label: ReactNode; value: string }>>([])
+
+  useEffect(() => {
+    let cancelled = false
+    void createIconList().then((list) => {
+      if (cancelled) return
+      setOptions(list.map((item) => ({ label: item.label, value: item.value })))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return (
+    <Select
+      clearable
+      filterable
+      placeholder="请选择图标"
+      options={options}
+      scroll={SELECT_SCROLL}
+      popupProps={{ overlayInnerStyle: { maxHeight: 280 } }}
+    />
+  )
+}
+
 export default function AddMenu(props: AddMenuProps) {
   const { visible, title, menuId, parentName, onClose } = props
   const [form] = Form.useForm()
-  const menuType = (Form.useWatch("menuType", form) as string | undefined) ?? ''
-  const parentId = Form.useWatch("parentId", form) as string | undefined
+  const menuType = (Form.useWatch("menuType", form) as string | undefined) ?? ""
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = title === "修改菜单"
@@ -109,117 +158,129 @@ export default function AddMenu(props: AddMenuProps) {
     return toLazyMenuNodes(Array.isArray(data) ? (data as MenuTreeNode[]) : [])
   }, [])
 
+  /** 字段组件引用固定，避免 menuType 切换时整表 remount */
+  const parentField = useMemo(
+    () => <ParentMenuField form={form} loadMenuChildren={loadMenuChildren} />,
+    [form, loadMenuChildren],
+  )
+  const menuTypeField = useMemo(() => <Radio.Group options={MENU_TYPE_OPTIONS} />, [])
+  const iconField = useMemo(() => <MenuIconSelect />, [])
+  const menuNameField = useMemo(() => <InputText clearable placeholder="请输入菜单名称" />, [])
+  const orderNumField = useMemo(
+    () => <InputNumber min={0} theme="normal" placeholder="排序" className="w-full" />,
+    [],
+  )
+  const frameField = useMemo(() => <Radio.Group options={FRAME_OPTIONS} />, [])
+  const pathField = useMemo(
+    () => <InputText clearable placeholder="如 user；外链填完整 URL；页面如 create" />,
+    [],
+  )
+  const keepAliveField = useMemo(() => <Radio.Group options={KEEP_ALIVE_OPTIONS} />, [])
+  const visibleField = useMemo(() => <Radio.Group options={VISIBLE_OPTIONS} />, [])
+  const statusField = useMemo(() => <Radio.Group options={STATUS_OPTIONS} />, [])
+
   const formConfig = useMemo((): FormConfig[] => {
-    const fields: FormConfig[] = [
+    return [
       {
         label: "上级菜单",
         name: "parentName",
         colProps: { span: 12 },
         rules: [{ required: true, message: "请选择上级菜单" }],
-        component: (
-          <LazyNameTreeSelect
-            nodeId={parentId}
-            onNodeId={(id) => form.setFieldsValue({ parentId: id })}
-            data={ROOT_PARENT_TREE as never}
-            idKey="menuId"
-            nameKey="menuName"
-            loadChildren={loadMenuChildren}
-            placeholder="请选择上级菜单"
-          />
-        ),
+        component: parentField,
       },
       {
         label: "菜单类型",
         name: "menuType",
         colProps: { span: 12 },
-        component: <Radio.Group options={MENU_TYPE_OPTIONS} />,
+        component: menuTypeField,
       },
-    ]
-
-    if (shouldShowIcon(menuType)) {
-      fields.push({
+      {
         label: "菜单图标",
         name: "icon",
-        colProps: { span: 12 },
-        rules: menuType === MENU_TYPE.DIRECTORY ? [{ required: true, message: "请选择菜单图标" }] : undefined,
-        component: (
-          <Select
-            clearable
-            filterable
-            placeholder="请选择图标"
-            options={ICON_OPTIONS}
-            scroll={SELECT_SCROLL}
-            popupProps={{ overlayInnerStyle: { maxHeight: 280 } }}
-          />
-        ),
-      })
-    }
-
-    fields.push({
-      label: "菜单名称",
-      name: "menuName",
-      colProps: { span: 6 },
-      rules: [{ required: true, message: "请输入菜单名称" }],
-      component: <InputText clearable placeholder="请输入菜单名称" />,
-    })
-
-    if (menuType !== MENU_TYPE.PAGE) {
-      fields.push({
+        colProps: hideCol(!shouldShowIcon(menuType)),
+        rules: [
+          {
+            validator: (val: unknown) => {
+              if (form.getFieldValue("menuType") !== MENU_TYPE.DIRECTORY) return true
+              if (val == null || val === "") {
+                return { result: false, message: "请选择菜单图标", type: "error" as const }
+              }
+              return true
+            },
+          },
+        ],
+        component: iconField,
+      },
+      {
+        label: "菜单名称",
+        name: "menuName",
+        colProps: { span: 6 },
+        rules: [{ required: true, message: "请输入菜单名称" }],
+        component: menuNameField,
+      },
+      {
         label: "显示排序",
         name: "orderNum",
-        colProps: { span: 6 },
-        rules: [{ required: true, message: "请输入显示排序" }],
-        component: <InputNumber min={0} theme="normal" placeholder="排序" className="w-full" />,
-      })
-    }
-
-    if (shouldShowFrameFields(menuType)) {
-      fields.push({
+        colProps: hideColHalf(menuType === MENU_TYPE.PAGE),
+        rules: [
+          {
+            validator: (val: unknown) => {
+              if (form.getFieldValue("menuType") === MENU_TYPE.PAGE) return true
+              if (val == null || val === "") {
+                return { result: false, message: "请输入显示排序", type: "error" as const }
+              }
+              return true
+            },
+          },
+        ],
+        component: orderNumField,
+      },
+      {
         label: "是否外链",
         name: "isFrame",
+        colProps: hideColHalf(!shouldShowFrameFields(menuType)),
+        component: frameField,
+      },
+      {
+        label: "路由地址",
+        name: "path",
         colProps: { span: 6 },
-        component: <Radio.Group options={FRAME_OPTIONS} />,
-      })
-    }
-    fields.push({
-      label: "路由地址",
-      name: "path",
-      colProps: { span: 6 },
-      rules: [{ required: true, message: "请输入路由地址" }],
-      component: (
-        <InputText
-          clearable
-          placeholder={menuType === MENU_TYPE.PAGE ? "如 create，对应 /order/create" : "如 user；外链填完整 URL"}
-        />
-      ),
-    })
-    if (shouldShowMenuDetailFields(menuType)) {
-      fields.push({
+        rules: [{ required: true, message: "请输入路由地址" }],
+        component: pathField,
+      },
+      {
         label: "是否缓存",
         name: "keepAlive",
-        colProps: { span: 6 },
-        component: <Radio.Group options={KEEP_ALIVE_OPTIONS} />,
-      })
-    }
-
-    if (menuType !== MENU_TYPE.BUTTON) {
-      fields.push({
+        colProps: hideColHalf(!shouldShowMenuDetailFields(menuType)),
+        component: keepAliveField,
+      },
+      {
         label: "显示状态",
         name: "hidden",
-        colProps: { span: 6 },
-        component: <Radio.Group options={VISIBLE_OPTIONS} />,
-      })
-    }
-
-    fields.push({
-      label: "菜单状态",
-      name: "status",
-      colProps: { span: menuType === MENU_TYPE.BUTTON ? 12 : 6 },
-      component: <Radio.Group options={STATUS_OPTIONS} />,
-    })
-
-    return fields
-  }, [form, loadMenuChildren, menuType, parentId])
+        colProps: hideColHalf(menuType === MENU_TYPE.BUTTON),
+        component: visibleField,
+      },
+      {
+        label: "菜单状态",
+        name: "status",
+        colProps: { span: menuType === MENU_TYPE.BUTTON ? 12 : 6 },
+        component: statusField,
+      },
+    ]
+  }, [
+    form,
+    menuType,
+    parentField,
+    menuTypeField,
+    iconField,
+    menuNameField,
+    orderNumField,
+    frameField,
+    pathField,
+    keepAliveField,
+    visibleField,
+    statusField,
+  ])
 
   useEffect(() => {
     if (!visible) return

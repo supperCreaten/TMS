@@ -10,11 +10,13 @@ type FileUrlUploadProps = {
   tip?: string
   /** image | file */
   theme?: "image" | "file"
+  /** 详情只读时禁用上传 */
+  disabled?: boolean
 }
 
 /** 上传后把返回 url 写回表单字段 */
 export default function FileUrlUpload(props: FileUrlUploadProps) {
-  const { value, onChange, accept, tip, theme = "file" } = props
+  const { value, onChange, accept, tip, theme = "file", disabled = false } = props
   const [loading, setLoading] = useState(false)
 
   const requestMethod: UploadProps["requestMethod"] = async (file) => {
@@ -47,12 +49,12 @@ export default function FileUrlUpload(props: FileUrlUploadProps) {
         <Upload
           theme="image"
           accept={accept ?? "image/*"}
-          disabled={loading}
+          disabled={disabled || loading}
           requestMethod={requestMethod}
           showUploadProgress={false}
           tips={tip}
           files={value ? [{ name: "license", url: value, status: "success" }] : []}
-          onRemove={() => onChange?.(undefined)}
+          onRemove={disabled ? undefined : () => onChange?.(undefined)}
         />
       </div>
     )
@@ -63,13 +65,13 @@ export default function FileUrlUpload(props: FileUrlUploadProps) {
       <Upload
         theme="file"
         accept={accept}
-        disabled={loading}
+        disabled={disabled || loading}
         requestMethod={requestMethod}
         showUploadProgress={false}
         multiple={false}
         autoUpload
       >
-        <Button theme="default" variant="outline" loading={loading}>
+        <Button theme="default" variant="outline" loading={loading} disabled={disabled}>
           选择文件
         </Button>
       </Upload>
@@ -84,7 +86,7 @@ export default function FileUrlUpload(props: FileUrlUploadProps) {
           已上传附件
         </a>
       ) : null}
-      {value ? (
+      {value && !disabled ? (
         <Button
           theme="danger"
           variant="text"

@@ -55,6 +55,22 @@ function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeN
   })
 }
 
+/** 搜索结果树：只展开命中节点的祖先路径（有子节点的节点），避免 expandAll */
+function collectDeptExpandKeys(nodes: DeptTreeNode[] = []): string[] {
+  const keys: string[] = []
+  const walk = (list: DeptTreeNode[]) => {
+    for (const node of list) {
+      const children = Array.isArray(node.children) ? node.children : undefined
+      if (children?.length) {
+        keys.push(String(node.deptId))
+        walk(children)
+      }
+    }
+  }
+  walk(nodes)
+  return keys
+}
+
 function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
   return markLazyChildren(list, { idKey: "deptId" }).map((item) => ({
     ...item,
@@ -76,6 +92,7 @@ export default function UserPage() {
   const platform = isPlatformOperator(companyType)
   /** 首屏部门数据就绪后再挂载 Tree，避免 TDesign Tree 在未 mount 完时异步 setState */
   const [deptTreeReady, setDeptTreeReady] = useState(false)
+  const [deptExpandedKeys, setDeptExpandedKeys] = useState<Array<string | number>>([])
   const selectedDeptIdRef = useRef<string | null>(null)
   const selectedDeptNameRef = useRef<string | undefined>(undefined)
   selectedDeptIdRef.current = selectedDeptId ?? null
@@ -92,11 +109,12 @@ export default function UserPage() {
     try {
       if (text) {
         const data = await api.getDepts({ status: "0", deptName: text, ...org })
-        dispatch({
-          deptTree: normalizeDeptTree(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []),
-        })
+        const tree = normalizeDeptTree(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [])
+        dispatch({ deptTree: tree })
+        setDeptExpandedKeys(collectDeptExpandKeys(tree))
         return
       }
+      setDeptExpandedKeys([])
       dispatch({ deptTree: await loadDeptChildren(0, org) })
     } finally {
       setDeptTreeReady(true)
@@ -401,7 +419,8 @@ export default function UserPage() {
                     keys={treeKeys}
                     activable
                     hover
-                    expandAll={isDeptSearch}
+                    expanded={isDeptSearch ? deptExpandedKeys : undefined}
+                    onExpand={isDeptSearch ? (value) => setDeptExpandedKeys(value) : undefined}
                     load={isDeptSearch ? undefined : onTreeLoad}
                     actived={selectedDeptId ? [selectedDeptId] : []}
                     onActive={onTreeActive}

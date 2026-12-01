@@ -34,7 +34,7 @@ export const ADDRESS_COL: ColProps = { xl: 12, md: 12, sm: 12, xs: 12 }
 /** 货物表虚拟滚动：超过阈值才启用；行高兼容货物名称多行 */
 export const CARGO_TABLE_SCROLL = {
   type: "virtual" as const,
-  threshold: 50,
+  threshold: 20,
   rowHeight: 72,
   isFixedRowHeight: false,
   bufferSize: 10,

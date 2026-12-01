@@ -2,6 +2,7 @@ import AreaCascader from "@/components/AreaCascader"
 import BasicForm from "@/components/BasicForm"
 import BasicTable, { BasicTableRef } from "@/components/BasicTable"
 import ContentSection from "@/components/ContentSection"
+import EditableSelectCell from "@/components/EditableSelectCell"
 import EditableTextCell from "@/components/EditableTextCell"
 import InputText from "@/components/InputText"
 import LayoutTitle from "@/components/LayoutTitle"
@@ -29,8 +30,8 @@ import "./index.css"
 import api from "@/api"
 import useDict from "@/hooks/use-dict"
 import { useSearchParams } from "react-router-dom"
-import { pickByFormConfig } from "@/utils/format/form"
 import { useSelector } from "react-redux"
+import { resetForms, setFormsValues } from "@/utils/form"
 function orderWizardReducer(state: OrderWizardState, patch: Partial<OrderWizardState>): OrderWizardState {
   return { ...state, ...patch }
 }
@@ -286,12 +287,13 @@ export default function OrderWizard(props: { mode: PageType }) {
         width: 180,
         align: "center",
         cell: ({ row }) => (
-          <Select
-            clearable
-            placeholder="请选择货物类型"
+          <EditableSelectCell
+            rowId={row.id}
+            field="cargoType"
+            value={row.cargoType}
             options={cargoTypeOptions}
-            value={row.cargoType || undefined}
-            onChange={(val) => commitCargoPatch(row.id, { cargoType: (val as string) ?? "" })}
+            placeholder="请选择货物类型"
+            onCommit={commitCargoPatch}
           />
         ),
       },
@@ -316,12 +318,13 @@ export default function OrderWizard(props: { mode: PageType }) {
         width: 130,
         align: "center",
         cell: ({ row }) => (
-          <Select
-            clearable
-            placeholder="请选择"
+          <EditableSelectCell
+            rowId={row.id}
+            field="unit"
+            value={row.unit}
             options={cargoUnitOptions}
-            value={row.unit || undefined}
-            onChange={(val) => commitCargoPatch(row.id, { unit: (val as string) ?? "" })}
+            placeholder="请选择"
+            onCommit={commitCargoPatch}
           />
         ),
       },
@@ -347,12 +350,13 @@ export default function OrderWizard(props: { mode: PageType }) {
         width: 180,
         align: "center",
         cell: ({ row }) => (
-          <Select
-            clearable
-            placeholder="请选择"
+          <EditableSelectCell
+            rowId={row.id}
+            field="vehicleType"
+            value={row.vehicleType}
             options={vehicleTypeOptions}
-            value={row.vehicleType || undefined}
-            onChange={(val) => commitCargoPatch(row.id, { vehicleType: (val as string) ?? "" })}
+            placeholder="请选择"
+            onCommit={commitCargoPatch}
           />
         ),
       },
@@ -362,12 +366,13 @@ export default function OrderWizard(props: { mode: PageType }) {
         width: 180,
         align: "center",
         cell: ({ row }) => (
-          <Select
-            clearable
-            placeholder="请选择"
+          <EditableSelectCell
+            rowId={row.id}
+            field="vehicleLength"
+            value={row.vehicleLength}
             options={vehicleLengthOptions}
-            value={row.vehicleLength || undefined}
-            onChange={(val) => commitCargoPatch(row.id, { vehicleLength: (val as string) ?? "" })}
+            placeholder="请选择"
+            onCommit={commitCargoPatch}
           />
         ),
       },
@@ -423,14 +428,17 @@ export default function OrderWizard(props: { mode: PageType }) {
   const getOrderDetail = useCallback(
     async (orderId: string) => {
       if (!orderId) return
+      resetForms([baseInfoForm, senderForm, receiverForm])
       dispatch({ loading: true })
       const data = await api.getOrderDetail(orderId).finally(() => {
         dispatch({ loading: false })
       })
       const { cargoList = [], ...formValues } = data || {}
-      baseInfoForm.setFieldsValue(pickByFormConfig(formValues, basicFormConfig))
-      senderForm.setFieldsValue(pickByFormConfig(formValues, senderFormConfig))
-      receiverForm.setFieldsValue(pickByFormConfig(formValues, receiverFormConfig))
+      setFormsValues([
+        { form: baseInfoForm, values: formValues },
+        { form: senderForm, values: formValues },
+        { form: receiverForm, values: formValues },
+      ])
       tableRef.current?.setTableData(cargoList.map(toCargoRow))
       refreshCargoTotals()
       if (Array.isArray(formValues.originText)) {

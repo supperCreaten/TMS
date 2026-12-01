@@ -1,0 +1,78 @@
+package com.tms.system.resource.service;
+
+import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
+import com.tms.common.utils.poi.ExcelImportCommitResult;
+import com.tms.system.resource.domain.dto.TmsDriverQuery;
+import com.tms.system.resource.domain.dto.TmsDriverSaveReq;
+import com.tms.system.resource.domain.vo.TmsDriverVo;
+
+/**
+ * 司机 业务层
+ */
+public interface ITmsDriverService {
+    /**
+     * 查询司机列表
+     *
+     * @param query 查询条件
+     * @return 司机列表
+     */
+    List<TmsDriverVo> selectDriverList(TmsDriverQuery query);
+
+    /**
+     * 按主键查询司机
+     *
+     * @param driverId 司机ID
+     * @return 司机信息
+     */
+    TmsDriverVo selectDriverById(Long driverId);
+
+    /**
+     * 校验手机号唯一
+     *
+     * @param req 司机参数
+     * @return true=唯一
+     */
+    boolean checkPhoneUnique(TmsDriverSaveReq req);
+
+    /**
+     * 校验身份证号唯一
+     *
+     * @param req 司机参数
+     * @return true=唯一
+     */
+    boolean checkIdCardUnique(TmsDriverSaveReq req);
+
+    /**
+     * 新增司机
+     *
+     * @param req 司机参数
+     * @return 影响行数
+     */
+    int insertDriver(TmsDriverSaveReq req);
+
+    /**
+     * 修改司机
+     *
+     * @param req 司机参数
+     * @return 影响行数
+     */
+    int updateDriver(TmsDriverSaveReq req);
+
+    /**
+     * 批量删除司机
+     *
+     * @param driverIds 司机ID数组
+     * @return 影响行数
+     */
+    int deleteDriverByIds(Long[] driverIds);
+
+    /**
+     * 导入司机
+     *
+     * @param file 导入文件
+     * @param partialCommit true=部分校验通过入库；false=全部通过才入库
+     * @param operName 操作人
+     */
+    ExcelImportCommitResult importDriver(MultipartFile file, boolean partialCommit, String operName);
+}

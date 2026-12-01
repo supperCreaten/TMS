@@ -7,7 +7,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 
 import { useLocation, useOutlet } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { setIsRefresh } from "@/store/modules/tabs";
+import { setIsRefresh, setPendingRefreshPath } from "@/store/modules/tabs";
 import { useAppDispatch } from "@/utils/methods";
 import type { RootState } from "@/store";
 import { BasicContent } from "@/components/BasicContent";
@@ -29,11 +29,12 @@ export default function LayoutContent() {
   const { tabbarEnable, transitionName, transitionEnable, transitionLoading } = useSelector(
     (state: RootState) => state.preferences,
   );
-  /** 过渡过长会体感「菜单跳转卡顿」；120ms 足够有动画且切换更跟手 */
-  const keepaliveDuration = 300;
+  /** 过渡过长会体感「菜单跳转卡顿」；150ms 兼顾动画与跟手 */
+  const keepaliveDuration = 150;
   const destroyTimerRef = useRef<number | null>(null);
   const keepaliveCacheClass = transitionEnable ? `keepalive-${transitionName}` : undefined;
   const isRefresh = useSelector((state: RootState) => state.tab.isRefresh);
+  const pendingRefreshPath = useSelector((state: RootState) => state.tab.pendingRefreshPath);
   const openTabs = useSelector((state: RootState) => state.tab.openTabs);
 
   /**
@@ -116,6 +117,17 @@ export default function LayoutContent() {
     dispatch(setIsRefresh(false));
   }, [isRefresh, tabbarEnable, cacheKey, dispatch, aliveRef]);
 
+  /** 关闭当前并跳转时指定的目标页刷新：等路由落到目标 pathname 后再 refresh */
+  useEffect(() => {
+    if (!pendingRefreshPath || pathname !== pendingRefreshPath) {
+      return;
+    }
+    if (tabbarEnable) {
+      aliveRef.current?.refresh(cacheKey);
+    }
+    dispatch(setPendingRefreshPath(null));
+  }, [pendingRefreshPath, pathname, tabbarEnable, cacheKey, dispatch, aliveRef]);
+
   /** 路由 handle.keepAlive === false 时不缓存；未开多标签时 exclude 全部以保留过渡动画 */
   const keepAliveExclude = useMemo(
     () => getKeepAliveExclude(flatRouteList, tabbarEnable),
@@ -129,7 +141,7 @@ export default function LayoutContent() {
     >
       <div className="flex h-full min-h-0 flex-col">
         <KeepAlive
-          max={20}
+          max={8}
           transition={transitionEnable}
           duration={keepaliveDuration}
           containerClassName="keep-alive-render"

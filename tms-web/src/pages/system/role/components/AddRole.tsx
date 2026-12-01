@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import { useSelector } from "react-redux"
-import { Card, Col, Form, InputNumber, Loading, Radio, Row, Select, Switch, Tree } from "tdesign-react"
+import { Card, Col, Form, InputNumber, Loading, Radio, Row, Switch, Tree } from "tdesign-react"
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
-import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig, MenuTreeNode, OptionItem } from "@/interface"
+import OrgCompanySelect from "@/components/OrgCompanySelect"
+import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig, MenuTreeNode } from "@/interface"
 import type { RootState } from "@/store"
 import { showMessage } from "@/utils/methods"
 import { ORG_TYPE_OPTIONS, isPlatformOperator } from "@/utils/org"
 import InputText from "@/components/InputText"
+import { getRoleMenuTree } from "../menuTreeCache"
 
 export type { AddRoleProps } from "@/interface"
 
@@ -43,7 +45,6 @@ export default function AddRole(props: AddRoleProps) {
   const platform = isPlatformOperator(loginOrgType)
   const companyType = (Form.useWatch("companyType", form) as string) || "platform"
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
-  const [companyOptions, setCompanyOptions] = useState<OptionItem[]>([])
   const loadedOrgType = useRef("platform")
   const prevOrgType = useRef(companyType)
 
@@ -68,12 +69,11 @@ export default function AddRole(props: AddRoleProps) {
               colProps: { span: 12 },
               rules: [{ required: true, message: companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户" }],
               component: (
-                <Select
-                  clearable
-                  filterable
+                <OrgCompanySelect
+                  form={form}
+                  orgType={companyType === "carrier" ? "carrier" : "customer"}
                   disabled={isEdit}
                   placeholder={companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户"}
-                  options={companyOptions}
                 />
               ),
             } satisfies FormConfig,
@@ -120,14 +120,13 @@ export default function AddRole(props: AddRoleProps) {
         component: <InputText clearable maxlength={500} placeholder="请输入备注" />,
       },
     ],
-    [companyOptions, isEdit, companyType, platform, showCompany],
+    [form, isEdit, companyType, platform, showCompany],
   )
 
   const loadMenuTree = useCallback(async () => {
     dispatch({ treeLoading: true })
     try {
-      const res = await api.getMenus()
-      dispatch({ menuTree: Array.isArray(res) ? (res as MenuTreeNode[]) : [] })
+      dispatch({ menuTree: await getRoleMenuTree() })
     } finally {
       dispatch({ treeLoading: false })
     }
@@ -164,6 +163,7 @@ export default function AddRole(props: AddRoleProps) {
           remark: data.remark,
           companyType: data.companyType || "platform",
           companyId: data.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
+          companyName: data.companyName,
         })
         await loadMenuConfig()
       } finally {
@@ -185,33 +185,6 @@ export default function AddRole(props: AddRoleProps) {
     prevOrgType.current = companyType
     form.setFieldsValue({ companyId: undefined })
   }, [visible, platform, isEdit, companyType, form])
-
-  useEffect(() => {
-    if (!visible || !showCompany) return
-    let cancelled = false
-    const loadCompanies = async () => {
-      try {
-        const options =
-          companyType === "carrier"
-            ? ((await api.carrierPageQuery<{ carrierId: string | number; carrierName: string; status?: string | number }>({
-                pageNum: 1,
-                pageSize: 500,
-              }))?.rows ?? [])
-                .filter((item) => item.status == null || String(item.status) === "0")
-                .map((item) => ({ label: item.carrierName, value: String(item.carrierId) }))
-            : ((await api.customerAllQuery<{ customerId: string; customerName: string; status?: string | number }>()) ?? [])
-                .filter((item) => item.status == null || String(item.status) === "0")
-                .map((item) => ({ label: item.customerName, value: String(item.customerId) }))
-        if (!cancelled) setCompanyOptions(options)
-      } catch {
-        if (!cancelled) setCompanyOptions([])
-      }
-    }
-    void loadCompanies()
-    return () => {
-      cancelled = true
-    }
-  }, [visible, showCompany, companyType])
 
   const handleSubmit = async () => {
     const validate = await form.validate()
@@ -283,7 +256,6 @@ export default function AddRole(props: AddRoleProps) {
                   <Tree
                     data={menuTree}
                     checkable
-                    expandAll
                     value={checkedKeys}
                     keys={{ label: "menuName", value: "menuId", children: "children" }}
                     valueMode="all"

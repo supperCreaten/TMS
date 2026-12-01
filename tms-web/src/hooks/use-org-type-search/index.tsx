@@ -1,32 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
+import { useCallback, useMemo, useState, type RefObject } from "react"
 import { Select } from "tdesign-react"
 import api from "@/api"
+import PaginationSelect from "@/components/PaginationSelect"
 import type { FormConfig, SearchBoxRef } from "@/interface"
 import { mergeListOrg, ORG_TYPE_OPTIONS, pickListOrg } from "@/utils/org"
 
-type CompanyOption = { label: string; value: string }
 type ExternalType = "customer" | "carrier"
 
 function externalType(companyType?: string): ExternalType | undefined {
   return companyType === "customer" || companyType === "carrier" ? companyType : undefined
-}
-
-async function loadCompanyOptions(type: ExternalType): Promise<CompanyOption[]> {
-  const rows =
-    type === "carrier"
-      ? (
-          (
-            await api.carrierPageQuery<{ carrierId: string | number; carrierName?: string }>({
-              pageNum: 1,
-              pageSize: 500,
-            })
-          )?.rows ?? []
-        ).map((item) => ({ label: String(item.carrierName ?? ""), value: String(item.carrierId) }))
-      : ((await api.customerAllQuery()) ?? []).map((item) => ({
-          label: String(item.customerName ?? ""),
-          value: String(item.customerId),
-        }))
-  return rows.filter((item) => item.label && item.value)
 }
 
 /** 平台操作员的组织类型查询。选客户或承运商时再出现公司，点查询后才按条件搜索。 */
@@ -36,33 +18,7 @@ export function useOrgTypeSearch(
   searchRef: RefObject<SearchBoxRef | null>,
 ) {
   const [companyType, setCompanyType] = useState<string>()
-  const [companyOptions, setCompanyOptions] = useState<CompanyOption[]>([])
-  const optionCache = useRef<Partial<Record<ExternalType, CompanyOption[]>>>({})
   const external = externalType(companyType)
-
-  useEffect(() => {
-    if (!platform || !external) {
-      setCompanyOptions([])
-      return
-    }
-    const cached = optionCache.current[external]
-    if (cached) {
-      setCompanyOptions(cached)
-      return
-    }
-    let cancelled = false
-    void loadCompanyOptions(external)
-      .then((options) => {
-        optionCache.current[external] = options
-        if (!cancelled) setCompanyOptions(options)
-      })
-      .catch(() => {
-        if (!cancelled) setCompanyOptions([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [platform, external])
 
   const fields = useMemo<FormConfig[]>(() => {
     if (!platform) return []
@@ -74,20 +30,58 @@ export function useOrgTypeSearch(
       },
     ]
     if (!external) return list
-    list.push({
-      label: external === "carrier" ? "承运商" : "客户",
-      name: "companyId",
-      component: (
-        <Select
-          clearable
-          filterable
-          placeholder={external === "carrier" ? "请选择承运商" : "请选择客户"}
-          options={companyOptions}
-        />
-      ),
-    })
+
+    if (external === "carrier") {
+      list.push({
+        label: "承运商",
+        name: "companyId",
+        component: (
+          <PaginationSelect
+            request={(params) =>
+              api.carrierPageQuery<{ carrierId: string | number; carrierName?: string }>({
+                ...params,
+                status: "0",
+              })
+            }
+            labelKey="carrierName"
+            valueKey="carrierId"
+            idKey="carrierId"
+            placeholder="请选择承运商"
+            getTextFieldValue={(value) => {
+              searchRef.current?.setFieldsValue({
+                companyId: value != null && value !== "" ? String(value) : undefined,
+              })
+            }}
+          />
+        ),
+      })
+    } else {
+      list.push({
+        label: "客户",
+        name: "companyId",
+        component: (
+          <PaginationSelect
+            request={(params) =>
+              api.customerPageQuery<{ customerId: string | number; customerName?: string }>({
+                ...params,
+                status: "0",
+              })
+            }
+            labelKey="customerName"
+            valueKey="customerId"
+            idKey="customerId"
+            placeholder="请选择客户"
+            getTextFieldValue={(value) => {
+              searchRef.current?.setFieldsValue({
+                companyId: value != null && value !== "" ? String(value) : undefined,
+              })
+            }}
+          />
+        ),
+      })
+    }
     return list
-  }, [companyOptions, external, platform])
+  }, [external, platform, searchRef])
 
   const onValuesChange = useCallback(
     (changed: Record<string, unknown>) => {

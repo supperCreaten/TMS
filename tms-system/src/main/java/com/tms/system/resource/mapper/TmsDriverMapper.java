@@ -1,0 +1,76 @@
+package com.tms.system.resource.mapper;
+
+import java.util.List;
+import org.apache.ibatis.annotations.Param;
+import com.tms.system.resource.domain.dto.TmsDriverQuery;
+import com.tms.system.resource.domain.dto.TmsDriverSaveReq;
+import com.tms.system.resource.domain.vo.TmsDriverVo;
+
+/**
+ * 司机 数据层
+ */
+public interface TmsDriverMapper {
+    /**
+     * 查询司机列表
+     *
+     * @param query 查询条件
+     * @return 司机列表
+     */
+    List<TmsDriverVo> selectDriverList(TmsDriverQuery query);
+
+    /**
+     * 按主键查询司机
+     *
+     * @param driverId 司机ID
+     * @return 司机信息
+     */
+    TmsDriverVo selectDriverById(Long driverId);
+
+    /**
+     * 校验手机号是否唯一
+     *
+     * @param phone 手机号
+     * @return 已存在的司机，无则 null
+     */
+    TmsDriverVo checkPhoneUnique(@Param("phone") String phone);
+
+    /**
+     * 校验身份证号是否唯一
+     *
+     * @param idCardNo 身份证号
+     * @return 已存在的司机，无则 null
+     */
+    TmsDriverVo checkIdCardUnique(@Param("idCardNo") String idCardNo);
+
+    /**
+     * 按前缀查询最大司机编号
+     *
+     * @param prefix 编号前缀
+     * @return 最大编号，无则 null
+     */
+    String selectMaxDriverNoByPrefix(@Param("prefix") String prefix);
+
+    /**
+     * 新增司机
+     *
+     * @param driver 司机参数
+     * @return 影响行数
+     */
+    int insertDriver(TmsDriverSaveReq driver);
+
+    /**
+     * 修改司机
+     *
+     * @param driver 司机参数
+     * @return 影响行数
+     */
+    int updateDriver(TmsDriverSaveReq driver);
+
+    /**
+     * 批量逻辑删除司机
+     *
+     * @param driverIds 司机ID数组
+     * @return 影响行数
+     */
+    int deleteDriverByIds(@Param("driverIds") Long[] driverIds);
+}

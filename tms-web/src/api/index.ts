@@ -17,7 +17,9 @@ export type Api = typeof import("./modules/user").default &
   typeof import("./modules/user_profile").default &
   typeof import("./modules/customer").default &
   typeof import("./modules/carrier").default &
-  typeof import("./modules/house").default&
+  typeof import("./modules/driver").default &
+  typeof import("./modules/vehicle").default &
+  typeof import("./modules/house").default &
   typeof import("./modules/order").default;
 
 const api = Object.values(modules).reduce<Api>((acc, cur) => {

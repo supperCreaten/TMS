@@ -100,6 +100,7 @@ public class TmsOrderController extends BaseController {
             throw new SecurityException(e);
         }
     }
+
     /**
      * 接单
      *
@@ -108,10 +109,13 @@ public class TmsOrderController extends BaseController {
      */
     @PreAuthorize("@ss.hasPermi('order:take')")
     @Operation(summary = "删除订单")
-    @PostMapping("/takeOrder")
-    public AjaxResult takeOrder(@RequestBody List<Long> ids) {
+    @PostMapping("/takeOrder/{type}")
+    public AjaxResult takeOrder(@PathVariable("type") String type, @RequestBody List<Long> ids) {
         try {
-            orderService.takeOrderByIds(ids);
+            if (type == null) {
+                throw new SecurityException("类型不能为空");
+            }
+            orderService.takeOrderByIds(type,ids);
             return toAjax(true);
         } catch (Exception e) {
             throw new SecurityException(e);

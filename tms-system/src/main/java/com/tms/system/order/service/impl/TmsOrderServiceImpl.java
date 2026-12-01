@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 订单 业务层处理
@@ -137,11 +138,13 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         tmsOrderCargoMapper.deleteCargoByOrderIds(orderIds);
     }
 
-    public void takeOrderByIds(List<Long> orderIds){
+    public void takeOrderByIds(String type, List<Long> orderIds){
         TmsOrderTakeReq orderTakeReq = new TmsOrderTakeReq();
         Long companyId = SecurityUtils.getCompanyId();
+        String status = Objects.equals(type, "take") ? "accepted" : "pending_accept";
         orderTakeReq.setOrderIds(orderIds);
-        orderTakeReq.setCarrierId(companyId);
+        orderTakeReq.setOrderStatus(status);
+        orderTakeReq.setCarrierId(Objects.equals(type, "take") ? companyId : null);
         tmsOrderMapper.takeOrderByIds(orderTakeReq);
     }
 }

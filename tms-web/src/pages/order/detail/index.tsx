@@ -14,7 +14,16 @@ import api from "@/api"
 import { useSearchParams } from "react-router-dom"
 import { pickByFormConfig } from "@/utils/format/form"
 import { useSelector } from "react-redux"
-import { ADDRESS_COL, calcCargoTotals, CARGO_TABLE_SCROLL, formatCargoTotal, initialOrderWizardState, PARTY_COL, toCargoRow } from "../constants"
+import {
+  ADDRESS_COL,
+  calcCargoTotals,
+  CARGO_TABLE_SCROLL,
+  formatCargoTotal,
+  initialOrderWizardState,
+  PARTY_COL,
+  toCargoRow,
+} from "../constants"
+import { useCloseTab } from "@/hooks/use-close-tab"
 function orderWizardReducer(state: OrderWizardState, patch: Partial<OrderWizardState>): OrderWizardState {
   return { ...state, ...patch }
 }
@@ -25,6 +34,7 @@ export default function OrderWizard() {
   const [receiverForm] = Form.useForm()
   const [searchParams] = useSearchParams()
   const [state, dispatch] = useReducer(orderWizardReducer, initialOrderWizardState)
+  const closeTab = useCloseTab()
   const { companyId, companyName } = useSelector((state: RootState) => state.user.userInfo)
   const { cargoTotals, loading } = state
   const refreshCargoTotals = useCallback(() => {
@@ -112,7 +122,7 @@ export default function OrderWizard() {
         name: "senderName",
         label: "发货人",
         rules: [{ required: true, message: "请输入发货人" }],
-        component: <InputText clearable placeholder="请输入" disabled/>,
+        component: <InputText clearable placeholder="请输入" disabled />,
         colProps: PARTY_COL,
       },
       {
@@ -122,7 +132,7 @@ export default function OrderWizard() {
           { required: true, message: "请输入联系电话" },
           { pattern: /^(1\d{10}|0\d{2,3}-?\d{7,8})$/, message: "请输入正确的联系电话" },
         ],
-        component: <InputText clearable placeholder="请输入" maxlength={11} disabled/>,
+        component: <InputText clearable placeholder="请输入" maxlength={11} disabled />,
         colProps: PARTY_COL,
       },
       {
@@ -147,7 +157,9 @@ export default function OrderWizard() {
         name: "senderAddress",
         label: "发货地址",
         rules: [{ required: true, message: "请输入发货地址" }],
-        component: <InputText textarea maxlength={200} placeholder="请输入" autosize={{ minRows: 2, maxRows: 3 }} disabled/>,
+        component: (
+          <InputText textarea maxlength={200} placeholder="请输入" autosize={{ minRows: 2, maxRows: 3 }} disabled />
+        ),
         colProps: ADDRESS_COL,
       },
     ],
@@ -160,7 +172,7 @@ export default function OrderWizard() {
         name: "receiverName",
         label: "收货人",
         rules: [{ required: true, message: "请输入收货人" }],
-        component: <InputText clearable placeholder="请输入" disabled/>,
+        component: <InputText clearable placeholder="请输入" disabled />,
         colProps: PARTY_COL,
       },
       {
@@ -170,7 +182,7 @@ export default function OrderWizard() {
           { required: true, message: "请输入联系电话" },
           { pattern: /^(1\d{10}|0\d{2,3}-?\d{7,8})$/, message: "请输入正确的联系电话" },
         ],
-        component: <InputText clearable placeholder="请输入" maxlength={11} disabled/>,
+        component: <InputText clearable placeholder="请输入" maxlength={11} disabled />,
         colProps: PARTY_COL,
       },
       {
@@ -195,7 +207,9 @@ export default function OrderWizard() {
         name: "receiverAddress",
         label: "收货地址",
         rules: [{ required: true, message: "请输入收货地址" }],
-        component: <InputText textarea maxlength={200} placeholder="请输入" autosize={{ minRows: 2, maxRows: 3 }} disabled/>,
+        component: (
+          <InputText textarea maxlength={200} placeholder="请输入" autosize={{ minRows: 2, maxRows: 3 }} disabled />
+        ),
         colProps: ADDRESS_COL,
       },
     ],
@@ -337,7 +351,14 @@ export default function OrderWizard() {
         </LayoutTitle>
       </ContentSection.Content>
       <ContentSection.Footer>
-        <Button theme="default">关闭</Button>
+        <Button
+          theme="default"
+          onClick={() => {
+            closeTab({ path: "/order" })
+          }}
+        >
+          关闭
+        </Button>
       </ContentSection.Footer>
     </ContentSection>
   )

@@ -52,6 +52,20 @@ function mapDetailToForm(data?: CustomerDetail): CustomerFormModel {
 
 export type { AddCustomerProps } from "@/interface"
 
+/** 账期天数：内部 watch settleType，避免整段财务表单重建 */
+function PayPeriodDaysInput({ form }: { form: ReturnType<typeof Form.useForm>[0] }) {
+  const settleType = Form.useWatch("settleType", form)
+  return (
+    <InputNumber
+      theme="normal"
+      min={1}
+      className="w-full"
+      placeholder="请输入账期天数"
+      disabled={settleType !== "period"}
+    />
+  )
+}
+
 export default function AddCustomer(props: AddCustomerProps) {
   const { visible, title, customerId, onClose } = props
   const [baseInfoForm] = Form.useForm()
@@ -60,7 +74,6 @@ export default function AddCustomer(props: AddCustomerProps) {
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = Boolean(customerId) && title.includes("修改")
-  const settleType = Form.useWatch("settleType", financeForm)
 
   const basicFormConfig = useMemo(
     (): FormConfig[] => [
@@ -200,16 +213,18 @@ export default function AddCustomer(props: AddCustomerProps) {
       {
         label: "账期天数",
         name: "payPeriodDays",
-        rules: settleType === "period" ? [{ required: true, message: "账期结算请填写账期天数" }] : undefined,
-        component: (
-          <InputNumber
-            theme="normal"
-            min={1}
-            className="w-full"
-            placeholder="请输入账期天数"
-            disabled={settleType !== "period"}
-          />
-        ),
+        rules: [
+          {
+            validator: (val: unknown) => {
+              if (financeForm.getFieldValue("settleType") !== "period") return true
+              if (val == null || val === "") {
+                return { result: false, message: "账期结算请填写账期天数", type: "error" as const }
+              }
+              return true
+            },
+          },
+        ],
+        component: <PayPeriodDaysInput form={financeForm} />,
       },
       {
         label: "发票抬头",
@@ -238,7 +253,7 @@ export default function AddCustomer(props: AddCustomerProps) {
         component: <InputText clearable placeholder="请输入银行账号" />,
       },
     ],
-    [settleType],
+    [financeForm],
   )
 
   useEffect(() => {

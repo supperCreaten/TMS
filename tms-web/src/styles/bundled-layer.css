@@ -94,7 +94,7 @@
 }
 
 :root {
-  --keepalive-duration: 120ms;
+  --keepalive-duration: 150ms;
   --keepalive-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

@@ -12,12 +12,15 @@ import InputText from "@/components/InputText"
 import { useNavigate } from "react-router-dom"
 import { getOrderStatusTagTheme } from "./constants"
 import { useSelector } from "react-redux"
+import { CARRIER, PLATFORM } from "@/utils/enum/company"
 export default function order() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<OrderRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
   const navigate = useNavigate()
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const { permissions, userInfo } = useSelector(
+    (state: { user: { permissions: string[]; userInfo: Record<string, unknown> } }) => state.user,
+  )
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -53,7 +56,6 @@ export default function order() {
         colKey: "orderNo",
         width: 150,
         align: "center",
-        fixed: "left",
         ellipsis: true,
         cell: ({ row }) => (
           <Button
@@ -121,26 +123,18 @@ export default function order() {
       {
         title: "发货信息",
         colKey: "senderInfo",
-        width: 200,
-        cell: ({ row }) => (
-          <div>
-            <div>联系人：{row.senderName || "-"}</div>
-            <div>电话：{row.senderPhone || "-"}</div>
-            <div>地址：{row.senderAddress || "-"}</div>
-          </div>
-        ),
+        width: 180,
+        ellipsis: true,
+        cell: ({ row }) =>
+          [row.senderName, row.senderPhone, row.senderAddress].filter(Boolean).join(" / ") || "-",
       },
       {
         title: "收货信息",
         colKey: "receiverInfo",
-        width: 200,
-        cell: ({ row }) => (
-          <div>
-            <div>联系人：{row.receiverName || "-"}</div>
-            <div>电话：{row.receiverPhone || "-"}</div>
-            <div>地址：{row.receiverAddress || "-"}</div>
-          </div>
-        ),
+        width: 180,
+        ellipsis: true,
+        cell: ({ row }) =>
+          [row.receiverName, row.receiverPhone, row.receiverAddress].filter(Boolean).join(" / ") || "-",
       },
       {
         title: "客户期望送达时间",
@@ -182,7 +176,7 @@ export default function order() {
       {
         title: "操作",
         colKey: "operation",
-        width: 110,
+        width: 120,
         align: "center",
         fixed: "right",
         cell: ({ row }) => (
@@ -193,6 +187,10 @@ export default function order() {
               {
                 key: "edit",
                 label: "修改",
+                // visible:
+                //   permissions.includes("order:edit") &&
+                //   row?.orderStatus === "pending_accept" &&
+                //   PLATFORM === userInfo?.companyType,
                 visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
                 onClick: () => {
                   navigate(`/order/edit/?orderId=${row?.orderId}`)
@@ -201,17 +199,66 @@ export default function order() {
               {
                 key: "takeOrder",
                 label: "接单",
+                // visible:
+                //   permissions.includes("order:take") &&
+                //   row?.orderStatus === "pending_accept" &&
+                //   CARRIER === userInfo?.companyType,
                 visible: permissions.includes("order:take") && row?.orderStatus === "pending_accept",
                 onClick: async () => {
-                  await api.takeOrder([row?.orderId])
+                  await api.takeOrder("take", [row?.orderId])
                   MessagePlugin.success("接单成功")
                   tableRef.current?.refresh()
+                },
+              },
+              {
+                key: "cancelTakeOrder",
+                label: "取消接单",
+                // visible:
+                //   permissions.includes("order:take") &&
+                //   row?.orderStatus === "pending_accept" &&
+                //   CARRIER === userInfo?.companyType,
+                visible: row?.orderStatus === "accepted",
+                onClick: async () => {
+                  await api.takeOrder("cancel", [row?.orderId])
+                  MessagePlugin.success("取消接单成功")
+                  tableRef.current?.refresh()
+                },
+              },
+              {
+                key: "schedule",
+                label: "调度",
+                // visible:
+                //   permissions.includes("order:take") &&
+                //   row?.orderStatus === "pending_accept" &&
+                //   CARRIER === userInfo?.companyType,
+                visible: row?.orderStatus === "accepted",
+                onClick: async () => {
+                  // await api.takeOrder([row?.orderId])
+                  // MessagePlugin.success("接单成功")
+                  // tableRef.current?.refresh()
+                },
+              },
+              {
+                key: "takeOrder",
+                label: "",
+                visible:
+                  permissions.includes("order:take") &&
+                  row?.orderStatus === "pending_accept" &&
+                  CARRIER === userInfo?.companyType,
+                onClick: async () => {
+                  // await api.takeOrder([row?.orderId])
+                  // MessagePlugin.success("接单成功")
+                  // tableRef.current?.refresh()
                 },
               },
               {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
+                // visible:
+                //   permissions.includes("order:delete") &&
+                //   row?.orderStatus === "pending_accept" &&
+                //   PLATFORM === userInfo?.companyType,
                 visible: permissions.includes("order:delete") && row?.orderStatus === "pending_accept",
                 onClick: async () => {
                   await api.deleteOrder([row?.orderId])
@@ -224,7 +271,7 @@ export default function order() {
         ),
       },
     ],
-    [navigate, permissions],
+    [navigate, permissions, userInfo],
   )
   const buildSearchParams = () => {
     const raw = searchRef.current?.getFieldsValue(true) ?? {}
@@ -278,6 +325,7 @@ export default function order() {
             tableLayout: "fixed",
             selectedRowKeys: selectedKeys,
             onSelectChange: (keys) => setSelectedKeys(keys as Array<string | number>),
+            scroll: { type: "virtual", threshold: 30, rowHeight: 48, bufferSize: 10 },
           }}
         />
       </TableSection.Content>

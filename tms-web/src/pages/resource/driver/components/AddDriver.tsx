@@ -1,0 +1,211 @@
+import { useEffect, useMemo, useState } from "react"
+import { Form, Loading, Select } from "tdesign-react"
+import api from "@/api"
+import BasicDialog from "@/components/BasicDialog"
+import BasicForm from "@/components/BasicForm"
+import InputText from "@/components/InputText"
+import LayoutTitle from "@/components/LayoutTitle"
+import CarrierCompanySelect from "@/components/CarrierCompanySelect"
+import type { AddDriverProps, DriverFormValues, FormConfig } from "@/interface"
+import { showMessage } from "@/utils/methods"
+import FileUrlUpload from "../../components/FileUrlUpload"
+import {
+  GENDER_OPTIONS,
+  LICENSE_TYPE_OPTIONS,
+  MOBILE_RULES,
+  resolveCompanyFields,
+} from "../../constants"
+import { mergeFormValues, resetForms, setFormsValues } from "@/utils/form"
+
+export type { AddDriverProps } from "@/interface"
+
+/** 司机新增 / 修改弹窗（共用） */
+export default function AddDriver(props: AddDriverProps) {
+  const { visible, title, driverId, onClose } = props
+  const [baseInfoForm] = Form.useForm()
+  const [credentialForm] = Form.useForm()
+  const [loading, setLoading] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const isEdit = Boolean(driverId)
+
+  const basicFormConfig = useMemo(
+    (): FormConfig[] => [
+      {
+        label: "司机姓名",
+        name: "driverName",
+        rules: [{ required: true, message: "请输入司机姓名" }],
+        component: <InputText clearable placeholder="请输入" />,
+      },
+      {
+        label: "身份证号",
+        name: "idCardNo",
+        rules: [
+          { required: true, message: "请输入身份证号" },
+          { pattern: /(^\d{15}$)|(^\d{17}[\dXx]$)/, message: "请输入正确的身份证号" },
+        ],
+        component: <InputText clearable maxlength={18} placeholder="请输入" />,
+      },
+      {
+        label: "性别",
+        name: "gender",
+        rules: [{ required: true, message: "请选择性别" }],
+        component: <Select options={GENDER_OPTIONS} placeholder="请选择" />,
+      },
+      {
+        label: "驾照类型",
+        name: "licenseType",
+        rules: [{ required: true, message: "请选择驾照类型" }],
+        component: <Select options={LICENSE_TYPE_OPTIONS} placeholder="请选择" />,
+      },
+      {
+        label: "驾龄",
+        name: "drivingYears",
+        rules: [{ required: true, message: "请输入驾龄" }],
+        component: <InputText clearable positive decimalPlaces={0} placeholder="请输入" />,
+      },
+      {
+        label: "公司名称",
+        name: "companyId",
+        component: <CarrierCompanySelect form={baseInfoForm} placeholder="请选择" />,
+      },
+      {
+        label: "手机号码",
+        name: "phone",
+        rules: MOBILE_RULES,
+        component: <InputText clearable maxlength={11} placeholder="请输入" />,
+      },
+      {
+        label: "紧急联系人",
+        name: "emergencyContact",
+        rules: [{ required: true, message: "请输入紧急联系人" }],
+        component: <InputText clearable placeholder="请输入" />,
+      },
+      {
+        label: "联系人电话",
+        name: "emergencyPhone",
+        rules: [
+          { required: true, message: "请输入联系人电话" },
+          { pattern: /^1\d{10}$/, message: "请输入正确的手机号" },
+        ],
+        component: <InputText clearable maxlength={11} placeholder="请输入" />,
+      },
+      {
+        label: "家庭地址",
+        name: "address",
+        colProps: { span: 12 },
+        component: <InputText clearable placeholder="请输入" />,
+      },
+      {
+        label: "备注信息",
+        name: "remark",
+        colProps: { span: 12 },
+        component: <InputText textarea maxlength={500} autosize={{ minRows: 2, maxRows: 4 }} placeholder="请输入" />,
+      },
+    ],
+    [baseInfoForm],
+  )
+
+  const credentialFormConfig = useMemo(
+    (): FormConfig[] => [
+      {
+        label: "身份证",
+        name: "idCardFrontUrl",
+        colProps: { span: 6 },
+        component: <FileUrlUpload theme="image" tip="身份证正面" />,
+      },
+      {
+        label: " ",
+        name: "idCardBackUrl",
+        colProps: { span: 6 },
+        component: <FileUrlUpload theme="image" tip="身份证反面" />,
+      },
+      {
+        label: "驾驶证",
+        name: "licenseFrontUrl",
+        colProps: { span: 6 },
+        component: <FileUrlUpload theme="image" tip="拍摄驾驶证主页" />,
+      },
+      {
+        label: " ",
+        name: "licenseBackUrl",
+        colProps: { span: 6 },
+        component: <FileUrlUpload theme="image" tip="拍摄驾驶证副页" />,
+      },
+    ],
+    [],
+  )
+
+  useEffect(() => {
+    if (!driverId) return
+    resetForms([baseInfoForm, credentialForm])
+    const init = async () => {
+      setLoading(true)
+      const data = await api.getDriverDetail(driverId).finally(() => {
+        setLoading(false)
+      })
+      const values = data || {}
+      setFormsValues([
+        { form: baseInfoForm, values },
+        { form: credentialForm, values },
+      ])
+    }
+    void init()
+  }, [])
+
+  const handleSubmit = async () => {
+    const results = await Promise.all([baseInfoForm.validate(), credentialForm.validate()])
+    if (results.some((r) => r !== true)) return
+    setSubmitting(true)
+    try {
+      const values = mergeFormValues<DriverFormValues>([baseInfoForm, credentialForm])
+      const payload: Record<string, unknown> = {
+        ...(isEdit && driverId ? { driverId } : {}),
+        ...values,
+        ...resolveCompanyFields(values.companyId, values.companyName),
+      }
+      if (isEdit) {
+        await api.updateDriver(payload)
+      } else {
+        await api.insertDriver(payload)
+      }
+      showMessage(`${title}成功`, "success")
+      onClose(true)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <BasicDialog
+      visible={visible}
+      header={title}
+      width={1200}
+      confirmLoading={submitting}
+      onClose={() => onClose()}
+      onConfirm={() => void handleSubmit()}
+    >
+      <Loading loading={loading} showOverlay text="正在加载中...">
+        <div className="flex flex-col gap-3">
+          <LayoutTitle title="基础信息" className="rounded-none bg-transparent" isbodyPPadding="none">
+            <BasicForm
+              form={baseInfoForm}
+              formConfig={basicFormConfig}
+              labelWidth={110}
+              gutter={[16, 0]}
+              reserveErrorSpace
+            />
+          </LayoutTitle>
+          <LayoutTitle title="证件信息" className="rounded-none bg-transparent" isbodyPPadding="none">
+            <BasicForm
+              form={credentialForm}
+              formConfig={credentialFormConfig}
+              labelWidth={110}
+              gutter={[16, 0]}
+              reserveErrorSpace
+            />
+          </LayoutTitle>
+        </div>
+      </Loading>
+    </BasicDialog>
+  )
+}

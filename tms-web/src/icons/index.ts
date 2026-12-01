@@ -91,11 +91,12 @@ export function createIconifyIcon(iconPath: string) {
     useEffect(() => {
       let cancelled = false
       if (loadedSvgMap[iconName]) {
-        setSvgComponent(loadedSvgMap[iconName])
+        // 组件是函数：必须用 updater 返回值，否则 setState(fn) 会把 fn 当 updater 执行
+        setSvgComponent(() => loadedSvgMap[iconName])
         return
       }
       void loadSvgComponent(iconName).then((Comp) => {
-        if (!cancelled && Comp) setSvgComponent(Comp)
+        if (!cancelled && Comp) setSvgComponent(() => Comp)
       })
       return () => {
         cancelled = true

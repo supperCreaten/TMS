@@ -83,32 +83,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         scale: 1,
       }),
       tailwindcss(),
-      // TDesign 按需：需先 npm i（babel-plugin-import 已写入 package.json）
-      react({
-        babel: {
-          plugins: [
-            [
-              "import",
-              {
-                libraryName: "tdesign-react",
-                libraryDirectory: "es",
-                // 全局样式已在 main.tsx 引入，避免重复拉组件 style
-                style: false,
-              },
-              "tdesign-react",
-            ],
-            [
-              "import",
-              {
-                libraryName: "tdesign-icons-react",
-                libraryDirectory: "esm",
-                camel2DashComponentName: false,
-              },
-              "tdesign-icons-react",
-            ],
-          ],
-        },
-      }),
+      // 不使用 babel-plugin-import 做 TDesign 按需加载：
+      // 该插件在 Vite+TSX 下会误改/丢掉 MessagePlugin、图标和部分组件 import
+      react(),
     ],
     optimizeDeps: {
       include: OPTIMIZE_DEPS_INCLUDE,

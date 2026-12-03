@@ -199,7 +199,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="endOrderTime != null">
 			AND o.create_time &lt; date_add(#{endOrderTime}, interval 1 day)
 		</if>
-		order by o.create_time desc
+		order by o.order_status asc, o.create_time desc
 	</select>
 
 	<select id="selectOrderById" parameterType="Long" resultMap="TmsOrderDetailResult">

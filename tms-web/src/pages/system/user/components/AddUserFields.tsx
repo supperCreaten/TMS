@@ -20,23 +20,14 @@ async function loadDeptChildren(parentId: string | number, org?: Record<string, 
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
-type CompanySeed = { id?: string; name?: string; companyType?: string }
-
 /** 公司下拉：内部 watch companyType，避免整表重建 */
-export function UserCompanyField({
-  form,
-  companySeed,
-}: {
-  form: FormInstanceFunctions
-  companySeed?: CompanySeed
-}) {
+export function UserCompanyField({ form }: { form: FormInstanceFunctions }) {
   const companyType = (Form.useWatch("companyType", form) as string) || "platform"
   const orgType = companyType === "carrier" ? "carrier" : "customer"
   return (
     <OrgCompanySelect
       form={form}
       orgType={orgType}
-      seedLabel={companySeed?.companyType === companyType ? companySeed?.name : undefined}
       placeholder={orgType === "carrier" ? "请选择所属承运商" : "请选择所属客户"}
     />
   )

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+﻿import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Button,
   DatePicker,
@@ -29,10 +29,10 @@ import {
   type SchedulingMethod,
 } from "../constants"
 import { requestActiveDrivers, toDriverSelectOptions } from "../driverRequest"
-import DriverAssignCell, { DriverOptionsContext, type DriverSelectOption } from "./DriverAssignCell"
+import VehicleAssignCell, { DriverOptionsContext, type DriverSelectOption } from "./VehicleAssignCell"
 import "./index.css"
 
-type DispatchSecondProps = {
+type DispatchSetupProps = {
   visible: boolean
   orderId?: string | number
   schedulingMethod: SchedulingMethod | string
@@ -70,14 +70,15 @@ function toDispatchCargoRow(item: OrderCargoItem, index: number): DispatchCargoR
 const SummaryItem = memo(function SummaryItem(props: { label: string; value?: string | number | null }) {
   const { label, value } = props
   return (
-    <div className="dispatch-second__item">
-      <span className="dispatch-second__label">{label}：</span>
-      <span className="dispatch-second__value">{value == null || value === "" ? "-" : value}</span>
+    <div className="dispatch-setup__item">
+      <span className="dispatch-setup__label">{label}：</span>
+      <span className="dispatch-setup__value">{value == null || value === "" ? "-" : value}</span>
     </div>
   )
 })
 
-export default function DispatchSecond(props: DispatchSecondProps) {
+/** 调度设置（指派本公司司机 / 发布社会抢单） */
+export default function DispatchSetup(props: DispatchSetupProps) {
   const { visible, orderId, schedulingMethod, title, onCancel, onBack, onSuccess } = props
   const isAssign = schedulingMethod === SCHEDULING_METHOD.assign
   const tableRef = useRef<BasicTableRef<DispatchCargoRow>>(null)
@@ -146,7 +147,7 @@ export default function DispatchSecond(props: DispatchSecondProps) {
     }
     const requestId = ++driverRequestIdRef.current
     let cancelled = false
-    void requestActiveDrivers().then((data) => {
+    requestActiveDrivers().then((data) => {
       if (cancelled || requestId !== driverRequestIdRef.current) return
       setDriverOptions(toDriverSelectOptions(data?.rows))
     })
@@ -160,6 +161,8 @@ export default function DispatchSecond(props: DispatchSecondProps) {
   }, [])
 
   const commitDriverPatch = useCallback((rowId: string | number, patch: Partial<DispatchCargoRow>) => {
+    console.log(rowId, patch);
+    
     tableRef.current?.updateRowByKey(rowId, patch)
   }, [])
 
@@ -169,54 +172,50 @@ export default function DispatchSecond(props: DispatchSecondProps) {
       { title: "件数", colKey: "quantity", width: 80, align: "center" },
       { title: "重量(kg)", colKey: "weight", width: 100, align: "center" },
       { title: "单位", colKey: "unitText", width: 80, align: "center" },
-      {
-        title: "车辆类型",
-        colKey: "vehicleType",
-        width: 140,
-        cell: ({ row }) => (
-          <EditableSelectCell
-            rowId={row.id}
-            field="vehicleType"
-            value={row.vehicleType}
-            options={DISPATCH_VEHICLE_TYPE_OPTIONS}
-            placeholder="请选择"
-            onCommit={commitCargoPatch}
-          />
-        ),
-      },
-      {
-        title: "车长",
-        colKey: "vehicleLength",
-        width: 120,
-        cell: ({ row }) => (
-          <EditableSelectCell
-            rowId={row.id}
-            field="vehicleLength"
-            value={row.vehicleLength}
-            options={DISPATCH_VEHICLE_LENGTH_OPTIONS}
-            placeholder="请选择"
-            onCommit={commitCargoPatch}
-          />
-        ),
-      },
     ]
 
-    if (!isAssign) return base
+    if (!isAssign)
+      return [
+        ...base,
+        {
+          title: "车辆类型",
+          colKey: "vehicleType",
+          width: 140,
+          cell: ({ row }) => (
+            <EditableSelectCell
+              rowId={row.id}
+              field="vehicleType"
+              value={row.vehicleType}
+              options={DISPATCH_VEHICLE_TYPE_OPTIONS}
+              placeholder="请选择"
+              onCommit={commitCargoPatch}
+            />
+          ),
+        },
+        {
+          title: "车长",
+          colKey: "vehicleLength",
+          width: 120,
+          cell: ({ row }) => (
+            <EditableSelectCell
+              rowId={row.id}
+              field="vehicleLength"
+              value={row.vehicleLength}
+              options={DISPATCH_VEHICLE_LENGTH_OPTIONS}
+              placeholder="请选择"
+              onCommit={commitCargoPatch}
+            />
+          ),
+        },
+      ]
 
     return [
       ...base,
       {
-        title: "指派司机",
-        colKey: "driverId",
+        title: "指派车辆",
+        colKey: "vehicleName",
         width: 220,
-        cell: ({ row }) => (
-          <DriverAssignCell
-            rowId={row.id}
-            value={row.driverId}
-            selectedLabel={row.driverName}
-            onCommit={commitDriverPatch}
-          />
-        ),
+        cell: ({ row }) => <VehicleAssignCell rowId={row.id} value={row.vehicleName} onCommit={commitDriverPatch} />,
       },
     ]
   }, [commitCargoPatch, commitDriverPatch, isAssign])
@@ -285,10 +284,7 @@ export default function DispatchSecond(props: DispatchSecondProps) {
     if (detail?.totalWeight == null || detail.totalWeight === "") return "-"
     return `${detail.totalWeight} kg`
   }, [detail?.totalWeight])
-  const statusTheme = useMemo(
-    () => getOrderStatusTagTheme(String(detail?.orderStatus ?? "")),
-    [detail?.orderStatus],
-  )
+  const statusTheme = useMemo(() => getOrderStatusTagTheme(String(detail?.orderStatus ?? "")), [detail?.orderStatus])
 
   const footer = useMemo(
     () => (
@@ -318,17 +314,17 @@ export default function DispatchSecond(props: DispatchSecondProps) {
     >
       <Loading loading={loading} showOverlay>
         <DriverOptionsContext.Provider value={driverOptions}>
-          <div className="dispatch-second__summary">
-            <div className="dispatch-second__summary-head">
-              <span className="dispatch-second__order-no">{String(detail?.orderNo ?? "-")}</span>
+          <div className="dispatch-setup__summary">
+            <div className="dispatch-setup__summary-head">
+              <span className="dispatch-setup__order-no">{String(detail?.orderNo ?? "-")}</span>
               <Tag theme={statusTheme} variant="light">
                 {String(detail?.orderStatusText ?? "-")}
               </Tag>
-              <span className="dispatch-second__meta">
+              <span className="dispatch-setup__meta">
                 下单时间：{String(detail?.createTime ?? detail?.orderTime ?? "-")}
               </span>
             </div>
-            <div className="dispatch-second__grid">
+            <div className="dispatch-setup__grid">
               <SummaryItem label="起运地" value={originText} />
               <SummaryItem label="目的地" value={destinationText} />
               <SummaryItem label="客户期望送达时间" value={String(detail?.expectArriveTime ?? "-")} />
@@ -336,15 +332,15 @@ export default function DispatchSecond(props: DispatchSecondProps) {
               <SummaryItem label="联系人" value={contactText} />
             </div>
             {detail?.remark ? (
-              <div className="dispatch-second__remark">
-                <span className="dispatch-second__label">订单备注：</span>
-                <span className="dispatch-second__value">{String(detail.remark)}</span>
+              <div className="dispatch-setup__remark">
+                <span className="dispatch-setup__label">订单备注：</span>
+                <span className="dispatch-setup__value">{String(detail.remark)}</span>
               </div>
             ) : null}
           </div>
 
-          <div className="dispatch-second__section-title">{isAssign ? "指派设置" : "抢单设置"}</div>
-          <div className="dispatch-second__table-wrap">
+          <div className="dispatch-setup__section-title">{isAssign ? "指派设置" : "抢单设置"}</div>
+          <div className="dispatch-setup__table-wrap">
             <BasicTable<DispatchCargoRow>
               ref={tableRef}
               rowKey="id"
@@ -354,13 +350,13 @@ export default function DispatchSecond(props: DispatchSecondProps) {
               tableProps={TABLE_PROPS}
             />
           </div>
-          <div className="dispatch-second__table-tip">
+          <div className="dispatch-setup__table-tip">
             {isAssign
               ? "为每票货物选择车型/车长后，可从本公司司机中指定承运人。"
               : "各货物车型/车长将一并发布给司机查看。"}
           </div>
 
-          <Form form={form} labelWidth={110} rules={rules} className="dispatch-second__form">
+          <Form form={form} labelWidth={110} rules={rules} className="dispatch-setup__form">
             <Form.FormItem label="装货时间" name="loadTime" requiredMark>
               <DatePicker
                 enableTimePicker
@@ -399,11 +395,7 @@ export default function DispatchSecond(props: DispatchSecondProps) {
                   </Radio.Group>
                 </Form.FormItem>
                 <Form.FormItem label="对司机可见备注" name="driverRemark">
-                  <Textarea
-                    placeholder="选填，司机端可见"
-                    maxlength={200}
-                    autosize={{ minRows: 2, maxRows: 4 }}
-                  />
+                  <Textarea placeholder="选填，司机端可见" maxlength={200} autosize={{ minRows: 2, maxRows: 4 }} />
                 </Form.FormItem>
               </>
             )}

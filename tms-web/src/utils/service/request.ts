@@ -92,7 +92,7 @@ export async function tryRestoreSession(): Promise<boolean> {
       const { data } = await axios.get<ApiBody>(REFRESH_URL, {
         baseURL,
         withCredentials: true,
-        timeout: 30000,
+        timeout: 5000,
       });
       if (data?.code !== 200) return false;
       const accessToken = typeof data.data === "string" ? data.data : "";

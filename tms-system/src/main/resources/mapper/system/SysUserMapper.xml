@@ -18,7 +18,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="postId"        column="post_id"         />
         <result property="postName"      column="post_name"       />
         <result property="email"         column="email"           />
-        <result property="phonenumber"   column="phone"           />
+        <result property="phone"         column="phone"           />
         <result property="sex"           column="sex"             />
         <result property="age"           column="age"             />
         <result property="address"       column="address"         />
@@ -55,7 +55,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<sql id="selectUserVo">
         select a.user_id, a.account, a.user_name, a.email, a.dept_id, a.post_id,
         a.company_type, a.company_id,
-        case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
+        case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '中铝科技有限公司' end as company_name,
         d.dept_name, p.post_name,
         (select f.url from sys_file f
           where f.is_del = '0' and f.remark = concat('user_avatar:', a.user_id)
@@ -81,7 +81,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<sql id="selectUserVoForAuth">
         select a.user_id, a.account, a.user_name, a.email, a.dept_id, a.post_id,
         a.company_type, a.company_id,
-        case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
+        case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '中铝科技有限公司' end as company_name,
         d.dept_name, p.post_name,
         null as avatar, null as full_avatar,
         a.phone, a.phone_cipher, a.phone_secret_key, a.password_hash, a.sex, a.age, a.address,
@@ -101,7 +101,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectUserList" parameterType="com.tms.system.system.domain.dto.SysUserQuery" resultMap="SysUserResult">
 		select a.user_id, a.account, a.user_name, a.email, a.dept_id, a.post_id,
 		       a.company_type, a.company_id,
-		       case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
+		       case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '中铝科技有限公司' end as company_name,
 		       d.dept_name, p.post_name,
 		       a.phone, a.phone_cipher, a.phone_secret_key,
 		       a.sex, a.age, a.address, a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key,
@@ -136,8 +136,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="status != null and status != ''">
 			AND a.status = #{status}
 		</if>
-		<if test="phonenumber != null and phonenumber != ''">
-			AND a.phone like concat('%', #{phonenumber}, '%')
+		<if test="phone != null and phone != ''">
+			AND a.phone like concat('%', #{phone}, '%')
 		</if>
 		<if test="deptId != null and deptId != ''">
 			AND (
@@ -171,8 +171,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	    <if test="userName != null and userName != ''">
 			AND (a.account like concat('%', #{userName}, '%') OR a.user_name like concat('%', #{userName}, '%'))
 		</if>
-		<if test="phonenumber != null and phonenumber != ''">
-			AND a.phone like concat('%', #{phonenumber}, '%')
+		<if test="phone != null and phone != ''">
+			AND a.phone like concat('%', #{phone}, '%')
 		</if>
 	</select>
 	
@@ -192,8 +192,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	    <if test="userName != null and userName != ''">
 			AND (a.account like concat('%', #{userName}, '%') OR a.user_name like concat('%', #{userName}, '%'))
 		</if>
-		<if test="phonenumber != null and phonenumber != ''">
-			AND a.phone like concat('%', #{phonenumber}, '%')
+		<if test="phone != null and phone != ''">
+			AND a.phone like concat('%', #{phone}, '%')
 		</if>
 	</select>
 	
@@ -215,8 +215,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		select a.user_id, a.phone from sys_user a
 		where a.is_del = 0
 		  and a.phone is not null and a.phone != ''
-		  and #{phonenumber} is not null and #{phonenumber} != ''
-		  and a.phone = #{phonenumber}
+		  and #{phone} is not null and #{phone} != ''
+		  and a.phone = #{phone}
 		limit 1
 	</select>
 	

@@ -13,7 +13,7 @@ export default {
   getOrderDetail: (id: string | number) => request.post<OrderDetail>(`/api/order/queryById/${id}`),
   deleteOrder: (data: Array<string | number>) => request.post<void>("/api/order/delete", data),
   takeOrder: (type: "take" | "cancel", data: Array<string | number>) =>
-    request.post<OrderTakeResult>(`/api/order/takeOrder/${type}`, data, { timeout: 30000 }),
+    request.post<OrderTakeResult>(`/api/order/takeOrder/${type}`, data, ),
   importOrder: (data: FormData, config?: AxiosRequestConfig) =>
     request.post<ImportCommitResult>("/api/order/import", data, {
       headers: { "Content-Type": "multipart/form-data" },

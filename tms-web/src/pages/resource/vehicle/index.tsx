@@ -71,6 +71,7 @@ export default function ResourceVehicle() {
       { title: "核载体积", colKey: "ratedVolume", width: 100, align: "center" },
       { title: "核载重量", colKey: "ratedWeight", width: 100, align: "center" },
       { title: "公司名称", colKey: "companyName", width: 180, align: "center", ellipsis: true },
+      { title: "车辆状态", colKey: "statusText", width: 130, align: "center", fixed: "left", ellipsis: true },
       { title: "创建时间", colKey: "createTime", width: 170, align: "center", ellipsis: true },
       {
         title: "操作",

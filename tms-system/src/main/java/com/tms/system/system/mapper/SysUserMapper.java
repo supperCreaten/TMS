@@ -125,11 +125,11 @@ public interface SysUserMapper {
     /**
      * 校验手机号码是否唯一
      *
-     * @param phonenumber 手机号码
-     * @param phoneHash   兼容旧签名（sys_user 无此字段，忽略）
+     * @param phone     手机号码
+     * @param phoneHash 兼容旧签名（sys_user 无此字段，忽略）
      * @return 结果
      */
-    public SysUserVo checkPhoneUnique(@Param("phonenumber") String phonenumber, @Param("phoneHash") String phoneHash);
+    public SysUserVo checkPhoneUnique(@Param("phone") String phone, @Param("phoneHash") String phoneHash);
 
     /**
      * 校验email是否唯一

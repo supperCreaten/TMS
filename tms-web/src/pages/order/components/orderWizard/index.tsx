@@ -46,12 +46,7 @@ export default function OrderWizard(props: { mode: PageType }) {
   const companyId = useSelector((state: RootState) => state.user.userInfo?.companyId)
   const companyName = useSelector((state: RootState) => state.user.userInfo?.companyName)
   const { cargoTotals, loading, submitting, sendAreaList, receiverAreaList } = state
-  const dict = useDict([
-    ORDER_DICT.orderSource,
-    ORDER_DICT.transportType,
-    ORDER_DICT.cargoType,
-    ORDER_DICT.cargoUnit,
-  ])
+  const dict = useDict([ORDER_DICT.orderSource, ORDER_DICT.transportType, ORDER_DICT.cargoType, ORDER_DICT.cargoUnit])
   const orderSourceOptions = dict[ORDER_DICT.orderSource] ?? []
   const transportTypeOptions = dict[ORDER_DICT.transportType] ?? []
   const cargoTypeOptions = dict[ORDER_DICT.cargoType] ?? []
@@ -163,6 +158,13 @@ export default function OrderWizard(props: { mode: PageType }) {
         label: "客户报价",
         rules: [{ required: true, message: "请输入客户报价" }],
         component: <InputText clearable placeholder="请输入" positive decimalPlaces={2} suffix="元" />,
+      },
+      {
+        name: "remark",
+        label: "备注",
+        rules: [{ required: true, message: "请输入备注" }],
+        component: <InputText textarea clearable placeholder="请输入" autosize={{ minRows: 2, maxRows: 3 }} />,
+        colProps: { xs: 12, xl: 12 },
       },
     ],
     [mode, orderSourceOptions, transportTypeOptions],

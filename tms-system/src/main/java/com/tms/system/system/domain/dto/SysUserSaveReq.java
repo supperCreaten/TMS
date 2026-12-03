@@ -56,7 +56,6 @@ public class SysUserSaveReq extends BaseEntity {
     /** 手机号码 */
     @NotBlank(message = "手机号码不能为空")
     @Pattern(regexp = "^1\\d{10}$", message = "请输入正确的手机号码")
-    @JsonAlias({ "phonenumber", "phone" })
     private String phone;
 
     /** 邮箱 */

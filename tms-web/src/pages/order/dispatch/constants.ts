@@ -38,7 +38,8 @@ export type DispatchCargoRow = {
   vehicleType?: string
   vehicleLength?: string
   driverId?: string | number
-  driverName?: string
+  vehicleId?: string | number
+  vehicleName?: string
 }
 
 export function formatRegionText(list?: unknown) {

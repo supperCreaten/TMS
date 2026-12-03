@@ -1,21 +1,24 @@
 import { useCallback, useRef, useState } from "react"
+import type { TNode } from "tdesign-react/es/common"
 import type { TablePageResult } from "@/interface"
 
+export type PaginationLabelKey<T extends object> = keyof T | ((row: T) => TNode)
+export type PaginationValueKey<T extends object> = keyof T | ((row: T) => string | number)
+
 export type PaginationOption<T extends object, IdKey extends keyof T> = {
-  label: string
+  label: TNode
   value: string | number
   id: T[IdKey]
 }
 
 export default function usePaginationData<T extends object, IdKey extends keyof T>(props: {
   request: (params: Record<string, unknown>) => Promise<TablePageResult<T>>
-  labelKey: keyof T
-  valueKey: keyof T
+  labelKey: PaginationLabelKey<T>
+  valueKey: PaginationValueKey<T>
   idKey: IdKey
 }) {
-  const { request, labelKey, valueKey, idKey } = props
-  const requestRef = useRef(request)
-  requestRef.current = request
+  const propsRef = useRef(props)
+  propsRef.current = props
 
   const [options, setOptions] = useState<PaginationOption<T, IdKey>[]>([])
   const [pageInfo, setPageInfo] = useState({ total: 0, pageNum: 1, pageSize: 10 })
@@ -25,28 +28,25 @@ export default function usePaginationData<T extends object, IdKey extends keyof 
     setPageInfo({ total: 0, pageNum: 1, pageSize: 10 })
   }, [])
 
-  const queryData = useCallback(
-    async (params: Record<string, unknown> = {}) => {
-      const pageNum = (params.pageNum as number) ?? 1
-      const pageSize = (params.pageSize as number) ?? 10
-      const data = await requestRef.current({ pageNum, pageSize, ...params })
-      const rows = data?.rows ?? []
-      setOptions(
-        rows.map((row) => ({
-          label: String(row[labelKey] ?? ""),
-          value: row[valueKey] as string | number,
-          id: row[idKey],
-        })),
-      )
-      setPageInfo({ total: data?.total ?? 0, pageNum, pageSize })
-    },
-    [idKey, labelKey, valueKey],
-  )
+  const queryData = useCallback(async (params: Record<string, unknown> = {}) => {
+    const { request, labelKey, valueKey, idKey } = propsRef.current
+    const pageNum = (params.pageNum as number) ?? 1
+    const pageSize = (params.pageSize as number) ?? 10
+    const data = await request({ pageNum, pageSize, ...params })
+    setOptions(
+      (data?.rows ?? []).map((row) => ({
+        label: typeof labelKey === "function" ? labelKey(row) : String(row[labelKey] ?? ""),
+        value: typeof valueKey === "function" ? valueKey(row) : (row[valueKey] as string | number),
+        id: row[idKey],
+      })),
+    )
+    setPageInfo({ total: data?.total ?? 0, pageNum, pageSize })
+  }, [])
 
   const onCurrentChange = useCallback(
-    (current: number) => {
-      setPageInfo((prev) => ({ ...prev, pageNum: current }))
-      void queryData({ pageNum: current })
+    (pageNum: number) => {
+      setPageInfo((prev) => ({ ...prev, pageNum }))
+      void queryData({ pageNum })
     },
     [queryData],
   )

@@ -50,9 +50,6 @@ public class SysUserPageVo {
     /** 手机号码（脱敏） */
     private String phone;
 
-    /** 手机号码（脱敏，兼容 phonenumber） */
-    private String phonenumber;
-
     /** 用户性别 */
     private String sex;
 
@@ -84,10 +81,8 @@ public class SysUserPageVo {
         vo.setCompanyId(user.getCompanyId());
         vo.setCompanyName(user.getCompanyName());
         vo.setEmail(user.getEmail());
-        if (StringUtils.isNotEmpty(user.getPhonenumber())) {
-            String phone = SensitiveDataCrypto.desensitizePhone(user.getPhonenumber());
-            vo.setPhone(phone);
-            vo.setPhonenumber(phone);
+        if (StringUtils.isNotEmpty(user.getPhone())) {
+            vo.setPhone(SensitiveDataCrypto.desensitizePhone(user.getPhone()));
         }
         vo.setSex(user.getSex());
         vo.setStatus(user.getStatus());

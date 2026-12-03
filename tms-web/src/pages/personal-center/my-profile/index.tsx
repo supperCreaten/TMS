@@ -9,22 +9,15 @@ import {
   BuildingIcon,
   CalendarIcon,
   CameraIcon,
+  CityIcon,
   LockOnIcon,
   MailIcon,
   MobileIcon,
   UserIcon,
   UsergroupIcon,
+  WorkIcon,
 } from "tdesign-icons-react"
-import {
-  Avatar,
-  Button,
-  Form,
-  Radio,
-  Tabs,
-  Tag,
-  type FormRules,
-  type SubmitContext,
-} from "tdesign-react"
+import { Avatar, Button, Form, Radio, Tabs, Tag, type FormRules, type SubmitContext } from "tdesign-react"
 import type { TdFormProps } from "tdesign-react/es/form/type"
 import { useEffect, useMemo, useReducer, useState } from "react"
 import { useSelector } from "react-redux"
@@ -84,9 +77,11 @@ export default function MyProfilePage() {
 
   const account = asText(userInfo.account) || asText(userInfo.userName)
   const nickName = asText(userInfo.nickName) || account || "用户"
-  const phone = asText(userInfo.phonenumber)
+  const phone = asText(userInfo.phone)
   const email = asText(userInfo.email)
+  const companyName = asText(userInfo.companyName)
   const deptName = asText(userInfo.deptName)
+  const postName = asText(userInfo.postName)
   const createTime = formatDateTime(userInfo.createTime)
   const roles = useMemo(() => splitRoles(userInfo.roleName), [userInfo.roleName])
   const avatarUrl =
@@ -102,7 +97,7 @@ export default function MyProfilePage() {
   useEffect(() => {
     profileForm.setFieldsValue({
       nickName: asText(userInfo.nickName),
-      phonenumber: asText(userInfo.phonenumber),
+      phone: asText(userInfo.phone),
       email: asText(userInfo.email),
       sex: asText(userInfo.sex) || "男",
     })
@@ -115,7 +110,7 @@ export default function MyProfilePage() {
 
   const profileRules: FormRules<ProfileFormValues> = {
     nickName: [{ required: true, message: "请输入昵称", type: "error" }],
-    phonenumber: [
+    phone: [
       { required: true, message: "请输入手机号码", type: "error" },
       { pattern: /^1\d{10}$/, message: "请输入正确的手机号码", type: "error" },
     ],
@@ -151,7 +146,7 @@ export default function MyProfilePage() {
     try {
       await api.updateProfile({
         nickName: values.nickName?.trim(),
-        phonenumber: values.phonenumber?.trim(),
+        phone: values.phone?.trim(),
         email: values.email?.trim(),
         sex: values.sex,
       })
@@ -207,7 +202,9 @@ export default function MyProfilePage() {
     { key: "account", icon: <UserIcon size={16} />, label: "账号", value: account },
     { key: "phone", icon: <MobileIcon size={16} />, label: "手机号码", value: phone },
     { key: "email", icon: <MailIcon size={16} />, label: "用户邮箱", value: email },
+    { key: "company", icon: <CityIcon size={16} />, label: "公司名称", value: companyName },
     { key: "dept", icon: <BuildingIcon size={16} />, label: "所属部门", value: deptName },
+    { key: "post", icon: <WorkIcon size={16} />, label: "岗位名称", value: postName },
     { key: "roles", icon: <UsergroupIcon size={16} />, label: "所属角色", value: roles },
     { key: "createTime", icon: <CalendarIcon size={16} />, label: "创建日期", value: createTime },
   ] as const
@@ -323,7 +320,7 @@ export default function MyProfilePage() {
                         <FormItem label="昵称" name="nickName">
                           <InputText clearable maxlength={30} placeholder="请输入昵称" />
                         </FormItem>
-                        <FormItem label="手机号码" name="phonenumber">
+                        <FormItem label="手机号码" name="phone">
                           <InputText clearable maxlength={11} placeholder="请输入手机号码" />
                         </FormItem>
                         <FormItem label="邮箱" name="email">

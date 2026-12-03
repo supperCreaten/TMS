@@ -1,6 +1,6 @@
 export interface ProfileFormValues {
   nickName?: string
-  phonenumber?: string
+  phone?: string
   email?: string
   sex?: string
 }

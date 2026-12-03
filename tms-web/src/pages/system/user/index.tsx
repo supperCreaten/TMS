@@ -282,7 +282,7 @@ export default function UserPage() {
         align: "center",
         minWidth: 130,
         ellipsis: true,
-        cell: ({ row }) => row.phone || row.phonenumber || "-",
+        cell: ({ row }) => row.phone || "-",
       },
       {
         title: "启用状态",

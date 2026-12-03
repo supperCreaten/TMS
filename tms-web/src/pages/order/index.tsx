@@ -9,12 +9,12 @@ import { Button, DateRangePicker, MessagePlugin, Tag, type TableProps } from "td
 import type { FormConfig, OrderRow, OrderTakeResult } from "@/interface"
 import api from "@/api"
 import { getParams } from "@/utils/methods"
-import DispatchOrder from "./dispatch"
+import DispatchMethod from "./dispatch/method"
 import { useNavigate } from "react-router-dom"
 import { getOrderStatusTagTheme } from "./constants"
 import { useSelector } from "react-redux"
 import { selectUserScope } from "@/store/modules/user"
-import DispatchSecond from "./dispatch/second"
+import DispatchSetup from "./dispatch/setup"
 import { SCHEDULING_METHOD, type SchedulingMethod } from "./dispatch/constants"
 
 const ORDER_ACTION_BTN_STYLE = { padding: "0 4px" }
@@ -365,10 +365,10 @@ export default function order() {
           tableProps={tableProps}
         />
         {visible && (
-          <DispatchOrder visible={visible} onCancel={closeDispatchStep1} onConfirm={openDispatchStep2} />
+          <DispatchMethod visible={visible} onCancel={closeDispatchStep1} onConfirm={openDispatchStep2} />
         )}
         {nextVisible && schedulingMethod && (
-          <DispatchSecond
+          <DispatchSetup
             visible={nextVisible}
             orderId={dispatchOrderId}
             schedulingMethod={schedulingMethod}

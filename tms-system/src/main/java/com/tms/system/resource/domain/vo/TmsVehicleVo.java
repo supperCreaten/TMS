@@ -1,18 +1,22 @@
 package com.tms.system.resource.domain.vo;
 
-import java.math.BigDecimal;
-import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.tms.common.annotation.Excel;
 import com.tms.common.annotation.Excel.Type;
+import com.tms.system.resource.domain.enums.VehicleStatusEnum;
 import lombok.Data;
+
+import java.math.BigDecimal;
+import java.util.Date;
 
 /**
  * 车辆列表 / 详情 / 导入导出返回
  */
 @Data
 public class TmsVehicleVo {
-    /** 车辆ID */
+    /**
+     * 车辆ID
+     */
     private Long vehicleId;
 
     @Excel(name = "车辆编号", sort = 1, type = Type.EXPORT)
@@ -64,42 +68,63 @@ public class TmsVehicleVo {
     /** 制造商 */
     private String manufacturer;
 
-    /** 绑定司机ID */
+    /**
+     * 绑定司机ID
+     */
     private Long driverId;
 
     @Excel(name = "司机姓名", sort = 13)
     /** 绑定司机姓名 */
     private String driverName;
 
-    /** 所属承运商ID */
+    /**
+     * 所属承运商ID
+     */
     private Long carrierId;
 
-    /** 所属承运商名称 */
+    /**
+     * 所属承运商名称
+     */
     private String carrierName;
 
-    /** 所属公司ID */
+    /**
+     * 所属公司ID
+     */
     private Long companyId;
 
     @Excel(name = "公司名称", sort = 14)
     /** 所属公司名称 */
     private String companyName;
 
-    /** 车辆照片 */
+    /**
+     * 车辆照片
+     */
     private String vehiclePhotoUrl;
 
     @Excel(name = "状态", readConverterExp = "0=启用,1=停用", sort = 16)
     /** 状态 */
     private String status;
 
+    /**
+     * 状态
+     */
+    private String statusText;
+
     @Excel(name = "备注", sort = 17)
     /** 备注 */
     private String remark;
 
-    /** 创建者 */
+    /**
+     * 创建者
+     */
     private String createBy;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @Excel(name = "创建时间", width = 20, dateFormat = "yyyy-MM-dd HH:mm:ss", sort = 18, type = Type.EXPORT)
     /** 创建时间 */
     private Date createTime;
+
+    public String getStatusText() {
+        return VehicleStatusEnum.getDescByCode(this.getStatus());
+    }
 }

@@ -2,7 +2,6 @@ package com.tms.system.system.domain.vo;
 
 import java.util.Date;
 import java.util.List;
-import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -72,12 +71,10 @@ public class SysUserVo implements AuthUser {
     @Size(max = 50, message = "邮箱长度不能超过50个字符")
     private String email;
 
-    /** 手机号码。JSON 名称为 phone，同时接受 phonenumber */
+    /** 手机号码 */
     @Excel(name = "手机号码", cellType = ColumnType.TEXT)
-    @JsonProperty("phone")
-    @JsonAlias({ "phonenumber", "phone" })
     @Size(max = 11, message = "手机号码长度不能超过11个字符")
-    private String phonenumber;
+    private String phone;
 
     /** 性别 */
     @Excel(name = "用户性别")

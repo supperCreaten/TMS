@@ -1,25 +1,50 @@
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Pagination, Select, type SelectOption, type SelectProps, type SelectValue } from "tdesign-react"
 import clsx from "clsx"
 import type { TablePageResult } from "@/interface"
-import usePaginationData, { type PaginationOption } from "./usePaginationData"
+import usePaginationData, {
+  type PaginationLabelKey,
+  type PaginationOption,
+  type PaginationValueKey,
+} from "./usePaginationData"
 import "./index.css"
 
 type PaginationSelectProps<T extends object, IdKey extends keyof T> = Omit<SelectProps, "options"> & {
   request: (params: Record<string, unknown>) => Promise<TablePageResult<T>>
-  labelKey: keyof T
-  valueKey: keyof T
+  /** 字段名，或函数 */
+  labelKey: PaginationLabelKey<T>
+  /** 字段名，或函数 */
+  valueKey: PaginationValueKey<T>
   idKey: IdKey
-  /** 当前值不在本页 options 时的回显文案（编辑回填） */
-  selectedLabel?: string
-  /**
-   * 首次展开弹层再请求。默认 true，避免筛选项/表单挂载即打接口。
-   * 仅在必须首屏回填 options 时传 false。
-   */
+  /** 首次展开再请求，默认 true */
   lazy?: boolean
-  /** 请求维度变化时重置缓存（如部门切换后岗位列表） */
+  /** 请求维度变化时重置（如部门切换） */
   requestKey?: string
   getTextFieldValue?: (value: SelectValue<SelectOption>, options: PaginationOption<T, IdKey>[]) => void
+}
+
+type OptValue = string | number
+
+function toValues(value: SelectValue<SelectOption> | undefined): OptValue[] {
+  if (value == null || value === "") return []
+  return (Array.isArray(value) ? value : [value]).filter(
+    (v): v is OptValue => typeof v === "string" || typeof v === "number",
+  )
+}
+
+/** 按 values 从 cache + page 取 option（page 覆盖 cache） */
+function pickOpts<O extends { value: OptValue }>(values: OptValue[], cache: O[], page: O[]) {
+  const map = new Map(cache.map((o) => [o.value, o]))
+  for (const o of page) map.set(o.value, o)
+  return values.map((v) => map.get(v)).filter(Boolean) as O[]
+}
+
+/** 已选但不在当前页的 option 前置合并，避免跨页丢标签 */
+function withSelected<O extends { value: OptValue }>(page: O[], selected: O[]) {
+  if (!selected.length) return page
+  const inPage = new Set(page.map((o) => o.value))
+  const head = selected.filter((o) => !inPage.has(o.value))
+  return head.length ? [...head, ...page] : page
 }
 
 export default function PaginationSelect<T extends object, IdKey extends keyof T>({
@@ -28,7 +53,6 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
   valueKey,
   idKey,
   popupProps,
-  selectedLabel,
   lazy = true,
   requestKey,
   getTextFieldValue,
@@ -44,30 +68,23 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
     valueKey,
     idKey,
   })
+  const [selected, setSelected] = useState<PaginationOption<T, IdKey>[]>([])
 
-  // 仅 requestKey / lazy 变化时重置；request 用 ref，避免父组件内联函数导致反复清空
   useEffect(() => {
     loadedRef.current = false
     reset()
     if (lazy) return
     loadedRef.current = true
     void queryData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- queryData 稳定且读最新 requestRef
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lazy, requestKey, reset])
 
-  const mergedOptions = useMemo(() => {
-    if (value == null || value === "") return options
-    if (options.some((item) => item.value === value)) return options
-    if (!selectedLabel) return options
-    return [
-      {
-        label: selectedLabel,
-        value: value as string | number,
-        id: value as T[IdKey],
-      },
-      ...options,
-    ]
-  }, [options, value, selectedLabel])
+  // 翻页 / 受控 value 同步已选缓存（非受控时保留已选 keys）
+  useEffect(() => {
+    setSelected((prev) => pickOpts(value === undefined ? prev.map((o) => o.value) : toValues(value), prev, options))
+  }, [options, value])
+
+  const merged = useMemo(() => withSelected(options, selected), [options, selected])
 
   return (
     <Select
@@ -75,7 +92,7 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
       filterable
       {...selectProps}
       value={value}
-      options={mergedOptions}
+      options={merged}
       popupProps={{
         ...popupProps,
         overlayInnerClassName: clsx("pagination-select__popup", popupProps?.overlayInnerClassName),
@@ -88,8 +105,10 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
         onPopupVisibleChange?.(open, context)
       }}
       onChange={(nextValue, context) => {
+        const nextSelected = pickOpts(toValues(nextValue), selected, options)
+        setSelected(nextSelected)
         onChange?.(nextValue, context)
-        getTextFieldValue?.(nextValue, mergedOptions)
+        getTextFieldValue?.(nextValue, withSelected(options, nextSelected))
       }}
       panelBottomContent={
         <Pagination

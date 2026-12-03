@@ -6,7 +6,6 @@ export interface UserDetail {
   deptId?: string | number
   deptName?: string
   phone?: string
-  phonenumber?: string
   email?: string
   account?: string
   userName?: string
@@ -153,7 +152,6 @@ export interface UserRow {
   companyType?: string
   companyName?: string
   phone?: string
-  phonenumber?: string
   status?: string | number
   createTime?: string
 }

@@ -29,8 +29,6 @@ const ORG_TYPE_OPTIONS = [
   { label: "承运商", value: "carrier" },
 ]
 
-type CompanySeed = { id?: string; name?: string; companyType?: string }
-
 const initialValues: UserFormValues = {
   sex: "男",
   status: "0",
@@ -41,7 +39,6 @@ const initialValues: UserFormValues = {
 type AddUserState = {
   loading: boolean
   submitting: boolean
-  companySeed?: CompanySeed
 }
 
 const initialAddUserState: AddUserState = {
@@ -62,7 +59,7 @@ function mapDetailToForm(data?: UserDetail): UserFormValues {
     nickName: data?.nickName,
     deptId: data?.deptId != null && data.deptId !== "" ? String(data.deptId) : undefined,
     deptName: data?.deptName,
-    phone: data?.phone || data?.phonenumber,
+    phone: data?.phone,
     email: data?.email,
     account: data?.account || data?.userName,
     password: undefined,
@@ -90,7 +87,7 @@ export default function AddUser(props: AddUserProps) {
   const { visible, title, userId, defaultDeptId, defaultDeptName, onClose } = props
   const [form] = Form.useForm()
   const [state, dispatch] = useReducer(addUserReducer, initialAddUserState)
-  const { loading, submitting, companySeed } = state
+  const { loading, submitting } = state
   const isEdit = Boolean(userId) && title.includes("修改")
   const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
   const isPlatformOperator = loginOrgType !== "customer" && loginOrgType !== "carrier"
@@ -153,7 +150,7 @@ export default function AddUser(props: AddUserProps) {
               name: "companyId",
               colProps: { span: 6 },
               rules: [{ required: true, message: companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户" }],
-              component: <UserCompanyField form={form} companySeed={companySeed} />,
+              component: <UserCompanyField form={form} />,
             } satisfies FormConfig,
           ]
         : []),
@@ -237,7 +234,7 @@ export default function AddUser(props: AddUserProps) {
         ),
       },
     ],
-    [companySeed, companyType, form, isEdit, isPlatformOperator, passwordRules, showCompany, showOrgType],
+    [companyType, form, isEdit, isPlatformOperator, passwordRules, showCompany, showOrgType],
   )
 
   useEffect(() => {
@@ -252,19 +249,11 @@ export default function AddUser(props: AddUserProps) {
           ...(defaultDeptId ? { deptId: defaultDeptId, deptName: defaultDeptName } : {}),
         })
         loadedOrgType.current = "platform"
-        dispatch({ companySeed: undefined })
 
         if (!isEdit || !userId) return
         const detail = (await api.getUserDetail({ userId })) || {}
         form.setFieldsValue(mapDetailToForm(detail))
         loadedOrgType.current = detail.companyType || "platform"
-        dispatch({
-          companySeed: {
-            id: detail.companyId != null && detail.companyId !== "" ? String(detail.companyId) : undefined,
-            name: detail.companyName,
-            companyType: detail.companyType || "platform",
-          },
-        })
       } finally {
         dispatch({ loading: false })
       }

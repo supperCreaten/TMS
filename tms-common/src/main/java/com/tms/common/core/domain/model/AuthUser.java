@@ -19,7 +19,7 @@ public interface AuthUser {
     String getPassword();
 
     /** 手机号码 */
-    String getPhonenumber();
+    String getPhone();
 
     /** 邮箱 */
     String getEmail();
@@ -49,7 +49,7 @@ public interface AuthUser {
     void setEmail(String email);
 
     /** 更新缓存中的手机号 */
-    void setPhonenumber(String phonenumber);
+    void setPhone(String phone);
 
     /** 更新缓存中的性别 */
     void setSex(String sex);

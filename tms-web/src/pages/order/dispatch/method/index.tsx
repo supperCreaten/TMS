@@ -3,16 +3,17 @@ import { cn } from "@/utils/methods"
 import { useCallback, useEffect, useState } from "react"
 import { MessagePlugin, Radio } from "tdesign-react"
 import { LoudspeakerIcon, UserIcon } from "tdesign-icons-react"
-import { SCHEDULING_METHOD, type SchedulingMethod } from "./constants"
+import { SCHEDULING_METHOD, type SchedulingMethod } from "../constants"
 import "./index.css"
 
-type DispatchOrderProps = {
+type DispatchMethodProps = {
   visible: boolean
   onCancel: () => void
   onConfirm: (schedulingMethod: SchedulingMethod) => void
 }
 
-export default function DispatchOrder(props: DispatchOrderProps) {
+/** 选择调度方式 */
+export default function DispatchMethod(props: DispatchMethodProps) {
   const { visible, onCancel, onConfirm } = props
   const [schedulingMethod, setSchedulingMethod] = useState<SchedulingMethod | "">("")
 

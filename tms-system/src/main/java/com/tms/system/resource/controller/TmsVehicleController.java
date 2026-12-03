@@ -38,7 +38,7 @@ public class TmsVehicleController extends BaseController {
     /**
      * 车辆分页列表
      */
-    @PreAuthorize("@ss.hasPermi('resource:vehicle:list')")
+//    @PreAuthorize("@ss.hasPermi('resource:vehicle:list')")
     @Operation(summary = "车辆分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsVehicleQuery query) {

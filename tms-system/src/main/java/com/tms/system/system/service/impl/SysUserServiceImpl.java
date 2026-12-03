@@ -208,7 +208,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public boolean checkPhoneUnique(SysUserVo user) {
         Long userId = StringUtils.isNull(user.getUserId()) ? -1L : user.getUserId();
-        String phone = user.getPhonenumber();
+        String phone = user.getPhone();
         SysUserVo info = userMapper.checkPhoneUnique(phone, null);
         if (StringUtils.isNotNull(info) && info.getUserId().longValue() != userId.longValue()) {
             return UserConstants.NOT_UNIQUE;
@@ -498,7 +498,7 @@ public class SysUserServiceImpl implements ISysUserService {
         req.setUserId(user.getUserId());
         req.setNickName(user.getNickName());
         req.setDeptId(user.getDeptId());
-        req.setPhone(user.getPhonenumber());
+        req.setPhone(user.getPhone());
         req.setEmail(user.getEmail());
         req.setAccount(StringUtils.isNotEmpty(user.getAccount()) ? user.getAccount() : user.getUserName());
         req.setPassword(user.getPassword());

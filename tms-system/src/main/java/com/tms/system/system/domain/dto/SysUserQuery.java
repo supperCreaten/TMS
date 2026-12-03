@@ -28,8 +28,7 @@ public class SysUserQuery extends BaseEntity implements OrgScopedQuery {
     private String nickName;
 
     /** 手机号码 */
-    @JsonAlias({ "phone", "phonenumber" })
-    private String phonenumber;
+    private String phone;
 
     /** 部门ID（含下级） */
     private String deptId;

@@ -2,6 +2,8 @@ package com.tms.system.system.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.tms.common.core.domain.model.AuthUser;
+import com.tms.common.core.domain.model.LoginUser;
 import com.tms.common.exception.ServiceException;
 import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
@@ -10,13 +12,11 @@ import com.tms.system.resource.domain.vo.TmsCarrierVo;
 import com.tms.system.resource.domain.vo.TmsCustomerVo;
 import com.tms.system.resource.mapper.TmsCarrierMapper;
 import com.tms.system.resource.mapper.TmsCustomerMapper;
-import com.tms.system.system.domain.dto.SysDeptQuery;
+import com.tms.system.system.domain.CustomerCarrierScoped;
+import com.tms.system.system.domain.OrgScopedQuery;
 import com.tms.system.system.domain.dto.SysDeptSaveReq;
-import com.tms.system.system.domain.dto.SysPostQuery;
 import com.tms.system.system.domain.dto.SysPostSaveReq;
-import com.tms.system.system.domain.dto.SysRoleQuery;
 import com.tms.system.system.domain.dto.SysRoleSaveReq;
-import com.tms.system.system.domain.dto.SysUserQuery;
 import com.tms.system.system.domain.enums.OrgType;
 
 import com.tms.system.system.domain.vo.SysDeptVo;
@@ -51,7 +51,21 @@ public class OrgAccessService {
     @Autowired
     private TmsCarrierMapper carrierMapper;
 
+    /**
+     * 当前登录用户。
+     * <p>优先用登录缓存，避免在 PageHelper.startPage 之后再查库把分页 ThreadLocal 消耗掉。</p>
+     */
     public SysUserVo currentUser() {
+        try {
+            LoginUser loginUser = SecurityUtils.getLoginUser();
+            AuthUser authUser = loginUser != null ? loginUser.getUser() : null;
+            if (authUser instanceof SysUserVo cached && cached.getUserId() != null) {
+                cached.setCompanyType(OrgType.normalize(cached.getCompanyType()));
+                return cached;
+            }
+        } catch (Exception ignored) {
+            // 无登录上下文时回落库查询
+        }
         SysUserVo user = userMapper.selectUserById(SecurityUtils.getUserId());
         if (user == null) {
             throw new ServiceException("用户不存在");
@@ -64,7 +78,11 @@ public class OrgAccessService {
         return user != null && (user.isAdmin() || OrgType.isPlatform(user.getCompanyType()));
     }
 
-    public void applyUserQuery(SysUserQuery query) {
+    /**
+     * 非平台账号查询时注入 companyType / companyId；平台与超管不过滤。
+     * 各列表 Query 实现 {@link OrgScopedQuery} 后统一调用本方法即可。
+     */
+    public void applyQuery(OrgScopedQuery query) {
         if (query == null) {
             return;
         }
@@ -76,7 +94,10 @@ public class OrgAccessService {
         query.setCompanyId(operator.getCompanyId() == null ? -1L : operator.getCompanyId());
     }
 
-    public void applyDeptQuery(SysDeptQuery query) {
+    /**
+     * 订单/合同列表：平台查全量；客户按 customerId；承运商按 carrierId。
+     */
+    public void applyCustomerCarrierScope(CustomerCarrierScoped query) {
         if (query == null) {
             return;
         }
@@ -84,32 +105,17 @@ public class OrgAccessService {
         if (seesAll(operator)) {
             return;
         }
-        query.setCompanyType(operator.getCompanyType());
-        query.setCompanyId(operator.getCompanyId() == null ? -1L : operator.getCompanyId());
-    }
-
-    public void applyRoleQuery(SysRoleQuery query) {
-        if (query == null) {
+        Long companyId = operator.getCompanyId() == null ? -1L : operator.getCompanyId();
+        if (OrgType.isCustomer(operator.getCompanyType())) {
+            query.setCustomerId(companyId);
             return;
         }
-        SysUserVo operator = currentUser();
-        if (seesAll(operator)) {
+        if (OrgType.isCarrier(operator.getCompanyType())) {
+            query.setCarrierId(companyId);
             return;
         }
-        query.setCompanyType(operator.getCompanyType());
-        query.setCompanyId(operator.getCompanyId() == null ? -1L : operator.getCompanyId());
-    }
-
-    public void applyPostQuery(SysPostQuery query) {
-        if (query == null) {
-            return;
-        }
-        SysUserVo operator = currentUser();
-        if (seesAll(operator)) {
-            return;
-        }
-        query.setCompanyType(operator.getCompanyType());
-        query.setCompanyId(operator.getCompanyId() == null ? -1L : operator.getCompanyId());
+        query.setCustomerId(-1L);
+        query.setCarrierId(-1L);
     }
 
     public void assertRecord(String companyType, Long companyId) {

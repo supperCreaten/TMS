@@ -5,6 +5,14 @@ import useTableQuery from "@/hooks/use-table-query"
 import "./index.css"
 
 export type { BasicTableRef, BasicTableProps } from "@/interface"
+export { TABLE_LAYOUT_AUTO, TABLE_LAYOUT_FIXED } from "./tableProps"
+
+const DEFAULT_SCROLL = { type: "virtual" as const, threshold: 30, rowHeight: 48, bufferSize: 10 }
+const DEFAULT_LOADING_PROPS = {
+  text: "数据加载中...",
+  size: "medium" as const,
+  showOverlay: true,
+}
 
 /**
  * 通用业务表格：固定表头 + flex 撑满高度 + 内置分页数据逻辑。
@@ -74,13 +82,10 @@ function BasicTableInner<T extends TableRowData>(props: BasicTableProps<T>, ref:
         bordered
         cellEmptyContent="-"
         pagination={pagination}
+        scroll={DEFAULT_SCROLL}
         {...restTableProps}
         loading={loading}
-        loadingProps={{
-          text: "数据加载中...",
-          size: "medium",
-          showOverlay: true,
-        }}
+        loadingProps={DEFAULT_LOADING_PROPS}
       />
     </div>
   )

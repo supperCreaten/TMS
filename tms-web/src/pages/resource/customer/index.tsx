@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
@@ -38,7 +38,7 @@ export default function ResourceCustomer() {
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
   const [dialog, setDialog] = useState<CustomerDialogState>({ visible: false, title: "" })
   const [importVisible, setImportVisible] = useState(false)
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -183,6 +183,19 @@ export default function ResourceCustomer() {
     }
   }
 
+  const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
+    setSelectedKeys(keys as Array<string | number>)
+  }, [])
+
+  const tableProps = useMemo(
+    () => ({
+      tableLayout: "fixed" as const,
+      selectedRowKeys: selectedKeys,
+      onSelectChange,
+    }),
+    [onSelectChange, selectedKeys],
+  )
+
   return (
     <TableSection>
       <TableSection.Header>
@@ -222,11 +235,7 @@ export default function ResourceCustomer() {
           columns={columns}
           request={api.customerPageQuery}
           searchParams={buildSearchParams}
-          tableProps={{
-            tableLayout: "fixed",
-            selectedRowKeys: selectedKeys,
-            onSelectChange: (keys) => setSelectedKeys(keys as Array<string | number>),
-          }}
+          tableProps={tableProps}
         />
         {dialog.visible ? (
           <AddCustomer

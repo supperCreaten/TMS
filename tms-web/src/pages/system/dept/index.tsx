@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
@@ -25,17 +25,18 @@ type DeptTableRow = DeptRow & {
   hasChildren?: boolean
 }
 
-/** 完整树（搜索场景） */
+/** 完整树（搜索场景）：就地规范化，避免深拷贝 */
 function normalizeDeptTree(list: DeptTableRow[] = []): DeptTableRow[] {
-  return list.map((item) => {
-    const children = Array.isArray(item.children) && item.children.length ? normalizeDeptTree(item.children) : undefined
-    return {
-      ...item,
-      deptId: String(item.deptId),
-      parentId: item.parentId != null ? String(item.parentId) : undefined,
-      children,
+  for (const item of list) {
+    item.deptId = String(item.deptId) as DeptTableRow["deptId"]
+    item.parentId = item.parentId != null ? (String(item.parentId) as DeptTableRow["parentId"]) : undefined
+    if (Array.isArray(item.children) && item.children.length) {
+      normalizeDeptTree(item.children)
+    } else {
+      item.children = undefined
     }
-  })
+  }
+  return list
 }
 
 /** 懒加载节点：有子级时 children=true（运行时标记） */
@@ -51,6 +52,7 @@ export default function DeptPage() {
   const { permissions, companyType, companyId } = useSelector(selectUserScope)
   const platform = isPlatformOperator(companyType)
   const orgSearch = useOrgTypeSearch(platform, companyId, searchRef)
+  const mergeOrg = orgSearch.merge
 
   const formConfig = useMemo<FormConfig[]>(() => {
     const baseFormConfig = [
@@ -189,12 +191,12 @@ export default function DeptPage() {
     })
   }
 
-  const loadChildDepts = async (row: DeptTableRow) => {
+  const loadChildDepts = useCallback(async (row: DeptTableRow) => {
     const key = String(row.deptId)
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
     loadingChildrenRef.current.add(key)
     try {
-      const search = orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {}))
+      const search = mergeOrg(getParams(searchRef.current?.getFieldsValue(true) ?? {}))
       const data = await api.getDepts({
         ...search,
         lazy: true,
@@ -205,7 +207,29 @@ export default function DeptPage() {
     } finally {
       loadingChildrenRef.current.delete(key)
     }
-  }
+  }, [mergeOrg])
+
+  const deptTreeConfig = useMemo(
+    () => ({
+      childrenKey: "children",
+      treeNodeColumnIndex: 0,
+      indent: 24,
+      expandTreeNodeOnClick: true,
+      defaultExpandAll: false,
+    }),
+    [],
+  )
+
+  const tableProps = useMemo(
+    () => ({
+      tableLayout: "auto" as const,
+      tree: deptTreeConfig,
+      onTreeExpandChange: ({ row }: { row: DeptTableRow }) => {
+        void loadChildDepts(row)
+      },
+    }),
+    [deptTreeConfig, loadChildDepts],
+  )
 
   return (
     <TableSection>
@@ -243,19 +267,7 @@ export default function DeptPage() {
             return { rows, total: rows.length }
           }}
           searchParams={() => orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {}))}
-          tableProps={{
-            tableLayout: "auto",
-            tree: {
-              childrenKey: "children",
-              treeNodeColumnIndex: 0,
-              indent: 24,
-              expandTreeNodeOnClick: true,
-              defaultExpandAll: false,
-            },
-            onTreeExpandChange: ({ row }) => {
-              void loadChildDepts(row)
-            },
-          }}
+          tableProps={tableProps}
         />
         {dialog.visible && (
           <AddDept

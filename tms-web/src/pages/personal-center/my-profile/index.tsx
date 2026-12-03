@@ -22,17 +22,15 @@ import {
   Radio,
   Tabs,
   Tag,
-  Upload,
   type FormRules,
   type SubmitContext,
-  type UploadFile,
-  type UploadProps,
 } from "tdesign-react"
 import type { TdFormProps } from "tdesign-react/es/form/type"
-import { useEffect, useMemo, useReducer } from "react"
+import { useEffect, useMemo, useReducer, useState } from "react"
 import { useSelector } from "react-redux"
 import { useNavigate } from "react-router-dom"
 import type { PasswordFormValues, ProfileFormValues, ProfileUiState } from "@/interface"
+import AvatarCropDialog, { type AvatarCropResult } from "./AvatarCropDialog"
 import "./index.css"
 
 const { FormItem } = Form
@@ -81,6 +79,8 @@ export default function MyProfilePage() {
   const [passwordForm] = Form.useForm()
   const [ui, setUi] = useReducer(profileUiReducer, initialProfileUiState)
   const { activeTab, savingProfile, savingPassword, uploadingAvatar } = ui
+  const [cropOpen, setCropOpen] = useState(false)
+  const [avatarBroken, setAvatarBroken] = useState(false)
 
   const account = asText(userInfo.account) || asText(userInfo.userName)
   const nickName = asText(userInfo.nickName) || account || "用户"
@@ -94,6 +94,10 @@ export default function MyProfilePage() {
     resolvePublicUrl(userInfo.fullAvatar) ||
     resolvePublicUrl(fallbackAvatar) ||
     fallbackAvatar
+
+  useEffect(() => {
+    setAvatarBroken(false)
+  }, [avatarUrl])
 
   useEffect(() => {
     profileForm.setFieldsValue({
@@ -178,27 +182,22 @@ export default function MyProfilePage() {
     }
   }
 
-  const handleAvatarRequest: UploadProps["requestMethod"] = async (file) => {
-    const raw = Array.isArray(file) ? file[0] : file
-    const uploadFile = raw as UploadFile
-    const blob = uploadFile.raw
-    if (!blob) {
-      return { status: "fail", error: "未选择文件", response: {} }
-    }
+  const fullAvatarUrl = resolvePublicUrl(userInfo.fullAvatar)
+  const storedAvatarUrl = resolvePublicUrl(userInfo.avatar)
+
+  const handleCropConfirm = async (result: AvatarCropResult) => {
     setUi({ uploadingAvatar: true })
     try {
       const formData = new FormData()
-      formData.append("file", blob)
+      formData.append("file", result.file)
+      formData.append("full", result.full)
       await api.uploadUserAvatar(formData)
       await refreshUserInfo()
       showMessage("头像更新成功", "success")
-      return { status: "success", response: {} }
-    } catch (error) {
-      return {
-        status: "fail",
-        error: (error as { msg?: string; message?: string })?.msg || "头像上传失败",
-        response: {},
-      }
+      if (result.previewUrl.startsWith("blob:")) URL.revokeObjectURL(result.previewUrl)
+      setCropOpen(false)
+    } catch {
+      /* 错误提示由请求拦截器处理 */
     } finally {
       setUi({ uploadingAvatar: false })
     }
@@ -228,25 +227,33 @@ export default function MyProfilePage() {
               </div>
               <div className="relative z-1 px-6 pt-2 pb-6">
                 <div className="mb-2 flex flex-col items-center gap-2 border-b border-[rgb(15_23_42/6%)] py-2 pb-5.5">
-                  <Upload
-                    theme="custom"
-                    accept="image/*"
+                  <button
+                    type="button"
+                    className="profile-avatar-wrap group relative cursor-pointer rounded-full border-0 bg-[linear-gradient(145deg,#2de3c8,#0f8f82_55%,#0b6f8a)] p-1 shadow-[0_10px_28px_rgb(15_143_130/28%)] disabled:cursor-not-allowed disabled:opacity-60"
+                    title="点击更换头像"
                     disabled={uploadingAvatar}
-                    requestMethod={handleAvatarRequest}
-                    showUploadProgress={false}
+                    onClick={() => setCropOpen(true)}
                   >
-                    <div
-                      className="profile-avatar-wrap group relative cursor-pointer rounded-full bg-[linear-gradient(145deg,#2de3c8,#0f8f82_55%,#0b6f8a)] p-1 shadow-[0_10px_28px_rgb(15_143_130/28%)]"
-                      title="点击更换头像"
+                    <Avatar
+                      image={avatarBroken ? undefined : avatarUrl}
+                      size="96px"
+                      alt={nickName}
+                      onError={() => setAvatarBroken(true)}
                     >
-                      <Avatar image={avatarUrl} size="96px" alt={nickName}>
-                        {nickName.slice(0, 1)}
-                      </Avatar>
-                      <span className="pointer-events-none absolute inset-1 grid place-items-center rounded-full bg-[rgb(7_24_36/52%)] text-white opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100">
-                        <CameraIcon size={22} />
-                      </span>
-                    </div>
-                  </Upload>
+                      {nickName.slice(0, 1)}
+                    </Avatar>
+                    <span className="pointer-events-none absolute inset-1 grid place-items-center rounded-full bg-[rgb(7_24_36/52%)] text-white opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100">
+                      <CameraIcon size={22} />
+                    </span>
+                  </button>
+                  <AvatarCropDialog
+                    visible={cropOpen}
+                    existingAvatarUrl={storedAvatarUrl}
+                    existingFullAvatarUrl={fullAvatarUrl}
+                    confirming={uploadingAvatar}
+                    onClose={() => setCropOpen(false)}
+                    onConfirm={handleCropConfirm}
+                  />
                   <p className="mt-2.5 mb-0 text-xl font-bold tracking-[0.02em] text-slate-900">{nickName}</p>
                   {account ? (
                     <p className="m-0 rounded-full bg-[rgb(15_143_130/8%)] px-2.5 py-0.5 text-xs tracking-[0.04em] text-[#0f8f82]">

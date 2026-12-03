@@ -182,33 +182,20 @@ public class SysUserController extends BaseController
         return toAjax(userService.resetPwd(update));
     }
 
-    /** 上传头像 */
+    /** 上传头像（存 sys_file 地址，不写用户表） */
     @Log(title = "用户头像", businessType = BusinessType.UPDATE, bizId = "#loginUserId")
     @Operation(summary = "上传用户头像")
     @PostMapping("/avatar")
     public AjaxResult avatar(@RequestParam("file") MultipartFile file,
             @RequestParam(value = "full", required = false) MultipartFile full) throws Exception
     {
-        if (file.isEmpty())
+        if (file == null || file.isEmpty())
         {
             return error("上传文件不能为空");
         }
-        String avatar = java.util.Base64.getEncoder().encodeToString(file.getBytes());
-        String fullAvatar = null;
-        if (full != null && !full.isEmpty())
-        {
-            fullAvatar = java.util.Base64.getEncoder().encodeToString(full.getBytes());
-        }
-        if (userService.updateUserAvatar(getUserId(), avatar, fullAvatar))
-        {
-            AjaxResult ajax = AjaxResult.success();
-            ajax.put("imgUrl", avatar);
-            if (fullAvatar != null)
-            {
-                ajax.put("fullAvatar", fullAvatar);
-            }
-            return ajax;
-        }
-        return error("上传图片异常");
+        String avatarUrl = userService.updateUserAvatar(getUserId(), file, full);
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("imgUrl", avatarUrl);
+        return ajax;
     }
 }

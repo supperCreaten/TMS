@@ -34,6 +34,8 @@ export default function BasicDialog(props: BasicDialogProps) {
     dialogClassName,
     destroyOnClose = true,
     placement = "center",
+    /** 头像裁剪等体内拖拽场景需传 false，否则会抢指针 */
+    draggable = true,
     closeOnEscKeydown = false,
     closeOnOverlayClick = false,
     ...rest
@@ -84,7 +86,7 @@ export default function BasicDialog(props: BasicDialogProps) {
       dialogClassName={clsx("basic-dialog", dialogClassName)}
       destroyOnClose={destroyOnClose}
       placement={placement}
-      draggable
+      draggable={draggable}
       closeOnEscKeydown={closeOnEscKeydown}
       closeOnOverlayClick={closeOnOverlayClick}
       confirmBtn={null}

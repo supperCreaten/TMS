@@ -37,17 +37,4 @@ public class TmsOrderCargoVo {
 
     /** 重量kg */
     private BigDecimal weight;
-
-    /** 车辆类型（字典 tms_vehicle_type） */
-    private String vehicleType;
-
-    /** 车辆类型中文 */
-    private String vehicleTypeText;
-
-
-    /** 车辆长度（字典 tms_vehicle_length） */
-    private String vehicleLength;
-
-    /** 用车数量 */
-    private Integer vehicleCount;
 }

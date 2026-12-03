@@ -52,7 +52,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
         if (query == null) {
             query = new SysRoleQuery();
         }
-        orgAccessService.applyRoleQuery(query);
+        orgAccessService.applyQuery(query);
         return roleMapper.selectRoleList(query);
     }
 

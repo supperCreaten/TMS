@@ -39,6 +39,7 @@ import com.tms.system.system.domain.enums.OrgType;
 import com.tms.system.system.mapper.SysRoleMapper;
 import com.tms.system.system.mapper.SysUserMapper;
 import com.tms.system.system.mapper.SysUserRoleMapper;
+import com.tms.system.system.service.ISysFileInfoService;
 import com.tms.system.system.service.ISysUserService;
 import com.tms.system.system.service.OrgAccessService;
 
@@ -70,6 +71,9 @@ public class SysUserServiceImpl implements ISysUserService {
     private TmsCarrierMapper carrierMapper;
 
     @Autowired
+    private ISysFileInfoService fileInfoService;
+
+    @Autowired
     protected Validator validator;
 
     /**
@@ -81,19 +85,8 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public List<SysUserPageVo> selectUserList(SysUserQuery query) {
         SysUserQuery safeQuery = query == null ? new SysUserQuery() : query;
-        orgAccessService.applyUserQuery(safeQuery);
+        orgAccessService.applyQuery(safeQuery);
         List<SysUserVo> list = userMapper.selectUserList(safeQuery);
-        for (SysUserVo item : list) {
-            if (ensureSensitiveCrypto(item)) {
-                SysUserSaveReq crypto = new SysUserSaveReq();
-                crypto.setUserId(item.getUserId());
-                crypto.setPhoneCipher(item.getPhoneCipher());
-                crypto.setPhoneSecretKey(item.getPhoneSecretKey());
-                crypto.setIdCardCipher(item.getIdCardCipher());
-                crypto.setIdCardSecretKey(item.getIdCardSecretKey());
-                userMapper.updateUserSensitiveCrypto(crypto);
-            }
-        }
         return PageVos.map(list, SysUserPageVo::from);
     }
 
@@ -106,7 +99,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public List<SysUserPageVo> selectAllocatedList(SysUserQuery query) {
         SysUserQuery safeQuery = query == null ? new SysUserQuery() : query;
-        orgAccessService.applyUserQuery(safeQuery);
+        orgAccessService.applyQuery(safeQuery);
         List<SysUserVo> list = userMapper.selectAllocatedList(safeQuery);
         return PageVos.map(list, SysUserPageVo::from);
     }
@@ -120,7 +113,7 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public List<SysUserPageVo> selectUnallocatedList(SysUserQuery query) {
         SysUserQuery safeQuery = query == null ? new SysUserQuery() : query;
-        orgAccessService.applyUserQuery(safeQuery);
+        orgAccessService.applyQuery(safeQuery);
         List<SysUserVo> list = userMapper.selectUnallocatedList(safeQuery);
         return PageVos.map(list, SysUserPageVo::from);
     }
@@ -432,16 +425,16 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 修改用户头像
-     *
-     * @param userId     用户ID
-     * @param avatar     头像缩略图 Base64
-     * @param fullAvatar 头像原图 Base64（可空）
-     * @return 结果
+     * 修改用户头像：存 sys_file 地址，不写用户表
      */
     @Override
-    public boolean updateUserAvatar(Long userId, String avatar, String fullAvatar) {
-        return userMapper.updateUserAvatar(userId, avatar, fullAvatar) > 0;
+    public String updateUserAvatar(Long userId, org.springframework.web.multipart.MultipartFile avatarFile,
+            org.springframework.web.multipart.MultipartFile fullFile) throws Exception {
+        String avatarUrl = fileInfoService.saveUserAvatar(userId, avatarFile, false);
+        if (fullFile != null && !fullFile.isEmpty()) {
+            fileInfoService.saveUserAvatar(userId, fullFile, true);
+        }
+        return avatarUrl;
     }
 
     /**
@@ -658,30 +651,6 @@ public class SysUserServiceImpl implements ISysUserService {
             user.setIdCardCipher("");
             user.setIdCardSecretKey("");
         }
-    }
-
-    /**
-     * 列表查询时补齐缺失的密文/密钥，返回是否需要落库
-     */
-    private boolean ensureSensitiveCrypto(SysUserVo user) {
-        boolean changed = false;
-        String phone = user.getPhonenumber();
-        if (StringUtils.isNotEmpty(phone) && !SensitiveDataCrypto.isMasked(phone)
-                && (StringUtils.isEmpty(user.getPhoneCipher()) || StringUtils.isEmpty(user.getPhoneSecretKey()))) {
-            SensitiveCryptoResult phoneEnc = SensitiveDataCrypto.encrypt(phone, DesensitizedType.PHONE);
-            user.setPhoneCipher(phoneEnc.getCipherText());
-            user.setPhoneSecretKey(phoneEnc.getSecretKey());
-            changed = true;
-        }
-        String idCard = user.getIdCard();
-        if (StringUtils.isNotEmpty(idCard) && !SensitiveDataCrypto.isMasked(idCard)
-                && (StringUtils.isEmpty(user.getIdCardCipher()) || StringUtils.isEmpty(user.getIdCardSecretKey()))) {
-            SensitiveCryptoResult idEnc = SensitiveDataCrypto.encrypt(idCard, DesensitizedType.ID_CARD);
-            user.setIdCardCipher(idEnc.getCipherText());
-            user.setIdCardSecretKey(idEnc.getSecretKey());
-            changed = true;
-        }
-        return changed;
     }
 
     /**

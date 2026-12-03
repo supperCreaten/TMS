@@ -40,7 +40,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="customerQuote"         column="customer_quote"          />
 		<result property="totalQuantity"         column="total_quantity"          />
 		<result property="totalWeight"           column="total_weight"            />
-		<result property="totalVehicleCount"     column="total_vehicle_count"     />
 		<result property="createBy"              column="create_by"               />
 		<result property="createTime"            column="create_time"             />
 		<result property="remark"                column="remark"                  />
@@ -98,7 +97,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		-- 聚合统计（来自派生表，避免重复扫描）
 		IFNULL(cargo_agg.total_quantity, 0)      AS total_quantity,
 		IFNULL(cargo_agg.total_weight, 0)        AS total_weight,
-		IFNULL(cargo_agg.total_vehicle_count, 0) AS total_vehicle_count,
 		o.is_del,
 		o.create_by,
 		o.create_time,
@@ -130,13 +128,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		ON dv.dict_id = tv.dict_id
 		AND dv.dict_value = o.transport_type
 		AND dv.is_del = '0'
-		-- 货物聚合（一次扫描替代 3 个 SUM 子查询）
+		-- 货物聚合（一次扫描替代多个 SUM 子查询）
 		LEFT JOIN (
 		SELECT
 		order_id,
-		SUM(quantity)      AS total_quantity,
-		SUM(weight)        AS total_weight,
-		SUM(vehicle_count) AS total_vehicle_count
+		SUM(quantity) AS total_quantity,
+		SUM(weight)   AS total_weight
 		FROM tms_order_cargo
 		WHERE is_del = '0'
 		GROUP BY order_id
@@ -157,6 +154,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="customerName != null and customerName != ''">
 			AND c.customer_name like concat('%', #{customerName}, '%')
+		</if>
+		<if test="carrierId != null">
+			AND (
+				o.carrier_id = #{carrierId}
+				<if test="includeUnassignedPending != null and includeUnassignedPending">
+					OR (o.carrier_id IS NULL AND o.order_status = 'pending_accept')
+				</if>
+			)
 		</if>
 		<if test="carrierName != null and carrierName != ''">
 			AND ca.carrier_name like concat('%', #{carrierName}, '%')
@@ -200,6 +205,26 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<select id="selectOrderById" parameterType="Long" resultMap="TmsOrderDetailResult">
 		<include refid="selectOrderVo"/>
 		where o.order_id = #{orderId} and o.is_del = '0'
+	</select>
+
+	<!-- 接单校验用轻量查询：不扫货物聚合/字典，避免批量接单超时 -->
+	<select id="selectOrderByIds" resultMap="TmsOrderVoResult">
+		SELECT
+			o.order_id,
+			o.order_no,
+			o.customer_id,
+			c.customer_name,
+			o.carrier_id,
+			o.order_status,
+			o.expect_arrive_time,
+			o.customer_quote
+		FROM tms_order o
+		LEFT JOIN tms_customer c ON c.customer_id = o.customer_id AND c.is_del = '0'
+		WHERE o.is_del = '0'
+		AND o.order_id IN
+		<foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+			#{orderId}
+		</foreach>
 	</select>
 
 	<select id="selectOrderByOrderNo" parameterType="String" resultMap="TmsOrderVoResult">
@@ -311,9 +336,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<update id="takeOrderByIds" parameterType="com.tms.system.order.domain.dto.TmsOrderTakeReq">
 		update tms_order
 		<set>
-			<if test="carrierId != null and carrierId != ''">
-				carrier_id = #{carrierId},
-			</if>
+			carrier_id = #{carrierId},
 			<if test="orderStatus != null and orderStatus != ''">
 				order_status = #{orderStatus},
 			</if>
@@ -326,11 +349,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 					take_order_time = NULL,
 				</otherwise>
 			</choose>
+			update_time = sysdate()
 		</set>
-		where order_id in
+		where is_del = '0'
+		and order_id in
 		<foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
 			#{orderId}
 		</foreach>
+		<!-- 仅允许对应状态流转，避免并发下重复接单/取消 -->
+		<if test="orderStatus != null and orderStatus == 'accepted'">
+			and order_status = 'pending_accept'
+		</if>
+		<if test="orderStatus != null and orderStatus == 'pending_accept'">
+			and order_status = 'accepted'
+		</if>
 	</update>
 
 	<update id="deleteOrderById" parameterType="Long">

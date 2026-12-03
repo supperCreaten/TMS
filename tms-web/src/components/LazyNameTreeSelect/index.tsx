@@ -1,11 +1,11 @@
-import { useRef } from "react"
+import { useCallback, useMemo, useRef } from "react"
 import { TreeSelect, type TreeSelectProps } from "tdesign-react"
 
 type TreeNode = Record<string, unknown>
 
 /**
  * 树选择：输入框回显中文名称，onNodeId 拿到节点 id。
- * lazy 为 true，只在展开节点时请求子级，同一节点不重复请求。
+ * lazy 为 true，只在展开节点时请求子级；结果与进行中的请求都会缓存，避免重复打接口。
  */
 export default function LazyNameTreeSelect(props: {
   value?: string
@@ -21,7 +21,54 @@ export default function LazyNameTreeSelect(props: {
   onPopupVisibleChange?: (visible: boolean) => void
 }) {
   const { value, onChange, nodeId, onNodeId, data, idKey, nameKey, loadChildren, disabled, placeholder, onPopupVisibleChange } = props
-  const cache = useRef(new Map<string, unknown[]>())
+  const cache = useRef(new Map<string, Promise<unknown[]>>())
+  const loadChildrenRef = useRef(loadChildren)
+  loadChildrenRef.current = loadChildren
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
+  const onNodeIdRef = useRef(onNodeId)
+  onNodeIdRef.current = onNodeId
+
+  const keys = useMemo(
+    () => ({ label: nameKey, value: idKey, children: "children" as const }),
+    [idKey, nameKey],
+  )
+
+  const load = useCallback(async (node: { value?: string | number }) => {
+    const parentId = node.value as string | number
+    const key = String(parentId)
+    const cached = cache.current.get(key)
+    if (cached) return cached
+    const pending = loadChildrenRef.current(parentId).catch((error) => {
+      cache.current.delete(key)
+      throw error
+    })
+    cache.current.set(key, pending)
+    return pending
+  }, [])
+
+  const treeProps = useMemo(
+    () => ({
+      lazy: true as const,
+      load,
+    }),
+    [load],
+  )
+
+  const valueDisplay = useCallback(() => (value ? <span>{value}</span> : null), [value])
+
+  const handleChange = useCallback((id: unknown, context: { node?: { data?: TreeNode; label?: unknown } }) => {
+    const row = context?.node?.data
+    const label =
+      row?.[nameKey] != null
+        ? String(row[nameKey])
+        : context?.node?.label != null
+          ? String(context.node.label)
+          : ""
+    const nextId = id == null || id === "" ? "" : String(id)
+    onChangeRef.current?.(nextId ? label : "")
+    onNodeIdRef.current?.(nextId)
+  }, [nameKey])
 
   return (
     <TreeSelect
@@ -30,29 +77,12 @@ export default function LazyNameTreeSelect(props: {
       disabled={disabled}
       placeholder={placeholder}
       data={data}
-      keys={{ label: nameKey, value: idKey, children: "children" }}
+      keys={keys}
       value={nodeId || undefined}
-      valueDisplay={() => (value ? <span>{value}</span> : null)}
-      treeProps={{
-        lazy: true,
-        load: async (node) => {
-          const parentId = node.value as string | number
-          const key = String(parentId)
-          const cached = cache.current.get(key)
-          if (cached) return cached as never
-          const list = await loadChildren(parentId)
-          cache.current.set(key, list)
-          return list as never
-        },
-      }}
+      valueDisplay={valueDisplay}
+      treeProps={treeProps}
       onPopupVisibleChange={onPopupVisibleChange}
-      onChange={(id, context) => {
-        const row = context?.node?.data as TreeNode | undefined
-        const label = row?.[nameKey] != null ? String(row[nameKey]) : context?.node?.label != null ? String(context.node.label) : ""
-        const nextId = id == null || id === "" ? "" : String(id)
-        onChange?.(nextId ? label : "")
-        onNodeId?.(nextId)
-      }}
+      onChange={handleChange}
       popupProps={{ overlayInnerStyle: { maxHeight: 360 } }}
     />
   )

@@ -3,7 +3,7 @@ import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Switch, type TableProps } from "tdesign-react"
 import { UserAddIcon } from "tdesign-icons-react"
 import api from "@/api"
-import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
+import BasicTable, { TABLE_LAYOUT_AUTO, type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
@@ -228,7 +228,7 @@ export default function RolePage() {
           columns={columns}
           request={api.getRoleList}
           searchParams={() => orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {}))}
-          tableProps={{ tableLayout: "auto" }}
+          tableProps={TABLE_LAYOUT_AUTO}
         />
         {roleDialog.visible && (
           <AddRole

@@ -1,6 +1,5 @@
 package com.tms.system.resource.controller;
 
-import com.github.pagehelper.PageInfo;
 import com.tms.common.annotation.Log;
 import com.tms.common.core.controller.BaseController;
 import com.tms.common.core.domain.AjaxResult;
@@ -39,10 +38,10 @@ public class TmsCustomerController extends BaseController {
     @Operation(summary = "客户分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsCustomerQuery query) {
+        TmsCustomerQuery q = query == null ? new TmsCustomerQuery() : query;
         startPage();
-        List<TmsCustomerVo> list = customerService.selectCustomerList(query);
-        PageInfo<TmsCustomerVo> pageInfo = new PageInfo<>(list);
-        return getDataTable(list, pageInfo);
+        List<TmsCustomerVo> list = customerService.selectCustomerList(q);
+        return getDataTable(list);
     }
 
     /**

@@ -9,21 +9,21 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import type { TableProps } from "tdesign-react"
 import { Button, DatePicker, Form } from "tdesign-react"
 import { PartyInfoCard, PartyInfoPair } from "../components/PartyInfoCard"
-import "../orderWizard/index.css"
+import "../components/orderWizard/index.css"
 import api from "@/api"
 import { useSearchParams } from "react-router-dom"
-import { pickByFormConfig } from "@/utils/format/form"
 import { useSelector } from "react-redux"
 import {
   ADDRESS_COL,
   calcCargoTotals,
-  CARGO_TABLE_SCROLL,
+  CARGO_TABLE_PROPS,
   formatCargoTotal,
   initialOrderWizardState,
   PARTY_COL,
   toCargoRow,
 } from "../constants"
 import { useCloseTab } from "@/hooks/use-close-tab"
+import { resetForms, setFormsValues } from "@/utils/form"
 function orderWizardReducer(state: OrderWizardState, patch: Partial<OrderWizardState>): OrderWizardState {
   return { ...state, ...patch }
 }
@@ -35,7 +35,8 @@ export default function OrderWizard() {
   const [searchParams] = useSearchParams()
   const [state, dispatch] = useReducer(orderWizardReducer, initialOrderWizardState)
   const closeTab = useCloseTab()
-  const { companyId, companyName } = useSelector((state: RootState) => state.user.userInfo)
+  const companyId = useSelector((state: RootState) => state.user.userInfo?.companyId)
+  const companyName = useSelector((state: RootState) => state.user.userInfo?.companyName)
   const { cargoTotals, loading } = state
   const refreshCargoTotals = useCallback(() => {
     const rows = tableRef.current?.getDataSource() ?? []
@@ -261,27 +262,6 @@ export default function OrderWizard() {
         align: "center",
         ellipsis: true,
       },
-      {
-        title: "车辆类型",
-        colKey: "vehicleTypeText",
-        width: 180,
-        align: "center",
-        ellipsis: true,
-      },
-      {
-        title: "车辆长度",
-        colKey: "vehicleLength",
-        width: 180,
-        align: "center",
-        ellipsis: true,
-      },
-      {
-        title: "用车数量",
-        colKey: "vehicleCount",
-        width: 180,
-        align: "center",
-        ellipsis: true,
-      },
     ],
     [refreshCargoTotals],
   )
@@ -293,14 +273,17 @@ export default function OrderWizard() {
   const getOrderDetail = useCallback(
     async (orderId: string) => {
       if (!orderId) return
+      resetForms([baseInfoForm, senderForm, receiverForm])
       dispatch({ loading: true })
       const data = await api.getOrderDetail(orderId).finally(() => {
         dispatch({ loading: false })
       })
       const { cargoList = [], ...formValues } = data || {}
-      baseInfoForm.setFieldsValue(pickByFormConfig(formValues, basicFormConfig))
-      senderForm.setFieldsValue(pickByFormConfig(formValues, senderFormConfig))
-      receiverForm.setFieldsValue(pickByFormConfig(formValues, receiverFormConfig))
+      setFormsValues([
+        { form: baseInfoForm, values: formValues },
+        { form: senderForm, values: formValues },
+        { form: receiverForm, values: formValues },
+      ])
       tableRef.current?.setTableData(cargoList.map(toCargoRow))
       refreshCargoTotals()
       if (Array.isArray(formValues.originText)) {
@@ -317,7 +300,7 @@ export default function OrderWizard() {
       <ContentSection.Content>
         <LayoutTitle title="基础信息" className="rounded-none bg-transparent">
           <div className="order-wizard-basic flex flex-col gap-3">
-            <BasicForm form={baseInfoForm} formConfig={basicFormConfig} labelWidth={110} gutter={[16, 0]} />
+            <BasicForm form={baseInfoForm} formConfig={basicFormConfig} labelWidth={110} gutter={[16, 22]} />
             <PartyInfoPair
               sender={<PartyInfoCard variant="sender" formConfig={senderFormConfig} form={senderForm} mode="detail" />}
               receiver={
@@ -327,25 +310,19 @@ export default function OrderWizard() {
           </div>
         </LayoutTitle>
         <LayoutTitle title="货物信息" className="rounded-none bg-transparent">
-          <BasicTable
+          <BasicTable<CargoRow>
             ref={tableRef}
             columns={columns}
             rowKey="id"
             showPagination={false}
             height={480}
-            tableProps={{
-              maxHeight: 480,
-              scroll: CARGO_TABLE_SCROLL,
-              hover: true,
-              tableLayout: "fixed",
-            }}
+            tableProps={CARGO_TABLE_PROPS}
           />
           <div className="order-wizard-cargo__summary">
             <span className="order-wizard-cargo__summary-label">合计</span>
             <div className="order-wizard-cargo__summary-metrics">
               <span>总数量：{formatCargoTotal(cargoTotals.quantity)}</span>
               <span>总质量：{formatCargoTotal(cargoTotals.weight, 2)}kg</span>
-              <span>总用车：{formatCargoTotal(cargoTotals.vehicleCount)}</span>
             </div>
           </div>
         </LayoutTitle>

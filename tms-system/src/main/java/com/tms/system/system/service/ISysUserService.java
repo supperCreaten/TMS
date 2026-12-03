@@ -215,14 +215,15 @@ public interface ISysUserService
     public int updateUserProfile(SysUserVo user);
 
     /**
-     * 修改用户头像
-     * 
+     * 修改用户头像（落盘并写入 sys_file 地址，不写用户表）
+     *
      * @param userId 用户ID
-     * @param avatar 头像缩略图 Base64
-     * @param fullAvatar 头像原图 Base64（可空）
-     * @return 结果
+     * @param avatarFile 头像文件
+     * @param fullFile 原图文件（可空）
+     * @return 主头像访问地址
      */
-    public boolean updateUserAvatar(Long userId, String avatar, String fullAvatar);
+    public String updateUserAvatar(Long userId, org.springframework.web.multipart.MultipartFile avatarFile,
+            org.springframework.web.multipart.MultipartFile fullFile) throws Exception;
 
     /**
      * 更新用户登录信息（IP和登录时间）

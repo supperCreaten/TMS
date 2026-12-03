@@ -38,7 +38,7 @@ public class SysDeptServiceImpl implements ISysDeptService {
     @Override
     public List<SysDeptVo> selectDeptList(SysDeptQuery query) {
         SysDeptQuery safeQuery = query == null ? new SysDeptQuery() : query;
-        orgAccessService.applyDeptQuery(safeQuery);
+        orgAccessService.applyQuery(safeQuery);
         return deptMapper.selectDeptList(safeQuery);
     }
 

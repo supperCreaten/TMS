@@ -3,10 +3,11 @@ import type { MenuInfo, UploadResult, UserInfoRes } from "@/interface"
 import request from "@/utils/service"
 
 export default {
-  login: (data: Record<string, unknown>) => request.post<string>("/api/login", data),
+  login: (data: Record<string, unknown>) =>
+    request.post<string>("/api/login", data, { timeout: 30000 }),
   getAuthMenus: () => request.get<MenuInfo[]>("/api/authRoutes"),
-  getUserInfo: () => request.get<UserInfoRes>("/api/userInfo"),
-  refreshToken: () => request.get<string>("/api/refreshToken"),
+  getUserInfo: () => request.get<UserInfoRes>("/api/userInfo", { timeout: 30000 }),
+  refreshToken: () => request.get<string>("/api/refreshToken", { timeout: 30000 }),
   logout: () => request.post<void>("/api/logout"),
   changePassword: (data: Record<string, unknown>) => request.post<void>("/api/user/changePassword", data),
   /** 个人中心：修改基本资料 */

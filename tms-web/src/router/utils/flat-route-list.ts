@@ -10,11 +10,29 @@ export const STATIC_FLAT_ROUTES: Record<string, FlatRouteItem> = {
   "/personal-center/my-profile": {
     handle: { keepAlive: true },
   },
-  /** 宽表页默认不缓存，避免 KeepAlive 叠多层卡顿（菜单可再覆盖） */
-  "/order": { handle: { keepAlive: false } },
-  "/resource/driver": { handle: { keepAlive: false } },
-  "/resource/vehicle": { handle: { keepAlive: false } },
 };
+
+/**
+ * 重页面默认不进 KeepAlive（表格/树大、内存高），即使后端 isCache 为缓存。
+ * 首页等轻页仍走 meta / 默认缓存。
+ * 业务宽表 path 仅 logistics 侧维护。
+ */
+const NO_KEEP_ALIVE_PATHS = new Set([
+  "/system/user",
+  "/system/menu",
+  "/system/dept",
+  "/system/role",
+  "/system/post",
+  "/order",
+  "/resource/driver",
+  "/resource/vehicle",
+  "/resource/customer",
+  "/resource/carrier",
+]);
+
+export function shouldDisableKeepAlive(path: string): boolean {
+  return NO_KEEP_ALIVE_PATHS.has(path);
+}
 
 /** 将菜单 meta.keepAlive（0/1 或 boolean）规范为 boolean，默认 true */
 export function normalizeKeepAlive(value: unknown): boolean {
@@ -51,7 +69,9 @@ export function flattenMenuRoutes(
       result[menu.key] = {
         handle: {
           ...menu.meta,
-          keepAlive: normalizeKeepAlive(menu.meta?.keepAlive),
+          keepAlive: shouldDisableKeepAlive(menu.key)
+            ? false
+            : normalizeKeepAlive(menu.meta?.keepAlive),
         },
       };
     }
@@ -68,10 +88,9 @@ export function flattenMenuRoutes(
 export function buildFlatRouteList(
   wholeMenus: MenuItemType[] | undefined,
 ): Record<string, FlatRouteItem> {
-  // 静态路由放后面，便于覆盖菜单里宽表页的 keepAlive 默认值
   return {
-    ...flattenMenuRoutes(wholeMenus),
     ...STATIC_FLAT_ROUTES,
+    ...flattenMenuRoutes(wholeMenus),
   };
 }
 

@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useState } from "react"
+import { forwardRef, useImperativeHandle, useMemo, useState } from "react"
 import { Button, Form, Space, type SubmitContext } from "tdesign-react"
 import { ChevronDownIcon, ChevronUpIcon, RefreshIcon, SearchIcon } from "tdesign-icons-react"
 import BasicForm from "@/components/BasicForm"
@@ -42,17 +42,21 @@ const SearchBox = forwardRef<SearchBoxRef, SearchBoxProps>(function SearchBox(
 
   const { className, labelWidth = 80, labelAlign = "right", ...restFormProps } = formProps ?? {}
 
-  const searchFormConfig: FormConfig[] = formConfig.map((item, index) => ({
-    ...item,
-    colProps: {
-      span,
-      ...item.colProps,
-      className: cn(
-        item.colProps?.className,
-        collapsedLayout && index >= collapsedVisibleCount && "hidden",
-      ),
-    },
-  }))
+  const searchFormConfig = useMemo<FormConfig[]>(
+    () =>
+      formConfig.map((item, index) => ({
+        ...item,
+        colProps: {
+          span,
+          ...item.colProps,
+          className: cn(
+            item.colProps?.className,
+            collapsedLayout && index >= collapsedVisibleCount && "hidden",
+          ),
+        },
+      })),
+    [collapsedLayout, collapsedVisibleCount, formConfig, span],
+  )
 
   const toolbar = (
     <Space size={8} breakLine={false}>

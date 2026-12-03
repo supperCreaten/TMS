@@ -16,16 +16,16 @@ import { AddIcon } from "tdesign-icons-react"
 import {
   ADDRESS_COL,
   calcCargoTotals,
+  CARGO_TABLE_PROPS,
   CARGO_TABLE_RULES,
-  CARGO_TABLE_SCROLL,
   createEmptyCargoRow,
   formatCargoTotal,
   initialOrderWizardState,
   ORDER_DICT,
   PARTY_COL,
   toCargoRow,
-} from "../constants"
-import { PartyInfoCard, PartyInfoPair } from "../components/PartyInfoCard"
+} from "../../constants"
+import { PartyInfoCard, PartyInfoPair } from "../PartyInfoCard"
 import "./index.css"
 import api from "@/api"
 import useDict from "@/hooks/use-dict"
@@ -43,22 +43,20 @@ export default function OrderWizard(props: { mode: PageType }) {
   const [receiverForm] = Form.useForm()
   const [searchParams] = useSearchParams()
   const [state, dispatch] = useReducer(orderWizardReducer, initialOrderWizardState)
-  const { companyId, companyName } = useSelector((state: RootState) => state.user.userInfo)
+  const companyId = useSelector((state: RootState) => state.user.userInfo?.companyId)
+  const companyName = useSelector((state: RootState) => state.user.userInfo?.companyName)
   const { cargoTotals, loading, submitting, sendAreaList, receiverAreaList } = state
   const dict = useDict([
     ORDER_DICT.orderSource,
     ORDER_DICT.transportType,
     ORDER_DICT.cargoType,
     ORDER_DICT.cargoUnit,
-    ORDER_DICT.vehicleType,
-    ORDER_DICT.vehicleLength,
   ])
   const orderSourceOptions = dict[ORDER_DICT.orderSource] ?? []
   const transportTypeOptions = dict[ORDER_DICT.transportType] ?? []
   const cargoTypeOptions = dict[ORDER_DICT.cargoType] ?? []
   const cargoUnitOptions = dict[ORDER_DICT.cargoUnit] ?? []
-  const vehicleTypeOptions = dict[ORDER_DICT.vehicleType] ?? []
-  const vehicleLengthOptions = dict[ORDER_DICT.vehicleLength] ?? []
+  const totalsTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const refreshCargoTotals = useCallback(() => {
     const rows = tableRef.current?.getDataSource() ?? []
     dispatch({ cargoTotals: calcCargoTotals(rows) })
@@ -66,9 +64,18 @@ export default function OrderWizard(props: { mode: PageType }) {
   const commitCargoPatch = useCallback(
     (rowId: string | number, patch: Partial<CargoRow>) => {
       tableRef.current?.updateRowByKey(rowId, patch)
-      refreshCargoTotals()
+      // 仅数量/重量影响合计；防抖避免连改多格时整页连闪
+      if (!("quantity" in patch || "weight" in patch)) return
+      clearTimeout(totalsTimerRef.current)
+      totalsTimerRef.current = setTimeout(() => refreshCargoTotals(), 120)
     },
     [refreshCargoTotals],
+  )
+  useEffect(
+    () => () => {
+      clearTimeout(totalsTimerRef.current)
+    },
+    [],
   )
 
   useEffect(() => {
@@ -345,53 +352,6 @@ export default function OrderWizard(props: { mode: PageType }) {
         ),
       },
       {
-        title: "车辆类型",
-        colKey: "vehicleType",
-        width: 180,
-        align: "center",
-        cell: ({ row }) => (
-          <EditableSelectCell
-            rowId={row.id}
-            field="vehicleType"
-            value={row.vehicleType}
-            options={vehicleTypeOptions}
-            placeholder="请选择"
-            onCommit={commitCargoPatch}
-          />
-        ),
-      },
-      {
-        title: "车辆长度",
-        colKey: "vehicleLength",
-        width: 180,
-        align: "center",
-        cell: ({ row }) => (
-          <EditableSelectCell
-            rowId={row.id}
-            field="vehicleLength"
-            value={row.vehicleLength}
-            options={vehicleLengthOptions}
-            placeholder="请选择"
-            onCommit={commitCargoPatch}
-          />
-        ),
-      },
-      {
-        title: "用车数量",
-        colKey: "vehicleCount",
-        width: 180,
-        align: "center",
-        cell: ({ row }) => (
-          <EditableTextCell
-            rowId={row.id}
-            field="vehicleCount"
-            value={row.vehicleCount}
-            inputRule={formartPositiveInteger}
-            onCommit={commitCargoPatch}
-          />
-        ),
-      },
-      {
         title: "操作",
         colKey: "operation",
         width: 100,
@@ -411,14 +371,7 @@ export default function OrderWizard(props: { mode: PageType }) {
         ),
       },
     ],
-    [
-      commitCargoPatch,
-      refreshCargoTotals,
-      cargoTypeOptions,
-      cargoUnitOptions,
-      vehicleTypeOptions,
-      vehicleLengthOptions,
-    ],
+    [commitCargoPatch, refreshCargoTotals, cargoTypeOptions, cargoUnitOptions],
   )
   /**
    * 订单信息
@@ -502,25 +455,19 @@ export default function OrderWizard(props: { mode: PageType }) {
             </Button>
           }
         >
-          <BasicTable
+          <BasicTable<CargoRow>
             ref={tableRef}
             columns={columns}
             rowKey="id"
             showPagination={false}
             height={480}
-            tableProps={{
-              maxHeight: 480,
-              scroll: CARGO_TABLE_SCROLL,
-              hover: true,
-              tableLayout: "fixed",
-            }}
+            tableProps={CARGO_TABLE_PROPS}
           />
           <div className="order-wizard-cargo__summary">
             <span className="order-wizard-cargo__summary-label">合计</span>
             <div className="order-wizard-cargo__summary-metrics">
               <span>总数量：{formatCargoTotal(cargoTotals.quantity)}</span>
               <span>总质量：{formatCargoTotal(cargoTotals.weight, 2)}kg</span>
-              <span>总用车：{formatCargoTotal(cargoTotals.vehicleCount)}</span>
             </div>
           </div>
         </LayoutTitle>

@@ -1,0 +1,50 @@
+/* 对齐旧版 OA AvatarCropDialog 弹框皮肤 */
+.avatar-crop-dialog.t-dialog {
+  border-radius: 2px;
+}
+
+.avatar-crop-dialog .t-dialog__header {
+  padding: 16px 24px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.avatar-crop-dialog .t-dialog__header-content {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  color: rgb(0 0 0 / 88%);
+}
+
+.avatar-crop-dialog .t-dialog__body {
+  padding: 24px;
+  overflow: hidden;
+}
+
+.avatar-crop-dialog .basic-dialog__body-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.avatar-crop-dialog__content {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* 底部工具栏固定不随内容滚动 */
+.avatar-crop-dialog__toolbar {
+  flex-shrink: 0;
+}
+
+/* 预览区棋盘格背景 */
+.avatar-crop__preview {
+  width: 200px;
+  height: 200px;
+  background:
+    linear-gradient(45deg, #eee 25%, transparent 25%) 0 0 / 12px 12px,
+    linear-gradient(-45deg, #eee 25%, transparent 25%) 0 6px / 12px 12px,
+    linear-gradient(45deg, transparent 75%, #eee 75%) 6px -6px / 12px 12px,
+    linear-gradient(-45deg, transparent 75%, #eee 75%) -6px 0 / 12px 12px,
+    #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #f0f0f0;
+}

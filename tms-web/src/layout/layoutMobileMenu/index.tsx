@@ -1,6 +1,6 @@
 import { Scrollbar } from "@/components/Scrollbar"
 import { useDeviceType } from "@/hooks/use-device-type"
-import { usePreferences } from "@/hooks/use-preferences"
+import { usePreference } from "@/hooks/use-preferences"
 import { useAppDispatch } from "@/utils/methods"
 import { useCallback } from "react"
 
@@ -10,7 +10,7 @@ import { setSidebarCollapsed } from "@/store/modules/preferences"
 import { Drawer } from "tdesign-react"
 
 export default function LayoutMobileMenu() {
-  const { sidebarCollapsed } = usePreferences()
+  const sidebarCollapsed = usePreference("sidebarCollapsed")
   const { isMobile } = useDeviceType()
   const { sideNavItems, handleMenuSelect } = useMenu()
   const dispatch = useAppDispatch()

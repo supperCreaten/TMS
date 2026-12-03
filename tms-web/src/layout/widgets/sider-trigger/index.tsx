@@ -1,4 +1,4 @@
-import { usePreferences } from "@/hooks/use-preferences"
+import { usePreference } from "@/hooks/use-preferences"
 import { setSidebarCollapsed } from "@/store/modules/preferences"
 import { cn, useAppDispatch } from "@/utils/methods"
 import { MenuFoldIcon, MenuUnfoldIcon } from "tdesign-icons-react"
@@ -14,7 +14,7 @@ interface SiderTriggerProps {
  * 侧边栏底部折叠/展开触发器
  */
 export function SiderTrigger({ className }: SiderTriggerProps) {
-  const { sidebarCollapsed } = usePreferences()
+  const sidebarCollapsed = usePreference("sidebarCollapsed")
   const dispatch = useAppDispatch()
 
   return (

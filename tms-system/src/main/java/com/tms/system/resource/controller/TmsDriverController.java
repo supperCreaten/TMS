@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import com.github.pagehelper.PageInfo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.tms.common.annotation.Log;
@@ -43,10 +42,10 @@ public class TmsDriverController extends BaseController {
     @Operation(summary = "司机分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsDriverQuery query) {
+        TmsDriverQuery q = query == null ? new TmsDriverQuery() : query;
         startPage();
-        List<TmsDriverVo> list = driverService.selectDriverList(query);
-        PageInfo<TmsDriverVo> pageInfo = new PageInfo<>(list);
-        return getDataTable(list, pageInfo);
+        List<TmsDriverVo> list = driverService.selectDriverList(q);
+        return getDataTable(list);
     }
 
     /**

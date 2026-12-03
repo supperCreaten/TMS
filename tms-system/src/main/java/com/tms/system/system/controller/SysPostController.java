@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.github.pagehelper.PageInfo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.tms.common.annotation.Log;
@@ -43,8 +42,7 @@ public class SysPostController extends BaseController {
     public AjaxResult pageQuery(@RequestBody(required = false) SysPostQuery query) {
         startPage();
         List<SysPostVo> list = postService.selectPostList(query);
-        PageInfo<SysPostVo> pageInfo = new PageInfo<>(list);
-        return getDataTable(list, pageInfo);
+        return getDataTable(list);
     }
 
     /**

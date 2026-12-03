@@ -1,26 +1,52 @@
 import BasicTable, { BasicTableRef } from "@/components/BasicTable"
 import TableSection from "@/components/TableSection"
-import { useMemo, useRef, useState } from "react"
-import { AddIcon, DeleteIcon, FileExportIcon } from "tdesign-icons-react"
-import { Button, DateRangePicker, MessagePlugin, TableProps, Tag } from "tdesign-react"
-import type { FormConfig, OrderRow } from "@/interface"
-import api from "@/api"
-import { getParams } from "@/utils/methods"
 import SearchBox, { SearchBoxRef } from "@/components/SearchBox"
 import MoreActions from "@/components/MoreActions"
 import InputText from "@/components/InputText"
+import { useCallback, useMemo, useRef, useState } from "react"
+import { AddIcon, DeleteIcon, FileExportIcon } from "tdesign-icons-react"
+import { Button, DateRangePicker, MessagePlugin, Tag, type TableProps } from "tdesign-react"
+import type { FormConfig, OrderRow, OrderTakeResult } from "@/interface"
+import api from "@/api"
+import { getParams } from "@/utils/methods"
+import DispatchOrder from "./dispatch"
 import { useNavigate } from "react-router-dom"
 import { getOrderStatusTagTheme } from "./constants"
 import { useSelector } from "react-redux"
-import { CARRIER, PLATFORM } from "@/utils/enum/company"
+import { selectUserScope } from "@/store/modules/user"
+import DispatchSecond from "./dispatch/second"
+import { SCHEDULING_METHOD, type SchedulingMethod } from "./dispatch/constants"
+
+const ORDER_ACTION_BTN_STYLE = { padding: "0 4px" }
+const ORDER_ACTION_BTN_PROPS = { size: "small" as const, style: ORDER_ACTION_BTN_STYLE }
+
+function notifyTakeResult(res: OrderTakeResult | void, fallback: string) {
+  const message = res?.message?.trim() || fallback
+  const hasAlready = (res?.alreadyAcceptedOrderNos?.length ?? 0) > 0
+  const hasSkipped = (res?.skippedOrderNos?.length ?? 0) > 0
+  const hasSuccess = (res?.successOrderNos?.length ?? 0) > 0
+  if (hasAlready || hasSkipped) {
+    MessagePlugin.warning(message)
+    return
+  }
+  if (hasSuccess) {
+    MessagePlugin.success(message)
+    return
+  }
+  MessagePlugin.info(message)
+}
+
 export default function order() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<OrderRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
+  const [visible, setVisible] = useState(false)
+  const [nextVisible, setNextVisible] = useState(false)
+  const [dispatchOrderId, setDispatchOrderId] = useState<string | number>()
+  const [schedulingMethod, setSchedulingMethod] = useState<SchedulingMethod | "">("")
+  const [dispatchTitle, setDispatchTitle] = useState("")
   const navigate = useNavigate()
-  const { permissions, userInfo } = useSelector(
-    (state: { user: { permissions: string[]; userInfo: Record<string, unknown> } }) => state.user,
-  )
+  const { permissions } = useSelector(selectUserScope)
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -125,8 +151,7 @@ export default function order() {
         colKey: "senderInfo",
         width: 180,
         ellipsis: true,
-        cell: ({ row }) =>
-          [row.senderName, row.senderPhone, row.senderAddress].filter(Boolean).join(" / ") || "-",
+        cell: ({ row }) => [row.senderName, row.senderPhone, row.senderAddress].filter(Boolean).join(" / ") || "-",
       },
       {
         title: "收货信息",
@@ -160,7 +185,6 @@ export default function order() {
       },
       { title: "货物数量", colKey: "totalQuantity", width: 100, align: "center" },
       { title: "总重量(kg)", colKey: "totalWeight", width: 100, align: "center" },
-      { title: "总用车", colKey: "totalVehicleCount", width: 100, align: "center" },
       {
         title: "订单来源",
         colKey: "orderSourceText",
@@ -181,8 +205,8 @@ export default function order() {
         fixed: "right",
         cell: ({ row }) => (
           <MoreActions
-            actionButtonProps={{ size: "small", style: { padding: "0 4px" } }}
-            moreButtonProps={{ size: "small", style: { padding: "0 4px" } }}
+            actionButtonProps={ORDER_ACTION_BTN_PROPS}
+            moreButtonProps={ORDER_ACTION_BTN_PROPS}
             items={[
               {
                 key: "edit",
@@ -199,66 +223,38 @@ export default function order() {
               {
                 key: "takeOrder",
                 label: "接单",
-                // visible:
-                //   permissions.includes("order:take") &&
-                //   row?.orderStatus === "pending_accept" &&
-                //   CARRIER === userInfo?.companyType,
                 visible: permissions.includes("order:take") && row?.orderStatus === "pending_accept",
                 onClick: async () => {
-                  await api.takeOrder("take", [row?.orderId])
-                  MessagePlugin.success("接单成功")
+                  const res = await api.takeOrder("take", [row?.orderId])
+                  notifyTakeResult(res, "接单成功")
                   tableRef.current?.refresh()
                 },
               },
               {
                 key: "cancelTakeOrder",
                 label: "取消接单",
-                // visible:
-                //   permissions.includes("order:take") &&
-                //   row?.orderStatus === "pending_accept" &&
-                //   CARRIER === userInfo?.companyType,
                 visible: row?.orderStatus === "accepted",
                 onClick: async () => {
-                  await api.takeOrder("cancel", [row?.orderId])
-                  MessagePlugin.success("取消接单成功")
+                  const res = await api.takeOrder("cancel", [row?.orderId])
+                  notifyTakeResult(res, "取消接单成功")
                   tableRef.current?.refresh()
                 },
               },
               {
                 key: "schedule",
                 label: "调度",
-                // visible:
-                //   permissions.includes("order:take") &&
-                //   row?.orderStatus === "pending_accept" &&
-                //   CARRIER === userInfo?.companyType,
                 visible: row?.orderStatus === "accepted",
-                onClick: async () => {
-                  // await api.takeOrder([row?.orderId])
-                  // MessagePlugin.success("接单成功")
-                  // tableRef.current?.refresh()
-                },
-              },
-              {
-                key: "takeOrder",
-                label: "",
-                visible:
-                  permissions.includes("order:take") &&
-                  row?.orderStatus === "pending_accept" &&
-                  CARRIER === userInfo?.companyType,
-                onClick: async () => {
-                  // await api.takeOrder([row?.orderId])
-                  // MessagePlugin.success("接单成功")
-                  // tableRef.current?.refresh()
+                onClick: () => {
+                  setDispatchOrderId(row?.orderId)
+                  setSchedulingMethod("")
+                  setDispatchTitle("")
+                  setVisible(true)
                 },
               },
               {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
-                // visible:
-                //   permissions.includes("order:delete") &&
-                //   row?.orderStatus === "pending_accept" &&
-                //   PLATFORM === userInfo?.companyType,
                 visible: permissions.includes("order:delete") && row?.orderStatus === "pending_accept",
                 onClick: async () => {
                   await api.deleteOrder([row?.orderId])
@@ -271,7 +267,7 @@ export default function order() {
         ),
       },
     ],
-    [navigate, permissions, userInfo],
+    [navigate, permissions],
   )
   const buildSearchParams = () => {
     const raw = searchRef.current?.getFieldsValue(true) ?? {}
@@ -286,6 +282,51 @@ export default function order() {
   const handleSearch = () => {
     tableRef.current?.refresh({ resetCurrent: true })
   }
+
+  const closeDispatchStep1 = useCallback(() => {
+    setVisible(false)
+    setDispatchOrderId(undefined)
+  }, [])
+
+  const openDispatchStep2 = useCallback((value: SchedulingMethod) => {
+    setSchedulingMethod(value)
+    setDispatchTitle(value === SCHEDULING_METHOD.assign ? "指派本公司司机" : "发布社会抢单")
+    setVisible(false)
+    setNextVisible(true)
+  }, [])
+
+  const closeDispatchStep2 = useCallback(() => {
+    setNextVisible(false)
+    setDispatchOrderId(undefined)
+    setSchedulingMethod("")
+  }, [])
+
+  const backToDispatchStep1 = useCallback(() => {
+    setNextVisible(false)
+    setVisible(true)
+  }, [])
+
+  const onDispatchSuccess = useCallback(() => {
+    setNextVisible(false)
+    setDispatchOrderId(undefined)
+    setSchedulingMethod("")
+    tableRef.current?.refresh()
+  }, [])
+
+  const onSelectChange = useCallback((keys: Array<string | number>) => {
+    setSelectedKeys(keys)
+  }, [])
+
+  const tableProps = useMemo(
+    () => ({
+      tableLayout: "fixed" as const,
+      selectedRowKeys: selectedKeys,
+      onSelectChange: (keys: Array<string | number | bigint>) =>
+        onSelectChange(keys as Array<string | number>),
+    }),
+    [onSelectChange, selectedKeys],
+  )
+
   return (
     <TableSection>
       <TableSection.Header>
@@ -315,19 +356,28 @@ export default function order() {
             </Button>
           )}
         </TableSection.ToolbarRight>
-        <BasicTable
+        <BasicTable<OrderRow>
           ref={tableRef}
           rowKey="orderId"
           columns={columns}
           request={api.orderPageQuery}
           searchParams={buildSearchParams}
-          tableProps={{
-            tableLayout: "fixed",
-            selectedRowKeys: selectedKeys,
-            onSelectChange: (keys) => setSelectedKeys(keys as Array<string | number>),
-            scroll: { type: "virtual", threshold: 30, rowHeight: 48, bufferSize: 10 },
-          }}
+          tableProps={tableProps}
         />
+        {visible && (
+          <DispatchOrder visible={visible} onCancel={closeDispatchStep1} onConfirm={openDispatchStep2} />
+        )}
+        {nextVisible && schedulingMethod && (
+          <DispatchSecond
+            visible={nextVisible}
+            orderId={dispatchOrderId}
+            schedulingMethod={schedulingMethod}
+            title={dispatchTitle}
+            onCancel={closeDispatchStep2}
+            onBack={backToDispatchStep1}
+            onSuccess={onDispatchSuccess}
+          />
+        )}
       </TableSection.Content>
     </TableSection>
   )

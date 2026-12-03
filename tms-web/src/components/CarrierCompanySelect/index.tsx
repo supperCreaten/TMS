@@ -1,10 +1,10 @@
-import { Form, type FormInstance, type SelectProps } from "tdesign-react"
+import { Form, type FormInstanceFunctions, type SelectProps } from "tdesign-react"
 import api from "@/api"
 import PaginationSelect from "@/components/PaginationSelect"
 
 type CarrierCompanySelectProps = Omit<SelectProps, "options" | "onChange"> & {
   /** 用于写入 companyId / companyName，以及回显公司名 */
-  form: FormInstance
+  form: FormInstanceFunctions
   /** 是否同步写入 companyName，默认 true */
   syncName?: boolean
 }

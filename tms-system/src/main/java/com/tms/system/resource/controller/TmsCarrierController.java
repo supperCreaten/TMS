@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import com.github.pagehelper.PageInfo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.tms.common.annotation.Log;
@@ -43,10 +42,10 @@ public class TmsCarrierController extends BaseController {
     @Operation(summary = "承运商分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsCarrierQuery query) {
+        TmsCarrierQuery q = query == null ? new TmsCarrierQuery() : query;
         startPage();
-        List<TmsCarrierVo> list = carrierService.selectCarrierList(query);
-        PageInfo<TmsCarrierVo> pageInfo = new PageInfo<>(list);
-        return getDataTable(list, pageInfo);
+        List<TmsCarrierVo> list = carrierService.selectCarrierList(q);
+        return getDataTable(list);
     }
 
     /**

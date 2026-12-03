@@ -3,7 +3,7 @@ import { useSelector } from "react-redux"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, type TableProps } from "tdesign-react"
 import api from "@/api"
-import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
+import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
 import PaginationSelect from "@/components/PaginationSelect"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -21,7 +21,7 @@ export default function ResourceVehicle() {
   const [dialog, setDialog] = useState<VehicleDialogState>({ visible: false, title: "" })
   const [detailDialog, setDetailDialog] = useState<VehicleDetailDialogState>({ visible: false })
   const [importVisible, setImportVisible] = useState(false)
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -178,7 +178,7 @@ export default function ResourceVehicle() {
           columns={columns}
           request={api.vehiclePageQuery}
           searchParams={buildSearchParams}
-          tableProps={{ tableLayout: "fixed" }}
+          tableProps={TABLE_LAYOUT_FIXED}
         />
         {dialog.visible ? (
           <AddVehicle

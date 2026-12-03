@@ -2,7 +2,7 @@ package com.tms.system.order.service;
 
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
-import com.tms.system.order.domain.dto.TmsOrderTakeReq;
+import com.tms.system.order.domain.vo.TmsOrderTakeResultVo;
 import com.tms.system.order.domain.vo.TmsOrderVo;
 
 import java.util.List;
@@ -37,11 +37,14 @@ public interface ITmsOrderService {
 
 
     /**
-     * 修改订单及货物明细
+     * 接单 / 取消接单。
+     * <p>接单时跳过已接单订单，仅对待接单更新状态并创建合同，返回处理结果供前端提示。</p>
      *
+     * @param type     take=接单，cancel=取消接单
      * @param orderIds 订单id集合
+     * @return 成功/已接单/跳过明细与汇总文案
      */
-    void takeOrderByIds(String type, List<Long> orderIds);
+    TmsOrderTakeResultVo takeOrderByIds(String type, List<Long> orderIds);
 
     /**
      * 修改订单及货物明细

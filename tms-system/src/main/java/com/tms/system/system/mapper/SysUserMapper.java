@@ -71,21 +71,6 @@ public interface SysUserMapper {
     public int updateUser(SysUserSaveReq user);
 
     /**
-     * 仅更新敏感字段密文与密钥
-     */
-    public int updateUserSensitiveCrypto(SysUserSaveReq user);
-
-    /**
-     * 修改用户头像
-     *
-     * @param userId     用户ID
-     * @param avatar     头像缩略图 Base64
-     * @param fullAvatar 头像原图 Base64（可空）
-     * @return 结果
-     */
-    public int updateUserAvatar(@Param("userId") Long userId, @Param("avatar") String avatar, @Param("fullAvatar") String fullAvatar);
-
-    /**
      * 修改用户状态
      *
      * @param userId 用户ID

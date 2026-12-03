@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { memo, useMemo } from "react"
 import { Button, Dropdown, type ButtonProps, type DropdownProps } from "tdesign-react"
 import { ChevronDownIcon } from "tdesign-icons-react"
 import type { MoreActionItem, MoreActionsProps } from "@/interface"
@@ -21,7 +21,7 @@ function toButtonTheme(theme?: MoreActionItem["theme"]): ButtonProps["theme"] {
   return "primary"
 }
 
-export default function MoreActions(props: MoreActionsProps) {
+function MoreActions(props: MoreActionsProps) {
   const {
     items,
     maxVisible = 1,
@@ -103,3 +103,5 @@ export default function MoreActions(props: MoreActionsProps) {
     </div>
   )
 }
+
+export default memo(MoreActions)

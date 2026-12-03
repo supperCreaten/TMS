@@ -1,0 +1,55 @@
+import { VEHICLE_LENGTH_OPTIONS, VEHICLE_TYPE_OPTIONS } from "@/pages/resource/constants"
+
+/** 调度方式 */
+export const SCHEDULING_METHOD = {
+  assign: "0",
+  grab: "1",
+} as const
+
+export type SchedulingMethod = (typeof SCHEDULING_METHOD)[keyof typeof SCHEDULING_METHOD]
+
+/** 社会抢单结算方式 */
+export const DISPATCH_SETTLE_OPTIONS = [
+  { label: "到付", value: "arrival" },
+  { label: "回单结", value: "receipt" },
+  { label: "其他", value: "other" },
+] as const
+
+/** 调度选车：车辆类型（含不限） */
+export const DISPATCH_VEHICLE_TYPE_OPTIONS = [
+  { label: "不限", value: "不限" },
+  ...VEHICLE_TYPE_OPTIONS,
+]
+
+/** 调度选车：车长（含不限） */
+export const DISPATCH_VEHICLE_LENGTH_OPTIONS = [
+  { label: "不限", value: "不限" },
+  ...VEHICLE_LENGTH_OPTIONS,
+]
+
+/** 调度货物行（表格编辑） */
+export type DispatchCargoRow = {
+  id: string
+  cargoId?: string
+  cargoName?: string
+  quantity?: string
+  weight?: string
+  unitText?: string
+  vehicleType?: string
+  vehicleLength?: string
+  driverId?: string | number
+  driverName?: string
+}
+
+export function formatRegionText(list?: unknown) {
+  if (!Array.isArray(list) || list.length === 0) return "-"
+  const texts = list.map(String).filter(Boolean)
+  return texts.length ? texts.join(" · ") : "-"
+}
+
+export function maskPhone(phone?: string) {
+  if (!phone) return ""
+  const raw = String(phone)
+  if (raw.length < 7) return raw
+  return `${raw.slice(0, 3)}****${raw.slice(-4)}`
+}

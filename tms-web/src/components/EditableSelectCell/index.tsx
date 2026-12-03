@@ -19,13 +19,18 @@ export const EditableSelectCell = memo(function EditableSelectCell(props: Editab
   const { rowId, field, value = "", options, placeholder = "请选择", onCommit, ...selectProps } = props
   const [inner, setInner] = useState<string | undefined>(value || undefined)
   const popupOpenRef = useRef(false)
+  const innerRef = useRef(inner)
   const valueRef = useRef(value)
   const onCommitRef = useRef(onCommit)
   valueRef.current = value
   onCommitRef.current = onCommit
 
   useEffect(() => {
-    if (!popupOpenRef.current) setInner(value || undefined)
+    if (!popupOpenRef.current) {
+      const next = value || undefined
+      setInner(next)
+      innerRef.current = next
+    }
   }, [value])
 
   const commit = (next: string) => {
@@ -43,12 +48,14 @@ export const EditableSelectCell = memo(function EditableSelectCell(props: Editab
       value={inner}
       onChange={(val: SelectValue) => {
         const next = (val as string) ?? ""
-        setInner(next || undefined)
+        const normalized = next || undefined
+        innerRef.current = normalized
+        setInner(normalized)
         if (!popupOpenRef.current) commit(next)
       }}
       onPopupVisibleChange={(open) => {
         popupOpenRef.current = open
-        if (!open) commit(inner ?? "")
+        if (!open) commit(innerRef.current ?? "")
       }}
     />
   )

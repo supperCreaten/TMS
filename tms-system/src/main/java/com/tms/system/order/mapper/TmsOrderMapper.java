@@ -32,6 +32,14 @@ public interface TmsOrderMapper {
     TmsOrderVo selectOrderById(Long orderId);
 
     /**
+     * 按主键集合查询订单（不含货物明细）
+     *
+     * @param orderIds 订单ID集合
+     * @return 订单列表
+     */
+    List<TmsOrderVo> selectOrderByIds(@Param("orderIds") List<Long> orderIds);
+
+    /**
      * 按订单编号查询
      *
      * @param orderNo 订单编号

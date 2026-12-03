@@ -1,6 +1,7 @@
 package com.tms.system.system.domain.dto;
 
 import com.tms.common.core.domain.BaseEntity;
+import com.tms.system.system.domain.OrgScopedQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -9,7 +10,7 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class SysRoleQuery extends BaseEntity {
+public class SysRoleQuery extends BaseEntity implements OrgScopedQuery {
     private static final long serialVersionUID = 1L;
 
     /** 角色ID */

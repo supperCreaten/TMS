@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
@@ -24,15 +24,17 @@ type MenuTableRow = MenuRow & {
   hasChildren?: boolean
 }
 
+/** 就地规范化，避免搜索结果整树深拷贝 */
 function normalizeMenuTree(list: MenuTableRow[] = []): MenuTableRow[] {
-  return list.map((item) => {
-    const children = Array.isArray(item.children) && item.children.length ? normalizeMenuTree(item.children) : undefined
-    return {
-      ...item,
-      menuId: String(item.menuId),
-      children,
+  for (const item of list) {
+    item.menuId = String(item.menuId) as MenuTableRow["menuId"]
+    if (Array.isArray(item.children) && item.children.length) {
+      normalizeMenuTree(item.children)
+    } else {
+      item.children = undefined
     }
-  })
+  }
+  return list
 }
 
 function toLazyMenuRows(list: MenuTableRow[] = []): MenuTableRow[] {
@@ -44,7 +46,7 @@ export default function MenuPage() {
   const tableRef = useRef<BasicTableRef<MenuTableRow>>(null)
   const loadingChildrenRef = useRef<Set<string>>(new Set())
   const [dialog, setDialog] = useState<MenuDialogState>({ visible: false, title: "" })
-  const { permissions } = useSelector((state: { user: { permissions: string[] } }) => state.user)
+  const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -189,7 +191,7 @@ export default function MenuPage() {
     })
   }
 
-  const loadChildMenus = async (row: MenuTableRow) => {
+  const loadChildMenus = useCallback(async (row: MenuTableRow) => {
     const key = String(row.menuId)
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
     loadingChildrenRef.current.add(key)
@@ -205,7 +207,29 @@ export default function MenuPage() {
     } finally {
       loadingChildrenRef.current.delete(key)
     }
-  }
+  }, [])
+
+  const menuTreeConfig = useMemo(
+    () => ({
+      childrenKey: "children",
+      treeNodeColumnIndex: 0,
+      indent: 24,
+      expandTreeNodeOnClick: true,
+      defaultExpandAll: false,
+    }),
+    [],
+  )
+
+  const tableProps = useMemo(
+    () => ({
+      tableLayout: "auto" as const,
+      tree: menuTreeConfig,
+      onTreeExpandChange: ({ row }: { row: MenuTableRow }) => {
+        void loadChildMenus(row)
+      },
+    }),
+    [loadChildMenus, menuTreeConfig],
+  )
 
   return (
     <TableSection>
@@ -243,19 +267,7 @@ export default function MenuPage() {
             return { rows, total: rows.length }
           }}
           searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
-          tableProps={{
-            tableLayout: "auto",
-            tree: {
-              childrenKey: "children",
-              treeNodeColumnIndex: 0,
-              indent: 24,
-              expandTreeNodeOnClick: true,
-              defaultExpandAll: false,
-            },
-            onTreeExpandChange: ({ row }) => {
-              void loadChildMenus(row)
-            },
-          }}
+          tableProps={tableProps}
         />
         {dialog.visible && (
           <AddMenu

@@ -42,17 +42,18 @@ function userPageReducer(state: UserPageState, patch: Partial<UserPageState>): U
   return { ...state, ...patch }
 }
 
+/** 就地规范化 API 返回树，避免搜索场景整树深拷贝 */
 function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
-  return list.map((item) => {
-    const children = Array.isArray(item.children)
-      ? normalizeDeptTree(item.children as Array<Record<string, unknown>>)
-      : undefined
-    return {
-      deptId: String(item.deptId),
-      deptName: String(item.deptName ?? ""),
-      children: children?.length ? children : undefined,
+  for (const item of list) {
+    item.deptId = String(item.deptId)
+    item.deptName = String(item.deptName ?? "")
+    if (Array.isArray(item.children) && item.children.length) {
+      normalizeDeptTree(item.children as Array<Record<string, unknown>>)
+    } else {
+      item.children = undefined
     }
-  })
+  }
+  return list as unknown as DeptTreeNode[]
 }
 
 /** 搜索结果树：只展开命中节点的祖先路径（有子节点的节点），避免 expandAll */
@@ -127,8 +128,24 @@ export default function UserPage() {
   }, [scope])
 
   useEffect(() => {
-    void loadDeptTree(deptKeyword)
+    const timer = window.setTimeout(() => {
+      void loadDeptTree(deptKeyword)
+    }, 300)
+    return () => window.clearTimeout(timer)
   }, [deptKeyword, loadDeptTree])
+
+  const onUserSelectChange = useCallback((keys: Array<string | number | bigint>) => {
+    dispatch({ selectedKeys: keys as Array<string | number> })
+  }, [])
+
+  const userTableProps = useMemo(
+    () => ({
+      tableLayout: "fixed" as const,
+      selectedRowKeys: selectedKeys,
+      onSelectChange: onUserSelectChange,
+    }),
+    [onUserSelectChange, selectedKeys],
+  )
 
   const formConfig = useMemo<FormConfig[]>(() => {
     const baseFormConfig = [
@@ -441,11 +458,7 @@ export default function UserPage() {
                   ...orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {})),
                   ...(selectedDeptIdRef.current ? { deptId: selectedDeptIdRef.current } : {}),
                 })}
-                tableProps={{
-                  tableLayout: "fixed",
-                  selectedRowKeys: selectedKeys,
-                  onSelectChange: (keys) => dispatch({ selectedKeys: keys as Array<string | number> }),
-                }}
+                tableProps={userTableProps}
               />
             </div>
           </Col>

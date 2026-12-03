@@ -32,6 +32,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="avatar"        column="avatar"          />
         <result property="fullAvatar"    column="full_avatar"     />
         <result property="password"      column="password_hash"   />
+        <!-- avatar/fullAvatar 来自 sys_file.url，不读用户表 BLOB -->
         <result property="status"        column="status"          />
         <result property="isDel"         column="is_del"          />
         <result property="delFlag"       column="is_del"          />
@@ -50,12 +51,39 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="status"       column="role_status"    />
     </resultMap>
 
+	<!-- 详情：头像地址来自 sys_file，不读用户表 -->
 	<sql id="selectUserVo">
         select a.user_id, a.account, a.user_name, a.email, a.dept_id, a.post_id,
         a.company_type, a.company_id,
         case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
         d.dept_name, p.post_name,
-        TO_BASE64(a.avatar) as avatar, TO_BASE64(a.full_avatar) as full_avatar,
+        (select f.url from sys_file f
+          where f.is_del = '0' and f.remark = concat('user_avatar:', a.user_id)
+          order by f.file_id desc limit 1) as avatar,
+        (select f.url from sys_file f
+          where f.is_del = '0' and f.remark = concat('user_avatar_full:', a.user_id)
+          order by f.file_id desc limit 1) as full_avatar,
+        a.phone, a.phone_cipher, a.phone_secret_key, a.password_hash, a.sex, a.age, a.address,
+        a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key, a.education,
+        a.status, a.is_del,
+        a.create_by, a.create_time, a.update_by, a.update_time,
+        r.role_id, r.role_name, r.role_code, r.order_num as role_order_num, r.status as role_status
+        from sys_user a
+            left join sys_dept d on cast(d.dept_id as char) = cast(a.dept_id as char)
+            left join sys_post p on cast(p.post_id as char) = cast(a.post_id as char)
+            left join tms_customer cu on a.company_type = 'customer' and cu.customer_id = a.company_id and cu.is_del = '0'
+            left join tms_carrier ca on a.company_type = 'carrier' and ca.carrier_id = a.company_id and ca.is_del = '0'
+		    left join sys_user_role ur on a.user_id = ur.user_id
+		    left join sys_role r on r.role_id = ur.role_id
+    </sql>
+
+	<!-- 登录/鉴权：不查头像 -->
+	<sql id="selectUserVoForAuth">
+        select a.user_id, a.account, a.user_name, a.email, a.dept_id, a.post_id,
+        a.company_type, a.company_id,
+        case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
+        d.dept_name, p.post_name,
+        null as avatar, null as full_avatar,
         a.phone, a.phone_cipher, a.phone_secret_key, a.password_hash, a.sex, a.age, a.address,
         a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key, a.education,
         a.status, a.is_del,
@@ -75,7 +103,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		       a.company_type, a.company_id,
 		       case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '平台内部' end as company_name,
 		       d.dept_name, p.post_name,
-		       null as avatar, a.phone, a.phone_cipher, a.phone_secret_key,
+		       a.phone, a.phone_cipher, a.phone_secret_key,
 		       a.sex, a.age, a.address, a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key,
 		       a.education, a.status, a.is_del, a.create_by, a.create_time
 		from sys_user a
@@ -170,7 +198,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 	
 	<select id="selectUserByUserName" parameterType="String" resultMap="SysUserResult">
-	    <include refid="selectUserVo"/>
+	    <include refid="selectUserVoForAuth"/>
 		where a.account = #{userName} and a.is_del = 0
 	</select>
 	
@@ -216,8 +244,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			post_id,
  			company_type,
  			company_id,
- 			avatar,
- 			full_avatar,
  			password_hash,
  			status,
  			is_del,
@@ -259,8 +285,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  				<otherwise>'platform',</otherwise>
  			</choose>
  			#{companyId,jdbcType=BIGINT},
- 			x'',
- 			x'',
  			#{password},
  			<choose>
  				<when test="status != null and status != ''">#{status},</when>
@@ -316,30 +340,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		where user_id = #{userId}
 	</update>
 	
-	<update id="updateUserSensitiveCrypto" parameterType="com.tms.system.system.domain.dto.SysUserSaveReq">
- 		update sys_user
- 		<set>
- 			phone_cipher = #{phoneCipher},
- 			phone_secret_key = #{phoneSecretKey},
- 			id_card_cipher = #{idCardCipher},
- 			id_card_secret_key = #{idCardSecretKey},
- 			update_time = sysdate()
- 		</set>
- 		where user_id = #{userId}
-	</update>
-
 	<update id="updateUserStatus">
  		update sys_user set status = #{status}, update_time = sysdate() where user_id = #{userId}
-	</update>
-	
-	<update id="updateUserAvatar">
- 		update sys_user
- 		<set>
- 			<if test="avatar != null and avatar != ''">avatar = FROM_BASE64(#{avatar}),</if>
- 			<if test="fullAvatar != null and fullAvatar != ''">full_avatar = FROM_BASE64(#{fullAvatar}),</if>
- 			update_time = sysdate()
- 		</set>
- 		where user_id = #{userId}
 	</update>
 	
   	<update id="updateLoginInfo">

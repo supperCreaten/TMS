@@ -3,7 +3,7 @@ import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
 import api from "@/api"
-import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
+import BasicTable, { TABLE_LAYOUT_AUTO, type BasicTableRef } from "@/components/BasicTable"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
 import type { FormConfig, PostDialogState, PostRow } from "@/interface"
@@ -191,7 +191,7 @@ export default function PostPage() {
           columns={columns}
           request={api.getPostList}
           searchParams={() => orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {}))}
-          tableProps={{ tableLayout: "auto" }}
+          tableProps={TABLE_LAYOUT_AUTO}
         />
         {dialog.visible && (
           <AddPost

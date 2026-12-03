@@ -13,15 +13,19 @@ export interface OrderCargoItem {
   unit?: string
   unitText?: string
   weight?: string
-  vehicleType?: string
-  vehicleTypeText?: string
-  vehicleLength?: string
-  vehicleCount?: string
 }
 
 /** 订单详情（扁平字段 + 货物明细） */
 export type OrderDetail = Record<string, unknown> & {
   cargoList?: OrderCargoItem[]
+}
+
+/** 接单 / 取消接单结果 */
+export interface OrderTakeResult {
+  successOrderNos?: string[]
+  alreadyAcceptedOrderNos?: string[]
+  skippedOrderNos?: string[]
+  message?: string
 }
 
 /** 订单列表行 */
@@ -70,16 +74,11 @@ export interface CargoRow {
   unit?: string
   unitText?: string
   weight?: string
-  vehicleType?: string
-  vehicleTypeText?: string
-  vehicleLength?: string
-  vehicleCount?: string
 }
 
 export interface CargoTotals {
   quantity: number
   weight: number
-  vehicleCount: number
 }
 
 export type PartyVariant = "sender" | "receiver"

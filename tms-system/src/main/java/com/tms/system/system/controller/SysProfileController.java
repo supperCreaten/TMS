@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.multipart.MultipartFile;
 import com.tms.common.annotation.Log;
-import com.tms.common.config.TmsConfig;
 import com.tms.common.core.controller.BaseController;
 import com.tms.common.core.domain.AjaxResult;
 import com.tms.system.system.domain.vo.SysUserVo;
@@ -22,9 +21,6 @@ import com.tms.common.enums.BusinessType;
 import com.tms.common.utils.DateUtils;
 import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
-import com.tms.common.utils.file.FileUploadUtils;
-import com.tms.common.utils.file.FileUtils;
-import com.tms.common.utils.file.MimeTypeUtils;
 import com.tms.common.core.service.ITokenService;
 import com.tms.system.system.service.ISysUserService;
 
@@ -129,33 +125,25 @@ public class SysProfileController extends BaseController
     }
 
     /**
-     * 头像上传
+     * 头像上传（存 sys_file 地址，不写用户表）
      */
     @Log(title = "用户头像", businessType = BusinessType.UPDATE, bizId = "#loginUserId")
     @Operation(summary = "上传个人头像")
     @PostMapping("/avatar")
     public AjaxResult avatar(@RequestParam("avatarfile") MultipartFile file) throws Exception
     {
-        if (!file.isEmpty())
+        if (file == null || file.isEmpty())
         {
-            LoginUser loginUser = getLoginUser();
-            String avatar = FileUploadUtils.upload(TmsConfig.getAvatarPath(), file, MimeTypeUtils.IMAGE_EXTENSION, true);
-            if (userService.updateUserAvatar(loginUser.getUserId(), avatar, null))
-            {
-                SysUserVo cachedUser = (SysUserVo) loginUser.getUser();
-                String oldAvatar = cachedUser.getAvatar();
-                if (StringUtils.isNotEmpty(oldAvatar))
-                {
-                    FileUtils.deleteFile(TmsConfig.getProfile() + FileUtils.stripPrefix(oldAvatar));
-                }
-                AjaxResult ajax = AjaxResult.success();
-                ajax.put("imgUrl", avatar);
-                cachedUser.setAvatar(avatar);
-                tokenService.setLoginUser(loginUser);
-                return ajax;
-            }
+            return error("上传文件不能为空");
         }
-        return error("上传图片异常，请联系管理员");
+        LoginUser loginUser = getLoginUser();
+        String avatarUrl = userService.updateUserAvatar(loginUser.getUserId(), file, null);
+        SysUserVo cachedUser = (SysUserVo) loginUser.getUser();
+        cachedUser.setAvatar(avatarUrl);
+        tokenService.setLoginUser(loginUser);
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("imgUrl", avatarUrl);
+        return ajax;
     }
 }
 

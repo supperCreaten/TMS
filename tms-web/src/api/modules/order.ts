@@ -1,9 +1,9 @@
 import type { AxiosRequestConfig } from "axios"
-import type { ImportCommitResult, OrderCargoItem, OrderDetail, TablePageResult } from "@/interface"
+import type { ImportCommitResult, OrderCargoItem, OrderDetail, OrderTakeResult, TablePageResult } from "@/interface"
 import type { TableRowData } from "tdesign-react"
 import request from "@/utils/service"
 
-export type { OrderCargoItem, OrderDetail }
+export type { OrderCargoItem, OrderDetail, OrderTakeResult }
 
 export default {
   orderPageQuery: <T extends TableRowData>(data: Record<string, unknown>) =>
@@ -12,7 +12,8 @@ export default {
   updateOrder: (data: Record<string, unknown>) => request.post<void>("/api/order/update", data),
   getOrderDetail: (id: string | number) => request.post<OrderDetail>(`/api/order/queryById/${id}`),
   deleteOrder: (data: Array<string | number>) => request.post<void>("/api/order/delete", data),
-  takeOrder: (type: 'take' | 'cancel', data: Array<string | number>) => request.post<void>(`/api/order/takeOrder/${type}`, data),
+  takeOrder: (type: "take" | "cancel", data: Array<string | number>) =>
+    request.post<OrderTakeResult>(`/api/order/takeOrder/${type}`, data, { timeout: 30000 }),
   importOrder: (data: FormData, config?: AxiosRequestConfig) =>
     request.post<ImportCommitResult>("/api/order/import", data, {
       headers: { "Content-Type": "multipart/form-data" },

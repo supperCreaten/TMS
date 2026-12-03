@@ -3,6 +3,7 @@ package com.tms.system.order.domain.vo;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.tms.common.core.domain.BaseEntity;
 import com.tms.system.order.domain.convert.RegionCodes;
 import com.tms.system.order.domain.enums.OrderStatus;
 import lombok.Data;
@@ -17,7 +18,7 @@ import java.util.List;
  * <p>始发地/目的地库内为省市区三字段；JSON 对外仍返回 {@code origin}/{@code destination} 编码数组，供 AreaCascader 回显。</p>
  */
 @Data
-public class TmsOrderVo {
+public class TmsOrderVo extends BaseEntity {
     /**
      * 订单ID
      */
@@ -221,11 +222,6 @@ public class TmsOrderVo {
      * 总重量kg（服务端由明细汇总）
      */
     private BigDecimal totalWeight;
-
-    /**
-     * 总用车数（服务端由明细汇总）
-     */
-    private Integer totalVehicleCount;
 
     /**
      * 创建者

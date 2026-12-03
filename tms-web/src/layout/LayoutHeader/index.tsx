@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { useDeviceType } from "@/hooks/use-device-type"
-import { usePreferences } from "@/hooks/use-preferences"
+import { usePreference, usePreferenceTheme } from "@/hooks/use-preferences"
 import { useLayout } from "@/hooks/use-layout"
 import { cn, useAppDispatch } from "@/utils/methods"
 import { setSidebarCollapsed } from "@/store/modules/preferences"
@@ -14,7 +14,8 @@ import UserDropdown from "./components/user-dropdown"
 export type { LayoutHeaderProps } from "@/interface"
 
 export default function LayoutHeader({ className, children }: LayoutHeaderProps) {
-  const { sidebarCollapsed, isMenuDark, isDark } = usePreferences()
+  const sidebarCollapsed = usePreference("sidebarCollapsed")
+  const { isMenuDark, isDark } = usePreferenceTheme()
   const { isMobile } = useDeviceType()
   const { isTopNav } = useLayout()
   const dispatch = useAppDispatch()

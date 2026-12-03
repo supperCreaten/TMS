@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { Provider } from "react-redux";
 import store from "@/store";
+/** 主题 CSS 变量；组件样式主要由深路径 index 自带（见 vite/tdesign-import） */
 import "tdesign-react/es/style/index.css";
 import "./styles/index.css";
 import { HashRouter } from "react-router-dom";

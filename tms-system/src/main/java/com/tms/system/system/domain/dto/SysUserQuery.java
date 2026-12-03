@@ -2,6 +2,7 @@ package com.tms.system.system.domain.dto;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.tms.common.core.domain.BaseEntity;
+import com.tms.system.system.domain.OrgScopedQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -10,7 +11,7 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class SysUserQuery extends BaseEntity {
+public class SysUserQuery extends BaseEntity implements OrgScopedQuery {
     private static final long serialVersionUID = 1L;
 
     /** 用户ID */

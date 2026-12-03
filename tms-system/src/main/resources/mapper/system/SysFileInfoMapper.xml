@@ -41,4 +41,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         from sys_file
         where file_id = #{fileId} and is_del = '0'
     </select>
+
+    <select id="selectLatestUrlByRemark" resultType="String">
+        select url
+        from sys_file
+        where is_del = '0' and remark = #{remark}
+        order by file_id desc
+        limit 1
+    </select>
+
+    <update id="softDeleteByRemark">
+        update sys_file
+        set is_del = '1', update_time = sysdate()
+        where is_del = '0' and remark = #{remark}
+    </update>
 </mapper>

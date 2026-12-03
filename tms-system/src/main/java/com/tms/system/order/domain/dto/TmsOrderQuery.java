@@ -3,6 +3,7 @@ package com.tms.system.order.domain.dto;
 import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.tms.common.core.domain.BaseEntity;
+import com.tms.system.system.domain.CustomerCarrierScoped;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -12,7 +13,7 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class TmsOrderQuery extends BaseEntity {
+public class TmsOrderQuery extends BaseEntity implements CustomerCarrierScoped {
     private static final long serialVersionUID = 1L;
 
     /** 订单编号 */
@@ -26,6 +27,15 @@ public class TmsOrderQuery extends BaseEntity {
 
     /** 客户名称 */
     private String customerName;
+
+    /** 承运商ID */
+    private Long carrierId;
+
+    /**
+     * 承运商列表：是否同时包含未接单订单（carrier_id 为空且待接单）。
+     * 仅服务端注入。
+     */
+    private Boolean includeUnassignedPending;
 
     /** 承运商名称 */
     private String carrierName;

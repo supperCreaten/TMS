@@ -26,9 +26,10 @@ export default function LayoutContent() {
   const aliveRef = useKeepAliveRef();
   const dispatch = useAppDispatch();
   const flatRouteList = useFlatRouteList();
-  const { tabbarEnable, transitionName, transitionEnable, transitionLoading } = useSelector(
-    (state: RootState) => state.preferences,
-  );
+  const tabbarEnable = useSelector((state: RootState) => state.preferences.tabbarEnable);
+  const transitionName = useSelector((state: RootState) => state.preferences.transitionName);
+  const transitionEnable = useSelector((state: RootState) => state.preferences.transitionEnable);
+  const transitionLoading = useSelector((state: RootState) => state.preferences.transitionLoading);
   /** 过渡过长会体感「菜单跳转卡顿」；150ms 兼顾动画与跟手 */
   const keepaliveDuration = 150;
   const destroyTimerRef = useRef<number | null>(null);

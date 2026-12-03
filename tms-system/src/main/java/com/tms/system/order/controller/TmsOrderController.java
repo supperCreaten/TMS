@@ -1,6 +1,5 @@
 package com.tms.system.order.controller;
 
-import com.github.pagehelper.PageInfo;
 import com.tms.common.annotation.Log;
 import com.tms.common.core.controller.BaseController;
 import com.tms.common.core.domain.AjaxResult;
@@ -34,8 +33,7 @@ public class TmsOrderController extends BaseController {
     public AjaxResult pageQuery(@RequestBody TmsOrderQuery query) {
         startPage();
         List<TmsOrderVo> list = orderService.selectPageQuery(query);
-        PageInfo<TmsOrderVo> pageInfo = new PageInfo<>(list);
-        return getDataTable(list, pageInfo);
+        return getDataTable(list);
     }
 
     /**
@@ -102,23 +100,19 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
-     * 接单
+     * 接单 / 取消接单
      *
-     * @param ids 订单id集合
-     *
+     * @param type take=接单，cancel=取消接单
+     * @param ids  订单id集合
      */
     @PreAuthorize("@ss.hasPermi('order:take')")
-    @Operation(summary = "删除订单")
+    @Log(title = "订单管理", businessType = BusinessType.UPDATE)
+    @Operation(summary = "接单/取消接单")
     @PostMapping("/takeOrder/{type}")
     public AjaxResult takeOrder(@PathVariable("type") String type, @RequestBody List<Long> ids) {
-        try {
-            if (type == null) {
-                throw new SecurityException("类型不能为空");
-            }
-            orderService.takeOrderByIds(type,ids);
-            return toAjax(true);
-        } catch (Exception e) {
-            throw new SecurityException(e);
+        if (type == null || type.isEmpty()) {
+            return error("类型不能为空");
         }
+        return success(orderService.takeOrderByIds(type, ids));
     }
 }

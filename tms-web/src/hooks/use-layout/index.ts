@@ -18,7 +18,8 @@ import type { RootState } from "@/store"
  */
 export function useLayout() {
   const { isMobile } = useDeviceType()
-  const { navigationStyle, sidebarWidth } = useSelector((state: RootState) => state.preferences)
+  const navigationStyle = useSelector((state: RootState) => state.preferences.navigationStyle)
+  const sidebarWidth = useSelector((state: RootState) => state.preferences.sidebarWidth)
 
   const currentLayout = useMemo(() => (isMobile ? SIDE_NAVIGATION : navigationStyle), [isMobile, navigationStyle])
   const isSideNav = useMemo(() => currentLayout === SIDE_NAVIGATION, [currentLayout])

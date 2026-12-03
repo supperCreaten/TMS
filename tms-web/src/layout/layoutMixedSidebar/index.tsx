@@ -1,5 +1,5 @@
 import { Scrollbar } from "@/components/Scrollbar";
-import { usePreferences } from "@/hooks/use-preferences";
+import { usePreference, usePreferenceTheme } from "@/hooks/use-preferences";
 import { FIRST_COLUMN_WIDTH_IN_TWO_COLUMN_NAVIGATION } from "@/hooks/use-layout/constants";
 import type { MenuItemType, MenuMode } from "@/interface";
 import type { CSSProperties } from "react";
@@ -30,7 +30,8 @@ export default function LayoutMixedSidebar({
   handleMenuSelect,
   sideNavMenuKeyInSplitMode,
 }: LayoutMixedSidebarProps) {
-  const { isMenuDark, isDark, sidebarCollapsed } = usePreferences();
+  const sidebarCollapsed = usePreference("sidebarCollapsed");
+  const { isMenuDark, isDark } = usePreferenceTheme();
   const firstColumnWidthInTwoColumnNavigation = FIRST_COLUMN_WIDTH_IN_TWO_COLUMN_NAVIGATION;
   const menuAreaHeight = sidebarCollapsed
     ? `calc(100% - ${siderTriggerHeight}px)`

@@ -20,6 +20,26 @@ public interface ISysFileInfoService {
     SysFileInfoVo saveUploadFile(MultipartFile file, String storedPath, String url);
 
     /**
+     * 保存用户头像到磁盘并写入 sys_file（仅存地址，不写用户表）
+     *
+     * @param userId 用户ID
+     * @param file 头像文件
+     * @param full 是否原图（false=缩略/主头像，true=原图）
+     * @return 访问地址
+     */
+    String saveUserAvatar(Long userId, MultipartFile file, boolean full) throws Exception;
+
+    /**
+     * 查询用户头像访问地址
+     */
+    String selectUserAvatarUrl(Long userId);
+
+    /**
+     * 查询用户原图头像访问地址
+     */
+    String selectUserFullAvatarUrl(Long userId);
+
+    /**
      * 按主键查询
      */
     SysFileInfoVo selectFileById(Long fileId);

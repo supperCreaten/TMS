@@ -31,7 +31,7 @@ public class SysPostServiceImpl implements ISysPostService {
     @Override
     public List<SysPostVo> selectPostList(SysPostQuery query) {
         SysPostQuery safeQuery = query == null ? new SysPostQuery() : query;
-        orgAccessService.applyPostQuery(safeQuery);
+        orgAccessService.applyQuery(safeQuery);
         return postMapper.selectPostList(safeQuery);
     }
 

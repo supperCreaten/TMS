@@ -63,9 +63,22 @@ export function resolvePublicUrl(path?: unknown): string | undefined {
     return fromB64;
   }
   const p = s.startsWith("/") ? s : `/${s}`;
-  const base = import.meta.env.VITE_API_URL;
-  if (!base || base === "/") {
-    return p;
+  /**
+   * 后端 servlet.context-path=/api，ResourcesConfig 映射的是 /profile/**，
+   * 实际可访问路径为 /api/profile/**。库里仍存 /profile/...，展示时补上前缀。
+   */
+  const resourcePath =
+    p === "/profile" || p.startsWith("/profile/") ? `/api${p}` : p;
+  const base = `${import.meta.env.VITE_API_URL ?? ""}`.trim().replace(/\/$/, "");
+  // 绝对 API 根已带 /api 时，避免拼成 /api/api/profile
+  if (base && (base.endsWith("/api") || /\/api$/i.test(base))) {
+    const stripped = resourcePath.startsWith("/api/")
+      ? resourcePath.slice(4)
+      : resourcePath;
+    return `${base}${stripped}`;
   }
-  return `${`${base}`.replace(/\/$/, "")}${p}`;
+  if (!base || base === "/") {
+    return resourcePath;
+  }
+  return `${base}${resourcePath}`;
 }

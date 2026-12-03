@@ -1,5 +1,5 @@
 import { Scrollbar } from "@/components/Scrollbar";
-import { usePreferences } from "@/hooks/use-preferences";
+import { usePreferenceTheme } from "@/hooks/use-preferences";
 import { FIRST_COLUMN_WIDTH_IN_TWO_COLUMN_NAVIGATION } from "@/hooks/use-layout/constants";
 import type { MenuItemType, MenuMode } from "@/interface";
 import { clsx } from "clsx";
@@ -26,7 +26,7 @@ export default function FirstColumnMenu({
   menus = emptyArray,
   sideNavMenuKeyInSplitMode,
 }: FirstColumnMenuProps) {
-  const { isMenuDark, isDark } = usePreferences();
+  const { isMenuDark, isDark } = usePreferenceTheme();
   const firstColumnWidth = FIRST_COLUMN_WIDTH_IN_TWO_COLUMN_NAVIGATION;
   const inactiveColor =
     isMenuDark && !isDark ? "rgba(255,255,255,0.85)" : "var(--td-text-color-primary)";

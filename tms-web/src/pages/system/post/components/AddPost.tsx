@@ -55,6 +55,26 @@ function mapDetailToForm(data?: PostDetail): PostFormValues {
 
 export type { AddPostProps } from "@/interface"
 
+/** 公司：内部 watch，避免切换组织类型时整表重建 */
+function PostCompanyField({
+  form,
+  disabled,
+}: {
+  form: ReturnType<typeof Form.useForm>[0]
+  disabled?: boolean
+}) {
+  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  if (companyType !== "customer" && companyType !== "carrier") return null
+  return (
+    <OrgCompanySelect
+      form={form}
+      orgType={companyType === "carrier" ? "carrier" : "customer"}
+      disabled={disabled}
+      placeholder={companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户"}
+    />
+  )
+}
+
 /** 归属部门：内部 watch，避免 formConfig 随 deptId/org 重建 */
 function PostDeptField({
   form,
@@ -109,7 +129,6 @@ export default function AddPost(props: AddPostProps) {
   const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
   const platform = isPlatformOperator(loginOrgType)
   const companyType = (Form.useWatch("companyType", form) as string) || "platform"
-  const showCompany = platform && (companyType === "customer" || companyType === "carrier")
   const prevOrgType = useRef(companyType)
 
   const formConfig = useMemo(
@@ -123,23 +142,25 @@ export default function AddPost(props: AddPostProps) {
               rules: [{ required: true, message: "请选择组织类型" }],
               component: <Radio.Group disabled={isEdit} options={ORG_TYPE_OPTIONS} />,
             } satisfies FormConfig,
-          ]
-        : []),
-      ...(showCompany
-        ? [
             {
               label: "公司名称",
               name: "companyId",
               colProps: { span: 12 },
-              rules: [{ required: true, message: companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户" }],
-              component: (
-                <OrgCompanySelect
-                  form={form}
-                  orgType={companyType === "carrier" ? "carrier" : "customer"}
-                  disabled={isEdit}
-                  placeholder={companyType === "carrier" ? "请选择所属承运商" : "请选择所属客户"}
-                />
-              ),
+              rules: [
+                {
+                  validator: (val: unknown) => {
+                    const type = String(form.getFieldValue?.("companyType") ?? "platform")
+                    if (type !== "customer" && type !== "carrier") return true
+                    if (val != null && val !== "") return true
+                    return {
+                      result: false,
+                      message: type === "carrier" ? "请选择所属承运商" : "请选择所属客户",
+                      type: "error" as const,
+                    }
+                  },
+                },
+              ],
+              component: <PostCompanyField form={form} disabled={isEdit} />,
             } satisfies FormConfig,
           ]
         : []),
@@ -184,7 +205,7 @@ export default function AddPost(props: AddPostProps) {
         component: <InputText textarea maxlength={200} placeholder="备注" autosize={{ minRows: 3, maxRows: 5 }} />,
       },
     ],
-    [companyType, form, isEdit, platform, showCompany],
+    [form, isEdit, platform],
   )
 
   useEffect(() => {

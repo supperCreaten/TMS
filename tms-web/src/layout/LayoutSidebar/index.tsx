@@ -1,5 +1,5 @@
 import { Scrollbar } from "@/components/Scrollbar";
-import { usePreferences } from "@/hooks/use-preferences";
+import { usePreference, usePreferenceTheme } from "@/hooks/use-preferences";
 
 import { clsx } from "clsx";
 import React from "react";
@@ -13,7 +13,8 @@ import { useSidebarResize } from "./use-sidebar-resize";
 export type { LayoutSidebarProps } from "@/interface";
 
 export default function LayoutSidebar({ children, computedSidebarWidth }: LayoutSidebarProps) {
-  const { sidebarCollapsed, isMenuDark, isDark } = usePreferences();
+  const sidebarCollapsed = usePreference("sidebarCollapsed");
+  const { isMenuDark, isDark } = usePreferenceTheme();
 
   return (
     <LayoutSidebarContent

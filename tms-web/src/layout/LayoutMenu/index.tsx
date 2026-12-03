@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import { useLocation } from "react-router-dom"
 import { useStyles } from "./style"
 import useMenu from "@/hooks/use-menu"
-import { usePreferences } from "@/hooks/use-preferences"
+import { usePreference } from "@/hooks/use-preferences"
 import { useDeviceType } from "@/hooks/use-device-type"
 import { SIDE_COLLAPSED_WIDTH } from "@/hooks/use-layout/constants"
 import LayoutMenuItem from "./LayoutMenuItem/LayoutMenuItem"
@@ -57,7 +57,7 @@ export default function LayoutMenu({ mode = "vertical", handleMenuSelect, menus 
   const classes = useStyles()
   const { pathname } = useLocation()
   const { getSelectedKeys } = useMenu()
-  const { sidebarCollapsed } = usePreferences()
+  const sidebarCollapsed = usePreference("sidebarCollapsed")
   const { isMobile } = useDeviceType()
   const scrollRef = useRef<HTMLDivElement>(null)
   const [scrollState, setScrollState] = useState({

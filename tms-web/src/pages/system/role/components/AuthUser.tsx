@@ -95,6 +95,19 @@ export default function AuthUser(props: AuthUserProps) {
     }
   }
 
+  const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
+    setSelectedKeys(keys as Array<string | number>)
+  }, [])
+
+  const tableProps = useMemo(
+    () => ({
+      size: "small" as const,
+      selectedRowKeys: selectedKeys,
+      onSelectChange,
+    }),
+    [onSelectChange, selectedKeys],
+  )
+
   return (
     <BasicDialog
       visible={visible}
@@ -129,11 +142,7 @@ export default function AuthUser(props: AuthUserProps) {
               ...getParams(searchRef.current?.getFieldsValue(true) ?? {}),
               ...(orgQuery ?? {}),
             })}
-            tableProps={{
-              size: "small",
-              selectedRowKeys: selectedKeys,
-              onSelectChange: (keys) => setSelectedKeys(keys as Array<string | number>),
-            }}
+            tableProps={tableProps}
           /> : null}
         </div>
       </div>

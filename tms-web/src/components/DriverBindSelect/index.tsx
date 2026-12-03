@@ -1,9 +1,9 @@
-import { Form, type FormInstance, type SelectProps } from "tdesign-react"
+import { Form, type FormInstanceFunctions, type SelectProps } from "tdesign-react"
 import api from "@/api"
 import PaginationSelect from "@/components/PaginationSelect"
 
 type DriverBindSelectProps = Omit<SelectProps, "options" | "onChange"> & {
-  form: FormInstance
+  form: FormInstanceFunctions
 }
 
 type DriverRow = { driverId: string | number; driverName?: string; phone?: string }

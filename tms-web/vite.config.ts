@@ -9,6 +9,44 @@ import svgrPlugin from "vite-plugin-svgr";
 import { OPTIMIZE_DEPS_INCLUDE } from "./vite/optimize-deps";
 import { loadBuildOnlyPlugins } from "./vite/load-build-plugins";
 import { loadIconTransform } from "./vite/load-icon-transform";
+import { tdesignImportPlugin } from "./vite/tdesign-import";
+
+type SvgrOptions = NonNullable<
+  NonNullable<Parameters<typeof svgrPlugin>[0]>["svgrOptions"]
+>;
+
+/**
+ * @svgr/plugin-svgo 运行时用 svgo@3（支持 preset overrides.removeViewBox），
+ * 但类型常解析到仓库里的 svgo@4（removeViewBox 已不在 DefaultPlugins），需断言。
+ */
+const DEV_SVGR_OPTIONS = {
+  plugins: ["@svgr/plugin-jsx"],
+  icon: true,
+} as SvgrOptions;
+
+const PROD_SVGR_OPTIONS = {
+  plugins: ["@svgr/plugin-svgo", "@svgr/plugin-jsx"],
+  svgoConfig: {
+    floatPrecision: 2,
+    plugins: [
+      {
+        name: "preset-default",
+        params: {
+          overrides: {
+            removeViewBox: false,
+          },
+        },
+      },
+      {
+        name: "removeAttrs",
+        params: {
+          attrs: "fill",
+        },
+      },
+    ],
+  },
+  icon: true,
+} as SvgrOptions;
 
 // https://vitejs.dev/config/
 export default defineConfig(async ({ mode }): Promise<UserConfig> => {
@@ -27,31 +65,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       // https://github.com/pd4d10/vite-plugin-svgr#options
       svgrPlugin({
         // https://react-svgr.com/docs/options/
-        svgrOptions: isDev
-          ? { plugins: ["@svgr/plugin-jsx"], icon: true }
-          : {
-              plugins: ["@svgr/plugin-svgo", "@svgr/plugin-jsx"],
-              svgoConfig: {
-                floatPrecision: 2,
-                plugins: [
-                  {
-                    name: "preset-default",
-                    params: {
-                      overrides: {
-                        removeViewBox: false,
-                      },
-                    },
-                  },
-                  {
-                    name: "removeAttrs",
-                    params: {
-                      attrs: "fill",
-                    },
-                  },
-                ],
-              },
-              icon: true,
-            },
+        svgrOptions: isDev ? DEV_SVGR_OPTIONS : PROD_SVGR_OPTIONS,
       }),
       /**
        * 点击页面 DOM 打开 IDE 并将光标自动定位到源代码位置
@@ -83,8 +97,11 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         scale: 1,
       }),
       tailwindcss(),
-      // 不使用 babel-plugin-import 做 TDesign 按需加载：
-      // 该插件在 Vite+TSX 下会误改/丢掉 MessagePlugin、图标和部分组件 import
+      /**
+       * TDesign / Icons 深路径改写：避开 barrel 全量 style / 全量图标。
+       * 不用 babel-plugin-import（Vite+TSX 下会误改 MessagePlugin 等）。
+       */
+      tdesignImportPlugin(),
       react(),
     ],
     optimizeDeps: {
@@ -123,9 +140,10 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
             ) {
               return "react-vendor";
             }
-            if (id.includes("tdesign-react") || id.includes("tdesign-icons-react")) {
-              return "tdesign-vendor";
-            }
+            /**
+             * 不把 tdesign 打成单一 vendor：深路径按需后随页面 chunk 拆分，
+             * 避免首屏下载整包 ~900KB 的 tdesign-vendor。
+             */
             if (id.includes("dayjs")) {
               return "dayjs";
             }
@@ -160,6 +178,15 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         "/api": {
           target: "http://localhost:8080",
           changeOrigin: true,
+        },
+        /**
+         * 兼容直接访问 /profile/**（库内路径）。
+         * 后端 context-path=/api，需改写到 /api/profile/**。
+         */
+        "/profile": {
+          target: "http://localhost:8080",
+          changeOrigin: true,
+          rewrite: (path) => `/api${path}`,
         },
       },
     },

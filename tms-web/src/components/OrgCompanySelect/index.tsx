@@ -1,11 +1,11 @@
-import { Form, type FormInstance, type SelectProps } from "tdesign-react"
+import { Form, type FormInstanceFunctions, type SelectProps } from "tdesign-react"
 import api from "@/api"
 import PaginationSelect from "@/components/PaginationSelect"
 
 type OrgType = "carrier" | "customer"
 
 type OrgCompanySelectProps = Omit<SelectProps, "options" | "onChange"> & {
-  form: FormInstance
+  form: FormInstanceFunctions
   orgType: OrgType
   /** 编辑回填时的公司名（无 companyName 字段时可传入） */
   seedLabel?: string

@@ -74,6 +74,6 @@ public class TmsDriverSaveReq extends BaseEntity {
     /** 驾驶证副页 */
     private String licenseBackUrl;
 
-    /** 状态（0启用 1停用） */
+    /** 状态（0空闲 1请假 2休息 3出车 4停用） */
     private String status;
 }

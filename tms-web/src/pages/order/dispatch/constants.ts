@@ -34,11 +34,15 @@ export type DispatchCargoRow = {
   cargoName?: string
   quantity?: string
   weight?: string
+  unit?: string
   unitText?: string
   vehicleType?: string
   vehicleLength?: string
   driverId?: string | number
+  driverName?: string
+  driverPhone?: string
   vehicleId?: string | number
+  plateNo?: string
   vehicleName?: string
 }
 

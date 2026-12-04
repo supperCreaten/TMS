@@ -18,6 +18,8 @@ export * from "./system"
 export * from "./resource"
 /** 订单域 */
 export * from "./order"
+
+export * from "./tabulation"
 /** 登录 */
 export * from "./login"
 /** 个人中心 */

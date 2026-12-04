@@ -110,13 +110,11 @@ export default function OrderWizard() {
       {
         name: "customerQuote",
         label: "客户报价",
-        rules: [{ required: true, message: "请输入客户报价" }],
         component: <InputText clearable placeholder="请输入" positive decimalPlaces={2} suffix="元" disabled />,
       },
       {
         name: "remark",
         label: "备注",
-        rules: [{ required: true, message: "请输入备注" }],
         component: <InputText textarea clearable placeholder="请输入" autosize={{ minRows: 2, maxRows: 3 }} disabled />,
         colProps: { xs: 12, xl: 12 },
       },

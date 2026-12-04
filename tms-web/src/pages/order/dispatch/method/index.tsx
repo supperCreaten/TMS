@@ -57,8 +57,8 @@ export default function DispatchMethod(props: DispatchMethodProps) {
               <UserIcon size={20} />
             </div>
             <div className="dispatch-method__content">
-              <div className="dispatch-method__title">指派本公司司机</div>
-              <div className="dispatch-method__desc">从本公司已绑定司机中指定</div>
+              <div className="dispatch-method__title">指派本公司车辆</div>
+              <div className="dispatch-method__desc">选择空闲车辆，默认带出绑定司机</div>
             </div>
           </div>
           <div

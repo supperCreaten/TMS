@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
-import { Button, DateRangePicker, DialogPlugin, Select, type TableProps } from "tdesign-react"
+import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import api from "@/api"
 import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
@@ -10,7 +10,13 @@ import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
 import type { DriverDetailDialogState, DriverDialogState, DriverRow, FormConfig } from "@/interface"
 import { showMessage } from "@/utils/methods"
-import { LICENSE_TYPE_OPTIONS, buildCreateTimeSearchParams, downloadBlob } from "../constants"
+import {
+  DRIVER_STATUS_OPTIONS,
+  LICENSE_TYPE_OPTIONS,
+  buildCreateTimeSearchParams,
+  downloadBlob,
+  getDriverStatusTagTheme,
+} from "../constants"
 import AddDriver from "./components/AddDriver"
 import DriverDetailDialog from "./components/DriverDetailDialog"
 
@@ -29,6 +35,11 @@ export default function ResourceDriver() {
         label: "驾照类型",
         name: "licenseType",
         component: <Select clearable options={LICENSE_TYPE_OPTIONS} placeholder="全部" />,
+      },
+      {
+        label: "司机状态",
+        name: "status",
+        component: <Select clearable options={DRIVER_STATUS_OPTIONS} placeholder="全部" />,
       },
       {
         label: "公司名称",
@@ -82,6 +93,17 @@ export default function ResourceDriver() {
       { title: "驾龄", colKey: "drivingYears", width: 80, align: "center" },
       { title: "家庭住址", colKey: "address", width: 220, align: "center", ellipsis: true },
       { title: "公司名称", colKey: "companyName", width: 180, align: "center", ellipsis: true },
+      {
+        title: "状态",
+        colKey: "status",
+        width: 90,
+        align: "center",
+        cell: ({ row }) => (
+          <Tag theme={getDriverStatusTagTheme(row.status)} variant="light">
+            {row.statusText || DRIVER_STATUS_OPTIONS.find((item) => item.value === String(row.status))?.label || "-"}
+          </Tag>
+        ),
+      },
       { title: "创建时间", colKey: "createTime", width: 170, align: "center", ellipsis: true },
       {
         title: "操作",

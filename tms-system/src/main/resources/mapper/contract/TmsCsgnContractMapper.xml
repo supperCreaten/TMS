@@ -57,7 +57,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             AND c.contract_end_time &lt;= #{contractStartTimeEnd}
         </if>
         <if test="createTime != null and createTime != ''">
-            AND date_format(c.create_time, '%Y-%m-%d') = #{createTime}
+            AND c.create_time &gt;= #{createTime}
+            AND c.create_time &lt; date_add(#{createTime}, interval 1 day)
         </if>
         order by c.create_time desc
     </select>
@@ -72,6 +73,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where c.order_id = #{orderId}
         order by c.is_del asc, c.id desc
         limit 1
+    </select>
+
+    <!-- 批量接单：每单取最新合同（未删优先、同状态取最大 id），语义同单条查询 -->
+    <select id="selectCsgnContractByOrderIds" resultMap="TmsCsgnContractResult">
+        SELECT c.id, c.contract_no, c.order_id, c.order_no, c.contract_name, c.contract_status,
+               c.party_a, c.party_b, c.contract_amount, c.contract_start_time, c.contract_end_time,
+               c.customer_quote, c.create_by, c.create_time
+        FROM tms_csgn_contract c
+        INNER JOIN (
+            SELECT order_id,
+                CAST(SUBSTRING_INDEX(GROUP_CONCAT(id ORDER BY is_del ASC, id DESC), ',', 1) AS UNSIGNED) AS id
+            FROM tms_csgn_contract
+            WHERE order_id IN
+            <foreach collection="orderIds" item="orderId" open="(" separator="," close=")">
+                #{orderId}
+            </foreach>
+            GROUP BY order_id
+        ) latest ON latest.id = c.id
     </select>
 
     <select id="checkContractNoUnique" resultMap="TmsCsgnContractResult">

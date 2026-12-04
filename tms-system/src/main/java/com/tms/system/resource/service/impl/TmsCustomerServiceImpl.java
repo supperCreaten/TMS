@@ -40,6 +40,11 @@ public class TmsCustomerServiceImpl implements ITmsCustomerService {
         return customerMapper.selectCustomerList(query == null ? new TmsCustomerQuery() : query);
     }
 
+    @Override
+    public List<TmsCustomerVo> selectCustomerOptions() {
+        return customerMapper.selectCustomerOptions();
+    }
+
     /**
      * 根据ID查询客户
      */

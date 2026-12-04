@@ -37,4 +37,11 @@ public class TmsOrderCargoVo {
 
     /** 重量kg */
     private BigDecimal weight;
+
+    /** 车辆id */
+    private String vehicleId;
+
+    /** 运单ID。同一张运单上的货物共用一辆车、一名司机 */
+    private Long waybillId;
+
 }

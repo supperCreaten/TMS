@@ -38,6 +38,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="receiverAddress"       column="receiver_address"        />
 		<result property="expectArriveTime"      column="expect_arrive_time"      />
 		<result property="customerQuote"         column="customer_quote"          />
+		<result property="cargoType"             column="cargo_type"              />
 		<result property="totalQuantity"         column="total_quantity"          />
 		<result property="totalWeight"           column="total_weight"            />
 		<result property="createBy"              column="create_by"               />
@@ -45,12 +46,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="remark"                column="remark"                  />
 	</resultMap>
 
-	<resultMap type="com.tms.system.order.domain.vo.TmsOrderVo" id="TmsOrderDetailResult" extends="TmsOrderVoResult">
-		<collection property="cargoList" ofType="com.tms.system.order.domain.vo.TmsOrderCargoVo"
-			column="order_id" select="com.tms.system.order.mapper.TmsOrderCargoMapper.selectCargoListByOrderId" />
-	</resultMap>
-
-	<!-- 列表关联客户名称、承运商名称，下单时间取 create_time，接单时间取 take_order_time -->
+	<!-- 轻量订单查询：主表 + 客户/承运商名 + 字典文案；货物汇总由分页后批量回填 -->
 	<sql id="selectOrderVo">
 		SELECT
 		o.order_id,
@@ -84,19 +80,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		o.receiver_address,
 		o.expect_arrive_time,
 		o.customer_quote,
-		-- 字典翻译
 		dc.dict_label AS order_source_text,
 		dv.dict_label AS transport_type_text,
-		-- 货物首条类型（保留 LIMIT 1 子查询）
-		(SELECT cgo.cargo_type
-		FROM tms_order_cargo cgo
-		WHERE cgo.order_id = o.order_id
-		AND cgo.is_del = '0'
-		ORDER BY cgo.sort_num ASC, cgo.cargo_id ASC
-		LIMIT 1) AS cargo_type_summary,
-		-- 聚合统计（来自派生表，避免重复扫描）
-		IFNULL(cargo_agg.total_quantity, 0)      AS total_quantity,
-		IFNULL(cargo_agg.total_weight, 0)        AS total_weight,
 		o.is_del,
 		o.create_by,
 		o.create_time,
@@ -104,15 +89,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		o.update_time,
 		o.remark
 		FROM tms_order o
-		-- 客户
 		LEFT JOIN tms_customer c
 		ON c.customer_id = o.customer_id
 		AND c.is_del = '0'
-		-- 承运商
 		LEFT JOIN tms_carrier ca
 		ON ca.carrier_id = o.carrier_id
 		AND ca.is_del = '0'
-		-- 订单来源字典
 		LEFT JOIN sys_dict tc
 		ON tc.dict_code = 'tms_order_source'
 		AND tc.is_del = '0'
@@ -120,7 +102,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		ON dc.dict_id = tc.dict_id
 		AND dc.dict_value = o.order_source
 		AND dc.is_del = '0'
-		-- 运输方式字典
 		LEFT JOIN sys_dict tv
 		ON tv.dict_code = 'tms_transport_type'
 		AND tv.is_del = '0'
@@ -128,16 +109,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		ON dv.dict_id = tv.dict_id
 		AND dv.dict_value = o.transport_type
 		AND dv.is_del = '0'
-		-- 货物聚合（一次扫描替代多个 SUM 子查询）
-		LEFT JOIN (
-		SELECT
-		order_id,
-		SUM(quantity) AS total_quantity,
-		SUM(weight)   AS total_weight
-		FROM tms_order_cargo
-		WHERE is_del = '0'
-		GROUP BY order_id
-		) cargo_agg ON cargo_agg.order_id = o.order_id
 	</sql>
 
 	<select id="selectOrderList" parameterType="com.tms.system.order.domain.dto.TmsOrderQuery" resultMap="TmsOrderVoResult">
@@ -199,10 +170,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="endOrderTime != null">
 			AND o.create_time &lt; date_add(#{endOrderTime}, interval 1 day)
 		</if>
-		order by o.order_status asc, o.create_time desc
+		order by
+			case o.order_status
+				when 'accepted' then 0
+				when 'pending_depart' then 1
+				when 'in_transit' then 2
+				else 3
+			end asc,
+			o.order_status asc,
+			o.create_time desc
 	</select>
 
-	<select id="selectOrderById" parameterType="Long" resultMap="TmsOrderDetailResult">
+	<select id="selectOrderById" parameterType="Long" resultMap="TmsOrderVoResult">
 		<include refid="selectOrderVo"/>
 		where o.order_id = #{orderId} and o.is_del = '0'
 	</select>

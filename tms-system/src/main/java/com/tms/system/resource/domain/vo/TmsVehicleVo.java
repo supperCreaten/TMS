@@ -77,6 +77,12 @@ public class TmsVehicleVo {
     /** 绑定司机姓名 */
     private String driverName;
 
+    /** 绑定司机电话 */
+    private String driverPhone;
+
+    /** 绑定司机状态（0启用 1停用） */
+    private String driverStatus;
+
     /**
      * 所属承运商ID
      */

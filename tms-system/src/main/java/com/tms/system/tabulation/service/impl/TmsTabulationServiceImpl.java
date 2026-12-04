@@ -1,0 +1,166 @@
+package com.tms.system.tabulation.service.impl;
+
+import com.tms.common.utils.StringUtils;
+import com.tms.system.order.domain.vo.TmsOrderCargoVo;
+import com.tms.system.order.mapper.TmsOrderCargoMapper;
+import com.tms.system.tabulation.domain.dto.TmsTabulationQuery;
+import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
+import com.tms.system.tabulation.domain.enums.TabulationStatus;
+import com.tms.system.tabulation.domain.vo.TmsTabulationVo;
+import com.tms.system.tabulation.mapper.TmsTabulationMapper;
+import com.tms.system.tabulation.service.ITmsTabulationService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+
+/**
+ * 运单列表 服务实现
+ */
+@Service
+public class TmsTabulationServiceImpl implements ITmsTabulationService {
+
+    /**
+     * 订单编号前缀
+     */
+    private static final String TABULATIONKEY = "YWYD";
+
+    @Autowired
+    private TmsTabulationMapper tabulationMapper;
+
+    @Autowired
+    private TmsOrderCargoMapper tmsOrderCargoMapper;
+
+    /**
+     * 生成订单编号：YWDD + yyyyMMdd + 四位自增
+     */
+    private void generatTabulationNo(TmsTabulationSaveReq waybill) {
+        String prefix = TABULATIONKEY + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String maxNo = tabulationMapper.selectMaxWaybillNoByPrefix(prefix);
+        int seq = 1;
+        if (StringUtils.isNotEmpty(maxNo) && maxNo.length() >= prefix.length() + 4) {
+            try {
+                seq = Integer.parseInt(maxNo.substring(prefix.length())) + 1;
+            } catch (NumberFormatException ignored) {
+                throw new SecurityException(ignored);
+            }
+        }
+        waybill.setWaybillNo(prefix + String.format("%04d", seq));
+    }
+
+    /**
+     * 查询运单列表
+     */
+    @Override
+    public List<TmsTabulationVo> selectTabulationList(TmsTabulationQuery query) {
+        List<TmsTabulationVo> list = tabulationMapper.selectTabulationList(query == null ? new TmsTabulationQuery() : query);
+        fillStatusText(list);
+        fillCargo(list);
+        return list;
+    }
+
+    /**
+     * 按主键查询运单
+     */
+    @Override
+    public TmsTabulationVo selectTabulationById(Long waybillId) {
+        TmsTabulationVo vo = tabulationMapper.selectTabulationById(waybillId);
+        if (vo != null) {
+            vo.setWaybillStatusText(TabulationStatus.getInfoByCode(vo.getWaybillStatus()));
+            fillCargo(List.of(vo));
+        }
+        return vo;
+    }
+
+    /**
+     * 新增运单（暂未实现）
+     */
+    @Override
+    public int insertTabulation(TmsTabulationSaveReq waybill) {
+        generatTabulationNo(waybill);
+        return tabulationMapper.insertTabulation(waybill);
+    }
+
+    /**
+     * 修改运单（暂未实现）
+     */
+    @Override
+    public int updateTabulation(TmsTabulationSaveReq waybill) {
+        // TODO 修改运单
+        return 0;
+    }
+
+    /**
+     * 批量删除运单
+     */
+    @Override
+    public int deleteTabulationByIds(Long[] waybillIds) {
+        if (waybillIds == null || waybillIds.length == 0) {
+            return 0;
+        }
+        return tabulationMapper.deleteTabulationByIds(waybillIds);
+    }
+
+    @Override
+    public int countOccupiedByDriverId(Long driverId) {
+        if (driverId == null) {
+            return 0;
+        }
+        return tabulationMapper.countOccupiedByDriverId(driverId);
+    }
+
+    @Override
+    public List<Long> selectOccupiedDriverIds() {
+        List<Long> ids = tabulationMapper.selectOccupiedDriverIds();
+        return ids == null ? List.of() : ids;
+    }
+
+    /** 一张运单可能装多件货，名称拼接，数量和重量合计 */
+    private void fillCargo(List<TmsTabulationVo> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        List<Long> waybillIds = list.stream().map(TmsTabulationVo::getWaybillId).filter(Objects::nonNull).toList();
+        if (waybillIds.isEmpty()) {
+            return;
+        }
+        List<TmsOrderCargoVo> cargos = tmsOrderCargoMapper.selectCargoByWaybillIds(waybillIds);
+        if (cargos == null || cargos.isEmpty()) {
+            return;
+        }
+        Map<Long, List<TmsOrderCargoVo>> grouped = cargos.stream()
+                .filter(cargo -> cargo.getWaybillId() != null)
+                .collect(Collectors.groupingBy(TmsOrderCargoVo::getWaybillId, LinkedHashMap::new, Collectors.toList()));
+        for (TmsTabulationVo vo : list) {
+            List<TmsOrderCargoVo> lines = grouped.get(vo.getWaybillId());
+            if (lines == null || lines.isEmpty()) {
+                continue;
+            }
+            vo.setCargoName(lines.stream().map(TmsOrderCargoVo::getCargoName).filter(StringUtils::isNotEmpty)
+                    .collect(Collectors.joining("、")));
+            vo.setCargoQuantity(lines.stream().map(TmsOrderCargoVo::getQuantity).filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+            vo.setCargoWeight(lines.stream().map(TmsOrderCargoVo::getWeight).filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+        }
+    }
+
+    private void fillStatusText(List<TmsTabulationVo> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        for (TmsTabulationVo vo : list) {
+            if (vo != null) {
+                vo.setWaybillStatusText(TabulationStatus.getInfoByCode(vo.getWaybillStatus()));
+            }
+        }
+    }
+}

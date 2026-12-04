@@ -1,5 +1,8 @@
 package com.tms.system.order.service;
 
+import com.tms.system.resource.domain.dto.TmsDriverQuery;
+import com.tms.system.resource.domain.vo.TmsDriverVo;
+import com.tms.system.order.domain.dto.TmsOrderDispatchVehiclesReq;
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
 import com.tms.system.order.domain.vo.TmsOrderTakeResultVo;
@@ -60,4 +63,21 @@ public interface ITmsOrderService {
      * @param orderIds 订单主键id集合
      */
     void deleteBatchById(List<Long> orderIds);
+
+    /**
+     * 调度本公司车辆
+     *
+     * @param dispatchVehiclesReq 调度相关
+     */
+    void dispatchVehicles(TmsOrderDispatchVehiclesReq dispatchVehiclesReq);
+
+    /**
+     * 已被待发车、运输中运单占用的司机
+     */
+    List<Long> selectOccupiedDriverIds();
+
+    /**
+     * 调度可选司机：启用，且没有待发车或运输中的运单
+     */
+    List<TmsDriverVo> selectAvailableDrivers(TmsDriverQuery query);
 }

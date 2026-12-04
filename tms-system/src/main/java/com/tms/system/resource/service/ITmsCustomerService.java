@@ -20,6 +20,11 @@ public interface ITmsCustomerService {
     List<TmsCustomerVo> selectCustomerList(TmsCustomerQuery query);
 
     /**
+     * 客户下拉/全量轻量列表
+     */
+    List<TmsCustomerVo> selectCustomerOptions();
+
+    /**
      * 按主键查询客户
      *
      * @param customerId 客户ID

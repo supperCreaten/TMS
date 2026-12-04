@@ -44,58 +44,71 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</resultMap>
 
 	<sql id="selectCarrierVo">
-		select carrier_id, carrier_no, carrier_name, short_name, legal_person, carrier_type, carrier_level,
-			tax_reg_no, region, company_address, company_email, status,
-			business_license_no, business_license_url, road_permit_no, road_permit_url,
-			contact_name, contact_phone, contact_dept, contact_title, contact_email, contact_wechat,
-			settle_type, invoice_title, tax_no, bank_name, bank_account_name, bank_account_no,
-			contract_signed, contract_file_url, contract_expire_date,
-			(select count(1) from tms_driver d where d.carrier_id = tms_carrier.carrier_id and d.is_del = '0') as driver_count,
-			(select count(1) from tms_vehicle v where v.carrier_id = tms_carrier.carrier_id and v.is_del = '0') as vehicle_count,
-			remark, is_del, create_by, create_time, update_by, update_time
-		from tms_carrier
+		select c.carrier_id, c.carrier_no, c.carrier_name, c.short_name, c.legal_person, c.carrier_type, c.carrier_level,
+			c.tax_reg_no, c.region, c.company_address, c.company_email, c.status,
+			c.business_license_no, c.business_license_url, c.road_permit_no, c.road_permit_url,
+			c.contact_name, c.contact_phone, c.contact_dept, c.contact_title, c.contact_email, c.contact_wechat,
+			c.settle_type, c.invoice_title, c.tax_no, c.bank_name, c.bank_account_name, c.bank_account_no,
+			c.contract_signed, c.contract_file_url, c.contract_expire_date,
+			IFNULL(d.driver_count, 0) as driver_count,
+			IFNULL(v.vehicle_count, 0) as vehicle_count,
+			c.remark, c.is_del, c.create_by, c.create_time, c.update_by, c.update_time
+		from tms_carrier c
+		left join (
+			select carrier_id, count(1) as driver_count
+			from tms_driver
+			where is_del = '0'
+			group by carrier_id
+		) d on d.carrier_id = c.carrier_id
+		left join (
+			select carrier_id, count(1) as vehicle_count
+			from tms_vehicle
+			where is_del = '0'
+			group by carrier_id
+		) v on v.carrier_id = c.carrier_id
 	</sql>
 
 
 	<select id="selectCarrierList" parameterType="com.tms.system.resource.domain.dto.TmsCarrierQuery" resultMap="TmsCarrierResult">
 		<include refid="selectCarrierVo"/>
-		where is_del = '0'
+		where c.is_del = '0'
 		<if test="contractSigned != null and contractSigned != ''">
-			AND contract_signed = #{contractSigned}
+			AND c.contract_signed = #{contractSigned}
 		</if>
 		<if test="status != null and status != ''">
-			AND status = #{status}
+			AND c.status = #{status}
 		</if>
 		<if test="carrierType != null and carrierType != ''">
-			AND carrier_type = #{carrierType}
+			AND c.carrier_type = #{carrierType}
 		</if>
 		<if test="carrierLevel != null and carrierLevel != ''">
-			AND carrier_level = #{carrierLevel}
+			AND c.carrier_level = #{carrierLevel}
 		</if>
 		<if test="keyword != null and keyword != ''">
 			AND (
-				carrier_name like concat('%', #{keyword}, '%')
-				or carrier_no like concat('%', #{keyword}, '%')
-				or contact_name like concat('%', #{keyword}, '%')
-				or contact_phone like concat('%', #{keyword}, '%')
+				c.carrier_name like concat('%', #{keyword}, '%')
+				or c.carrier_no like concat('%', #{keyword}, '%')
+				or c.contact_name like concat('%', #{keyword}, '%')
+				or c.contact_phone like concat('%', #{keyword}, '%')
 			)
 		</if>
 		<if test="beginCreateTime != null">
-			AND create_time &gt;= #{beginCreateTime}
+			AND c.create_time &gt;= #{beginCreateTime}
 		</if>
 		<if test="endCreateTime != null">
-			AND create_time &lt;= #{endCreateTime}
+			AND c.create_time &lt;= #{endCreateTime}
 		</if>
-		order by create_time desc
+		order by c.create_time desc
 	</select>
 
 	<select id="selectCarrierById" parameterType="Long" resultMap="TmsCarrierResult">
 		<include refid="selectCarrierVo"/>
-		where carrier_id = #{carrierId} and is_del = '0'
+		where c.carrier_id = #{carrierId} and c.is_del = '0'
 	</select>
 
 	<select id="checkCarrierNameUnique" resultMap="TmsCarrierResult">
-		<include refid="selectCarrierVo"/>
+		select carrier_id, carrier_name
+		from tms_carrier
 		where carrier_name = #{carrierName} and is_del = '0' limit 1
 	</select>
 

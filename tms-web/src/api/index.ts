@@ -24,7 +24,8 @@ export type Api = typeof import("./modules/user").default &
   typeof import("./modules/vehicle").default &
   typeof import("./modules/house").default &
   typeof import("./modules/order").default &
-  typeof import("./modules/contract").default;
+  typeof import("./modules/contract").default &
+  typeof import("./modules/tabulation").default;
 
 const api = Object.values(modules).reduce<Api>((acc, cur) => {
   return Object.assign(acc, cur as Partial<Api>);

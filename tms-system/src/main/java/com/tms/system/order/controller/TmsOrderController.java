@@ -4,6 +4,8 @@ import com.tms.common.annotation.Log;
 import com.tms.common.core.controller.BaseController;
 import com.tms.common.core.domain.AjaxResult;
 import com.tms.common.enums.BusinessType;
+import com.tms.system.resource.domain.dto.TmsDriverQuery;
+import com.tms.system.order.domain.dto.TmsOrderDispatchVehiclesReq;
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
 import com.tms.system.order.domain.vo.TmsOrderVo;
@@ -88,6 +90,7 @@ public class TmsOrderController extends BaseController {
      *
      */
     @PreAuthorize("@ss.hasPermi('order:delete')")
+    @Log(title = "订单管理", businessType = BusinessType.DELETE)
     @Operation(summary = "删除订单")
     @PostMapping("/delete")
     public AjaxResult delete(@RequestBody List<Long> ids) {
@@ -106,7 +109,6 @@ public class TmsOrderController extends BaseController {
      * @param ids  订单id集合
      */
     @PreAuthorize("@ss.hasPermi('order:take')")
-    @Log(title = "订单管理", businessType = BusinessType.UPDATE)
     @Operation(summary = "接单/取消接单")
     @PostMapping("/takeOrder/{type}")
     public AjaxResult takeOrder(@PathVariable("type") String type, @RequestBody List<Long> ids) {
@@ -114,5 +116,38 @@ public class TmsOrderController extends BaseController {
             return error("类型不能为空");
         }
         return success(orderService.takeOrderByIds(type, ids));
+    }
+
+    /**
+     * 调度
+     * @param dispatchVehiclesReq 调度信息
+     */
+    @PreAuthorize("@ss.hasPermi('order:take')")
+    @Operation(summary = "调度")
+    @PostMapping("/dispatchVehicles")
+    public AjaxResult dispatchVehicles(@RequestBody TmsOrderDispatchVehiclesReq dispatchVehiclesReq) {
+        orderService.dispatchVehicles(dispatchVehiclesReq);
+        return toAjax(true);
+    }
+
+    /**
+     * 调度时排除已有待发车、运输中运单的司机
+     */
+    @PreAuthorize("@ss.hasPermi('order:take')")
+    @Operation(summary = "查询占用中的司机")
+    @PostMapping("/occupiedDriverIds")
+    public AjaxResult occupiedDriverIds() {
+        return success(orderService.selectOccupiedDriverIds());
+    }
+
+    /**
+     * 调度可选的启用司机，已排除待发车和运输中的司机
+     */
+    @PreAuthorize("@ss.hasPermi('order:take')")
+    @Operation(summary = "查询可派司机")
+    @PostMapping("/availableDrivers")
+    public AjaxResult availableDrivers(@RequestBody(required = false) TmsDriverQuery query) {
+        startPage();
+        return getDataTable(orderService.selectAvailableDrivers(query));
     }
 }

@@ -28,6 +28,11 @@ public interface TmsCsgnContractMapper {
     TmsCsgnContractVO selectCsgnContractByOrderId(Long orderId);
 
     /**
+     * 按订单ID集合批量查询托运合同（含已逻辑删除，每单取最新一条）
+     */
+    List<TmsCsgnContractVO> selectCsgnContractByOrderIds(@Param("orderIds") List<Long> orderIds);
+
+    /**
      * 按合同编号查询（唯一性校验）
      */
     TmsCsgnContractVO checkContractNoUnique(@Param("contractNo") String contractNo);

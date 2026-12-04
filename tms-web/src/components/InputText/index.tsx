@@ -50,9 +50,13 @@ export default function InputText(props: InputTextProps) {
       return next
     }
 
+    // 接口常回填 null，textarea 受控 value 不能为 null
+    const value = rest.value == null ? "" : rest.value
+
     return (
       <Textarea
         {...rest}
+        value={value}
         onChange={(val, ctx) => {
           onChange?.(filter(val ?? ""), ctx)
         }}
@@ -77,10 +81,12 @@ export default function InputText(props: InputTextProps) {
     ...rest
   } = props
   const formatOptions = { filterSpace, decimalPlaces, positive, inputRule }
+  const value = rest.value == null ? "" : rest.value
 
   return (
     <Input
       {...rest}
+      value={value}
       onChange={(val, ctx) => {
         onChange?.(formatInputValue(val ?? "", formatOptions), ctx)
       }}

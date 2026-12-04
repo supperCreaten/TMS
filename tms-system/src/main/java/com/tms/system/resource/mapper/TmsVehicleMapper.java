@@ -35,6 +35,11 @@ public interface TmsVehicleMapper {
     TmsVehicleVo checkPlateNoUnique(@Param("plateNo") String plateNo);
 
     /**
+     * 批量查询已存在车牌号
+     */
+    List<String> selectExistingPlateNos(@Param("plateNos") List<String> plateNos);
+
+    /**
      * 按前缀查询最大车辆编号
      *
      * @param prefix 编号前缀
@@ -49,6 +54,11 @@ public interface TmsVehicleMapper {
      * @return 影响行数
      */
     int insertVehicle(TmsVehicleSaveReq vehicle);
+
+    /**
+     * 批量新增车辆
+     */
+    int batchInsertVehicle(@Param("list") List<TmsVehicleSaveReq> list);
 
     /**
      * 修改车辆

@@ -54,6 +54,30 @@ export function resolveCompanyFields(
   }
 }
 
+/** 司机状态（与后端 DriverStatusEnum 一致，0 为空闲，可派车） */
+export const DRIVER_STATUS_OPTIONS = [
+  { label: "空闲", value: "0" },
+  { label: "请假", value: "1" },
+  { label: "休息", value: "2" },
+  { label: "出车", value: "3" },
+  { label: "停用", value: "4" },
+]
+
+export function getDriverStatusTagTheme(status?: string | number) {
+  switch (String(status ?? "")) {
+    case "0":
+      return "success" as const
+    case "1":
+      return "warning" as const
+    case "3":
+      return "primary" as const
+    case "4":
+      return "danger" as const
+    default:
+      return "default" as const
+  }
+}
+
 /** 合作状态 */
 export const COOP_STATUS_OPTIONS = [
   { label: "启用", value: "0" },

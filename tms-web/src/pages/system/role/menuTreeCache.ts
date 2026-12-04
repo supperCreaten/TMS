@@ -1,28 +1,34 @@
 import api from "@/api"
 import type { MenuTreeNode } from "@/interface"
 
-let cache: MenuTreeNode[] | null = null
-let pending: Promise<MenuTreeNode[]> | null = null
+const cacheByKey = new Map<string, MenuTreeNode[]>()
+const pendingByKey = new Map<string, Promise<MenuTreeNode[]>>()
 
-/** 角色授权菜单树：进程内缓存，避免每次打开弹窗全量拉取 */
-export async function getRoleMenuTree(force = false): Promise<MenuTreeNode[]> {
-  if (!force && cache) return cache
-  if (!force && pending) return pending
+function cacheKey(roleId?: number | string) {
+  return roleId == null || roleId === "" ? "new" : String(roleId)
+}
 
-  pending = api
-    .getMenus()
+/** 角色授权菜单树（按角色范围缓存） */
+export async function getRoleMenuTree(force = false, roleId?: number | string): Promise<MenuTreeNode[]> {
+  const key = cacheKey(roleId)
+  if (!force && cacheByKey.has(key)) return cacheByKey.get(key) as MenuTreeNode[]
+  if (!force && pendingByKey.has(key)) return pendingByKey.get(key) as Promise<MenuTreeNode[]>
+
+  const pending = api
+    .getRoleMenuTree(roleId == null || roleId === "" ? undefined : { roleId })
     .then((res) => {
-      cache = Array.isArray(res) ? (res as MenuTreeNode[]) : []
-      return cache
+      const tree = Array.isArray(res) ? (res as MenuTreeNode[]) : []
+      cacheByKey.set(key, tree)
+      return tree
     })
     .finally(() => {
-      pending = null
+      pendingByKey.delete(key)
     })
-
+  pendingByKey.set(key, pending)
   return pending
 }
 
 export function clearRoleMenuTreeCache() {
-  cache = null
-  pending = null
+  cacheByKey.clear()
+  pendingByKey.clear()
 }

@@ -90,6 +90,14 @@ public interface SysMenuMapper {
     public SysMenuVo selectMenuById(Long menuId);
 
     /**
+     * 按菜单ID集合批量查询
+     *
+     * @param menuIds 菜单ID集合
+     * @return 菜单列表
+     */
+    public List<SysMenuVo> selectMenuByIds(@Param("menuIds") List<Long> menuIds);
+
+    /**
      * 是否存在菜单子节点
      *
      * @param menuId 菜单ID

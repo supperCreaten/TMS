@@ -162,7 +162,6 @@ export default function OrderWizard(props: { mode: PageType }) {
       {
         name: "remark",
         label: "备注",
-        rules: [{ required: true, message: "请输入备注" }],
         component: <InputText textarea clearable placeholder="请输入" autosize={{ minRows: 2, maxRows: 3 }} />,
         colProps: { xs: 12, xl: 12 },
       },

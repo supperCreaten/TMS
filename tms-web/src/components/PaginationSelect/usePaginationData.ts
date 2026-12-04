@@ -9,6 +9,7 @@ export type PaginationOption<T extends object, IdKey extends keyof T> = {
   label: TNode
   value: string | number
   id: T[IdKey]
+  row: T
 }
 
 export default function usePaginationData<T extends object, IdKey extends keyof T>(props: {
@@ -38,6 +39,7 @@ export default function usePaginationData<T extends object, IdKey extends keyof 
         label: typeof labelKey === "function" ? labelKey(row) : String(row[labelKey] ?? ""),
         value: typeof valueKey === "function" ? valueKey(row) : (row[valueKey] as string | number),
         id: row[idKey],
+        row,
       })),
     )
     setPageInfo({ total: data?.total ?? 0, pageNum, pageSize })

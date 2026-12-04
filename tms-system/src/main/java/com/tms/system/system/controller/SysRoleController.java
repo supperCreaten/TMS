@@ -138,6 +138,17 @@ public class SysRoleController extends BaseController
         return toAjax(roleService.updateRoleStatus(role));
     }
 
+    /**
+     * 角色授权菜单树：无权限模块不展示；有任一子权限则展示该菜单下全部按钮/页面/菜单
+     */
+    @PreAuthorize("@ss.hasAnyPermi('system:role:add,system:role:edit')")
+    @Operation(summary = "角色授权菜单树")
+    @GetMapping("/menuTree")
+    public AjaxResult menuTree(@RequestParam(required = false) Long roleId)
+    {
+        return success(menuService.selectRoleGrantMenuTree(getUserId(), roleId));
+    }
+
     /** 角色已分配菜单 */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Operation(summary = "查询角色菜单")
@@ -146,7 +157,7 @@ public class SysRoleController extends BaseController
     {
         java.util.Map<String, Object> data = new java.util.HashMap<>();
         data.put("checkedKeys", menuService.selectMenuListByRoleId(roleId));
-        data.put("menus", menuService.buildMenuTreeSelect(menuService.selectMenuList(getUserId())));
+        data.put("menus", menuService.selectRoleGrantMenuTree(getUserId(), roleId));
         return success(data);
     }
 

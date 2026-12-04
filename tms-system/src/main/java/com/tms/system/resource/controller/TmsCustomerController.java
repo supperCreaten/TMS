@@ -51,7 +51,7 @@ public class TmsCustomerController extends BaseController {
     @Operation(summary = "客户全量列表")
     @PostMapping("/allQuery")
     public AjaxResult allQuery() {
-        return success(customerService.selectCustomerList(new TmsCustomerQuery()));
+        return success(customerService.selectCustomerOptions());
     }
 
     /**

@@ -18,6 +18,7 @@ import com.tms.common.utils.StringUtils;
 import com.tms.common.utils.poi.ExcelImportCommitResult;
 import com.tms.common.utils.poi.ExcelImportHelper;
 import com.tms.common.utils.poi.ExcelUtil;
+import com.tms.system.resource.domain.enums.DriverStatusEnum;
 import com.tms.system.resource.domain.dto.TmsDriverQuery;
 import com.tms.system.resource.domain.dto.TmsDriverSaveReq;
 import com.tms.system.resource.domain.vo.TmsCarrierVo;
@@ -77,9 +78,7 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
      */
     @Override
     public int insertDriver(TmsDriverSaveReq req) {
-        if (StringUtils.isEmpty(req.getStatus())) {
-            req.setStatus("0");
-        }
+        normalizeStatus(req, true);
         fillCompanyByCarrier(req);
         req.setDriverNo(generateDriverNo());
         return driverMapper.insertDriver(req);
@@ -90,8 +89,22 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
      */
     @Override
     public int updateDriver(TmsDriverSaveReq req) {
+        normalizeStatus(req, false);
         fillCompanyByCarrier(req);
         return driverMapper.updateDriver(req);
+    }
+
+    /** 新增默认空闲；修改未传状态则不改。非法状态拒绝。 */
+    private void normalizeStatus(TmsDriverSaveReq req, boolean insert) {
+        if (StringUtils.isEmpty(req.getStatus())) {
+            if (insert) {
+                req.setStatus(DriverStatusEnum.IDLE.getCode());
+            }
+            return;
+        }
+        if (DriverStatusEnum.getByCode(req.getStatus()) == null) {
+            throw new ServiceException("司机状态不正确");
+        }
     }
 
     /**
@@ -146,6 +159,27 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
             List<TmsDriverSaveReq> toInsert = new ArrayList<>();
             Set<String> pendingPhones = new HashSet<>();
             Set<String> pendingIdCards = new HashSet<>();
+
+            List<String> importPhones = new ArrayList<>();
+            List<String> importIdCards = new ArrayList<>();
+            for (TmsDriverVo vo : vos) {
+                if (vo == null) {
+                    continue;
+                }
+                if (StringUtils.isNotEmpty(vo.getPhone())) {
+                    importPhones.add(vo.getPhone());
+                }
+                if (StringUtils.isNotEmpty(vo.getIdCardNo())) {
+                    importIdCards.add(vo.getIdCardNo());
+                }
+            }
+            Set<String> existingPhones = importPhones.isEmpty()
+                    ? new HashSet<>()
+                    : new HashSet<>(driverMapper.selectExistingPhones(importPhones));
+            Set<String> existingIdCards = importIdCards.isEmpty()
+                    ? new HashSet<>()
+                    : new HashSet<>(driverMapper.selectExistingIdCards(importIdCards));
+
             for (int i = 0; i < vos.size(); i++) {
                 int sheetRow = i + 1;
                 TmsDriverVo vo = vos.get(i);
@@ -156,21 +190,23 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
                 }
                 TmsDriverSaveReq req = fromImportVo(vo);
                 if (StringUtils.isEmpty(req.getStatus())) {
-                    req.setStatus("0");
+                    req.setStatus(DriverStatusEnum.IDLE.getCode());
+                } else if (DriverStatusEnum.getByCode(req.getStatus()) == null) {
+                    messages.add("司机状态不正确");
                 }
                 String phone = req.getPhone();
                 String idCardNo = req.getIdCardNo();
                 if (StringUtils.isNotEmpty(phone)) {
                     if (pendingPhones.contains(phone)) {
                         messages.add("导入文件中手机号重复");
-                    } else if (!checkPhoneUnique(req)) {
+                    } else if (existingPhones.contains(phone)) {
                         messages.add("手机号「" + phone + "」已存在");
                     }
                 }
                 if (StringUtils.isNotEmpty(idCardNo)) {
                     if (pendingIdCards.contains(idCardNo)) {
                         messages.add("导入文件中身份证号重复");
-                    } else if (!checkIdCardUnique(req)) {
+                    } else if (existingIdCards.contains(idCardNo)) {
                         messages.add("身份证号「" + idCardNo + "」已存在");
                     }
                 }
@@ -191,8 +227,17 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
                 result.setMessage("校验未全部通过，未入库。失败 " + errors.size() + " 条，请下载错误日志");
                 return result;
             }
-            for (TmsDriverSaveReq item : toInsert) {
-                insertDriver(item);
+            if (!toInsert.isEmpty()) {
+                int nextSeq = nextDriverSeq();
+                String prefix = "SJ" + new SimpleDateFormat("yyyyMMdd").format(new Date());
+                for (TmsDriverSaveReq item : toInsert) {
+                    fillCompanyByCarrier(item);
+                    if (StringUtils.isEmpty(item.getStatus())) {
+                        item.setStatus(DriverStatusEnum.IDLE.getCode());
+                    }
+                    item.setDriverNo(prefix + String.format("%04d", nextSeq++));
+                }
+                driverMapper.batchInsertDriver(toInsert);
             }
             result.setSuccessCount(toInsert.size());
             if (errors.isEmpty()) {
@@ -234,16 +279,21 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
     /** 生成司机编号：SJ + yyyyMMdd + 4位序号 */
     private String generateDriverNo() {
         String prefix = "SJ" + new SimpleDateFormat("yyyyMMdd").format(new Date());
+        return prefix + String.format("%04d", nextDriverSeq());
+    }
+
+    /** 取当天下一个司机序号（导入批量时只查一次 max） */
+    private int nextDriverSeq() {
+        String prefix = "SJ" + new SimpleDateFormat("yyyyMMdd").format(new Date());
         String maxNo = driverMapper.selectMaxDriverNoByPrefix(prefix);
-        int seq = 1;
         if (StringUtils.isNotEmpty(maxNo) && maxNo.length() >= prefix.length() + 4) {
             try {
-                seq = Integer.parseInt(maxNo.substring(prefix.length())) + 1;
+                return Integer.parseInt(maxNo.substring(prefix.length())) + 1;
             } catch (NumberFormatException ignored) {
-                seq = 1;
+                return 1;
             }
         }
-        return prefix + String.format("%04d", seq);
+        return 1;
     }
 
     /** Excel 导入行 → SaveReq */

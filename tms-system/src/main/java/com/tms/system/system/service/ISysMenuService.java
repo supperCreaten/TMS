@@ -44,6 +44,15 @@ public interface ISysMenuService {
     List<SysMenuVo> selectAllMenuList();
 
     /**
+     * 角色授权菜单树：
+     * 无权限的模块不展示；若某菜单下仅有按钮/页面/菜单任一权限，则展开该菜单下全部子节点。
+     *
+     * @param userId 当前用户
+     * @param roleId 编辑中的角色，新增时传 null
+     */
+    List<SysMenuVo> selectRoleGrantMenuTree(Long userId, Long roleId);
+
+    /**
      * 根据用户ID查询权限
      *
      * @param userId 用户ID

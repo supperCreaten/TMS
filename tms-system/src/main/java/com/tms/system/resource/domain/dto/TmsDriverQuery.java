@@ -18,6 +18,12 @@ public class TmsDriverQuery {
     /** 状态 */
     private String status;
 
+    /**
+     * 为 true 时排除已有待发车、运输中运单的司机。
+     * 仅调度选本趟司机时传入。
+     */
+    private Boolean excludeOccupied;
+
     /** 创建开始日期 */
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date beginCreateTime;

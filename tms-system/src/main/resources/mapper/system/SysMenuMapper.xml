@@ -68,7 +68,7 @@
 		       CAST(m.menu_type AS CHAR) as menu_type, m.hidden, m.status, ifnull(m.perms,'') as perms, m.icon, m.order_num, m.create_time
 		from sys_menu m
 		where m.menu_type in ('0', '1', '3') and m.status = 0 and m.is_del = '0'
-		order by m.parent_id, m.order_num
+		order by m.parent_id, m.order_num, m.menu_id
 	</select>
 	
 	<sql id="sameOrgUserRole">
@@ -114,7 +114,7 @@
 			 left join sys_user u on ur.user_id = u.user_id
 		where u.user_id = #{userId} and m.menu_type in ('0', '1', '2', '3') and m.status = 0 and m.is_del = '0' AND ro.status = 0 and ro.is_del = '0'
 		<include refid="sameOrgUserRole"/>
-		order by m.parent_id, m.order_num
+		order by m.parent_id, m.order_num, m.menu_id
 	</select>
 	
 	<select id="selectMenuListByRoleId" resultType="Long">
@@ -157,6 +157,15 @@
 	<select id="selectMenuById" parameterType="Long" resultMap="SysMenuResult">
 		<include refid="selectMenuVo"/>
 		where menu_id = #{menuId}
+	</select>
+
+	<select id="selectMenuByIds" resultMap="SysMenuResult">
+		<include refid="selectMenuVo"/>
+		where menu_id in
+		<foreach collection="menuIds" item="menuId" open="(" separator="," close=")">
+			#{menuId}
+		</foreach>
+		order by parent_id, order_num, menu_id
 	</select>
 	
 	<select id="hasChildByMenuId" resultType="Integer">

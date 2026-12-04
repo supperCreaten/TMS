@@ -30,6 +30,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="createTime"         column="create_time"          />
 	</resultMap>
 
+	<!-- 列表轻量字段：不含证件照等大字段 -->
+	<sql id="selectDriverListVo">
+		select d.driver_id, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
+			d.license_type, d.driving_years, d.emergency_contact, d.emergency_phone,
+			d.carrier_id, ifnull(d.company_name, c.carrier_name) as carrier_name,
+			d.company_id, ifnull(d.company_name, c.carrier_name) as company_name, d.address,
+			d.status, d.remark, d.is_del, d.create_by, d.create_time, d.update_by, d.update_time
+		from tms_driver d
+		left join tms_carrier c on c.carrier_id = d.carrier_id and c.is_del = '0'
+	</sql>
+
 	<sql id="selectDriverVo">
 		select d.driver_id, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
 			d.license_type, d.driving_years, d.emergency_contact, d.emergency_phone,
@@ -42,7 +53,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</sql>
 
 	<select id="selectDriverList" parameterType="com.tms.system.resource.domain.dto.TmsDriverQuery" resultMap="TmsDriverResult">
-		<include refid="selectDriverVo"/>
+		<include refid="selectDriverListVo"/>
 		where d.is_del = '0'
 		<if test="licenseType != null and licenseType != ''">
 			AND d.license_type = #{licenseType}
@@ -55,6 +66,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="status != null and status != ''">
 			AND d.status = #{status}
+		</if>
+		<if test="excludeOccupied != null and excludeOccupied">
+			AND NOT EXISTS (
+				select 1 from tms_waybill w
+				where w.is_del = '0'
+					and w.driver_id = d.driver_id
+					and w.waybill_status in ('pending_depart', 'in_transit')
+			)
 		</if>
 		<if test="beginCreateTime != null">
 			AND d.create_time &gt;= #{beginCreateTime}
@@ -71,13 +90,27 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 
 	<select id="checkPhoneUnique" resultMap="TmsDriverResult">
-		<include refid="selectDriverVo"/>
-		where d.phone = #{phone} and d.is_del = '0' limit 1
+		select d.driver_id, d.phone from tms_driver d where d.phone = #{phone} and d.is_del = '0' limit 1
 	</select>
 
 	<select id="checkIdCardUnique" resultMap="TmsDriverResult">
-		<include refid="selectDriverVo"/>
-		where d.id_card_no = #{idCardNo} and d.is_del = '0' limit 1
+		select d.driver_id, d.id_card_no from tms_driver d where d.id_card_no = #{idCardNo} and d.is_del = '0' limit 1
+	</select>
+
+	<select id="selectExistingPhones" resultType="String">
+		select phone from tms_driver
+		where is_del = '0' and phone in
+		<foreach collection="phones" item="phone" open="(" separator="," close=")">
+			#{phone}
+		</foreach>
+	</select>
+
+	<select id="selectExistingIdCards" resultType="String">
+		select id_card_no from tms_driver
+		where is_del = '0' and id_card_no in
+		<foreach collection="idCards" item="idCard" open="(" separator="," close=")">
+			#{idCard}
+		</foreach>
 	</select>
 
 	<select id="selectMaxDriverNoByPrefix" resultType="String">
@@ -116,6 +149,22 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="remark != null and remark != ''">#{remark},</if>
 			'0', #{createBy}, #{updateBy}, sysdate(), sysdate()
 		)
+	</insert>
+
+	<insert id="batchInsertDriver">
+		insert into tms_driver(
+			driver_no, driver_name, id_card_no, gender, phone, license_type, driving_years,
+			emergency_contact, emergency_phone, carrier_id, company_id, company_name, address,
+			status, remark, is_del, create_by, update_by, create_time, update_time
+		) values
+		<foreach collection="list" item="item" separator=",">
+			(
+				#{item.driverNo}, #{item.driverName}, #{item.idCardNo}, #{item.gender}, #{item.phone}, #{item.licenseType},
+				#{item.drivingYears}, #{item.emergencyContact}, #{item.emergencyPhone},
+				#{item.carrierId}, #{item.companyId}, #{item.companyName}, #{item.address},
+				#{item.status}, #{item.remark}, '0', #{item.createBy}, #{item.updateBy}, sysdate(), sysdate()
+			)
+		</foreach>
 	</insert>
 
 	<update id="updateDriver" parameterType="com.tms.system.resource.domain.dto.TmsDriverSaveReq">

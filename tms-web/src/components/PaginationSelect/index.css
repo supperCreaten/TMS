@@ -12,6 +12,7 @@
 
 .t-select__dropdown .t-popup__content.pagination-select__popup .t-pagination {
   flex: none;
+  justify-content: space-between;
   margin: 0;
   padding: 8px;
   border-top: 1px solid var(--td-component-stroke);

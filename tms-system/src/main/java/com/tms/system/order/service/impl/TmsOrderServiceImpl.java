@@ -7,10 +7,7 @@ import com.tms.system.contract.domain.dto.TmsCsgnContractSaveDTO;
 import com.tms.system.contract.domain.vo.TmsCsgnContractVO;
 import com.tms.system.contract.mapper.TmsCsgnContractMapper;
 import com.tms.system.contract.service.TmsCsgnContractService;
-import com.tms.system.order.domain.dto.TmsOrderCargoSaveReq;
-import com.tms.system.order.domain.dto.TmsOrderQuery;
-import com.tms.system.order.domain.dto.TmsOrderSaveReq;
-import com.tms.system.order.domain.dto.TmsOrderTakeReq;
+import com.tms.system.order.domain.dto.*;
 import com.tms.system.order.domain.enums.OrderStatus;
 import com.tms.system.order.domain.vo.TmsOrderCargoVo;
 import com.tms.system.order.domain.vo.TmsOrderTakeResultVo;
@@ -18,9 +15,19 @@ import com.tms.system.order.domain.vo.TmsOrderVo;
 import com.tms.system.order.mapper.TmsOrderCargoMapper;
 import com.tms.system.order.mapper.TmsOrderMapper;
 import com.tms.system.order.service.ITmsOrderService;
+import com.tms.system.resource.domain.dto.TmsDriverQuery;
+import com.tms.system.resource.domain.enums.DriverStatusEnum;
+import com.tms.system.resource.domain.enums.VehicleStatusEnum;
 import com.tms.system.resource.domain.vo.TmsCarrierVo;
+import com.tms.system.resource.domain.vo.TmsDriverVo;
+import com.tms.system.resource.domain.vo.TmsVehicleVo;
 import com.tms.system.resource.mapper.TmsCarrierMapper;
+import com.tms.system.resource.mapper.TmsDriverMapper;
+import com.tms.system.resource.mapper.TmsVehicleMapper;
 import com.tms.system.system.service.OrgAccessService;
+import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
+import com.tms.system.tabulation.domain.enums.TabulationStatus;
+import com.tms.system.tabulation.service.ITmsTabulationService;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -29,11 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -66,6 +69,15 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
 
     @Autowired
     private TmsCarrierMapper carrierMapper;
+
+    @Autowired
+    private TmsVehicleMapper vehicleMapper;
+
+    @Autowired
+    private TmsDriverMapper driverMapper;
+
+    @Autowired
+    private ITmsTabulationService tabulationService;
 
     private static @NonNull TmsCsgnContractSaveDTO createTmsCsgnContractSaveDTO(TmsOrderVo tmsOrderVo) {
         TmsCsgnContractSaveDTO tmsCsgnContractSaveDTO = new TmsCsgnContractSaveDTO();
@@ -114,7 +126,69 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         if (safeQuery.getCarrierId() != null) {
             safeQuery.setIncludeUnassignedPending(Boolean.TRUE);
         }
-        return tmsOrderMapper.selectOrderList(safeQuery);
+        List<TmsOrderVo> list = tmsOrderMapper.selectOrderList(safeQuery);
+        fillCargoAgg(list);
+        return list;
+    }
+
+    /**
+     * 详情已有货物明细时，内存汇总件数/重量
+     */
+    private void fillTotalsFromCargoList(TmsOrderVo order, List<TmsOrderCargoVo> cargoList) {
+        BigDecimal totalQuantity = BigDecimal.ZERO;
+        BigDecimal totalWeight = BigDecimal.ZERO;
+        String cargoType = null;
+        if (cargoList != null) {
+            for (TmsOrderCargoVo cargo : cargoList) {
+                if (cargo == null) {
+                    continue;
+                }
+                if (cargoType == null) {
+                    cargoType = cargo.getCargoType();
+                }
+                if (cargo.getQuantity() != null) {
+                    totalQuantity = totalQuantity.add(cargo.getQuantity());
+                }
+                if (cargo.getWeight() != null) {
+                    totalWeight = totalWeight.add(cargo.getWeight());
+                }
+            }
+        }
+        order.setTotalQuantity(totalQuantity);
+        order.setTotalWeight(totalWeight);
+        order.setCargoType(cargoType);
+    }
+
+    /**
+     * 分页后按本页 orderId 批量回填货物汇总，避免列表 SQL 全表聚合
+     */
+    private void fillCargoAgg(List<TmsOrderVo> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        List<Long> orderIds = list.stream()
+                .map(TmsOrderVo::getOrderId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (orderIds.isEmpty()) {
+            return;
+        }
+        Map<Long, TmsOrderCargoVo> aggMap = tmsOrderCargoMapper.selectCargoAggByOrderIds(orderIds).stream()
+                .filter(Objects::nonNull)
+                .filter(item -> item.getOrderId() != null)
+                .collect(Collectors.toMap(TmsOrderCargoVo::getOrderId, Function.identity(), (a, b) -> a));
+        for (TmsOrderVo order : list) {
+            TmsOrderCargoVo agg = aggMap.get(order.getOrderId());
+            if (agg == null) {
+                order.setTotalQuantity(BigDecimal.ZERO);
+                order.setTotalWeight(BigDecimal.ZERO);
+                continue;
+            }
+            order.setTotalQuantity(agg.getQuantity() != null ? agg.getQuantity() : BigDecimal.ZERO);
+            order.setTotalWeight(agg.getWeight() != null ? agg.getWeight() : BigDecimal.ZERO);
+            order.setCargoType(agg.getCargoType());
+        }
     }
 
     /**
@@ -178,6 +252,7 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             TmsOrderVo orderVos = tmsOrderMapper.selectOrderById(orderId);
             List<TmsOrderCargoVo> cargoList = tmsOrderCargoMapper.selectCargoListByOrderId(orderId);
             orderVos.setCargoList(cargoList);
+            fillTotalsFromCargoList(orderVos, cargoList);
             return orderVos;
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -280,10 +355,16 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             orderTakeReq.setCarrierId(companyId);
             tmsOrderMapper.takeOrderByIds(orderTakeReq);
 
+            Map<Long, TmsCsgnContractVO> contractMap = csgnContractMapper.selectCsgnContractByOrderIds(actionableIds)
+                    .stream()
+                    .filter(Objects::nonNull)
+                    .filter(item -> item.getOrderId() != null)
+                    .collect(Collectors.toMap(TmsCsgnContractVO::getOrderId, Function.identity(), (a, b) -> a));
+
             for (Long orderId : actionableIds) {
                 TmsOrderVo order = orderMap.get(orderId);
                 String orderNo = StringUtils.isNotEmpty(order.getOrderNo()) ? order.getOrderNo() : String.valueOf(orderId);
-                TmsCsgnContractVO contract = csgnContractMapper.selectCsgnContractByOrderId(orderId);
+                TmsCsgnContractVO contract = contractMap.get(orderId);
                 if (isTake) {
                     order.setCarrierId(companyId);
                     order.setCarrierName(carrierName);
@@ -355,5 +436,150 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             }
         }
         return sb.toString();
+    }
+    @Override
+    public List<Long> selectOccupiedDriverIds() {
+        return tabulationService.selectOccupiedDriverIds();
+    }
+
+    @Override
+    public List<TmsDriverVo> selectAvailableDrivers(TmsDriverQuery query) {
+        TmsDriverQuery safeQuery = query == null ? new TmsDriverQuery() : query;
+        safeQuery.setStatus("0");
+        safeQuery.setExcludeOccupied(Boolean.TRUE);
+        return driverMapper.selectDriverList(safeQuery);
+    }
+
+    /**
+     * 派车：一辆车一名司机生成一张运单。多件货物选了同一辆车，就装在这张运单上。
+     * 只把实际司机写到运单上，不改车辆档案的绑定司机。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void dispatchVehicles(TmsOrderDispatchVehiclesReq dispatchVehiclesReq) {
+        Long orderId = dispatchVehiclesReq.getOrderId();
+        if (orderId == null) {
+            throw new ServiceException("订单id不能为空");
+        }
+        List<TmsOrderCargoSaveReq> cargoList = dispatchVehiclesReq.getCargoList();
+        if (cargoList == null || cargoList.isEmpty()) {
+            throw new ServiceException("货物明细不能为空");
+        }
+        TmsOrderVo order = tmsOrderMapper.selectOrderById(orderId);
+        if (order == null) {
+            throw new ServiceException("订单不存在");
+        }
+        if (!OrderStatus.ACCEPTED.getCode().equals(order.getOrderStatus())) {
+            throw new ServiceException("只有已接单的订单可以派车");
+        }
+        Set<Long> orderCargoIds = tmsOrderCargoMapper.selectCargoListByOrderId(orderId).stream()
+                .map(TmsOrderCargoVo::getCargoId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        List<DispatchAssignment> assignments = new ArrayList<>();
+        Map<String, Long> driverByVehicle = new LinkedHashMap<>();
+        Map<Long, String> vehicleByDriver = new LinkedHashMap<>();
+        for (TmsOrderCargoSaveReq cargo : cargoList) {
+            DispatchAssignment assignment = resolveAssignment(cargo, orderCargoIds);
+            String vehicleKey = String.valueOf(assignment.vehicle.getVehicleId());
+            Long driverId = assignment.driver.getDriverId();
+            Long boundDriver = driverByVehicle.putIfAbsent(vehicleKey, driverId);
+            if (boundDriver != null && !boundDriver.equals(driverId)) {
+                throw new ServiceException(String.format("车辆「%s」本趟只能指定一名司机", plateOf(assignment.vehicle)));
+            }
+            String boundVehicle = vehicleByDriver.putIfAbsent(driverId, vehicleKey);
+            if (boundVehicle != null && !boundVehicle.equals(vehicleKey)) {
+                throw new ServiceException(String.format("司机「%s」不能同时派给多辆车", assignment.driver.getDriverName()));
+            }
+            assignments.add(assignment);
+        }
+
+        Map<String, List<DispatchAssignment>> groups = new LinkedHashMap<>();
+        for (DispatchAssignment assignment : assignments) {
+            groups.computeIfAbsent(String.valueOf(assignment.vehicle.getVehicleId()), key -> new ArrayList<>())
+                    .add(assignment);
+        }
+        List<String> waybillNos = new ArrayList<>();
+        for (List<DispatchAssignment> group : groups.values()) {
+            DispatchAssignment first = group.get(0);
+            TmsTabulationSaveReq waybill = new TmsTabulationSaveReq();
+            waybill.setOrderId(order.getOrderId());
+            waybill.setOrderNo(order.getOrderNo());
+            waybill.setWaybillStatus(TabulationStatus.PENDING_DEPART.getCode());
+            waybill.setDriverId(first.driver.getDriverId());
+            waybill.setDriverName(first.driver.getDriverName());
+            waybill.setDriverPhone(first.driver.getPhone());
+            waybill.setPlateNo(first.vehicle.getPlateNo());
+            waybill.setVehicleId(String.valueOf(first.vehicle.getVehicleId()));
+            tabulationService.insertTabulation(waybill);
+            if (waybill.getWaybillId() == null) {
+                throw new ServiceException("运单生成失败");
+            }
+            for (DispatchAssignment assignment : group) {
+                tmsOrderCargoMapper.updateCargoDispatch(assignment.cargo.getCargoId(),
+                        String.valueOf(assignment.vehicle.getVehicleId()), waybill.getWaybillId());
+            }
+            waybillNos.add(waybill.getWaybillNo());
+        }
+
+        TmsOrderSaveReq orderSaveReq = new TmsOrderSaveReq();
+        orderSaveReq.setOrderId(orderId);
+        orderSaveReq.setOrderStatus(OrderStatus.PENDING_DEPART.getCode());
+        orderSaveReq.setWaybillNo(String.join(",", waybillNos));
+        tmsOrderMapper.updateOrder(orderSaveReq);
+    }
+
+    private DispatchAssignment resolveAssignment(TmsOrderCargoSaveReq cargo, Set<Long> orderCargoIds) {
+        if (cargo.getCargoId() == null || !orderCargoIds.contains(cargo.getCargoId())) {
+            throw new ServiceException("货物不属于该订单");
+        }
+        if (StringUtils.isEmpty(cargo.getVehicleId())) {
+            throw new ServiceException("请选择车辆");
+        }
+        Long vehicleId;
+        try {
+            vehicleId = Long.valueOf(cargo.getVehicleId());
+        } catch (NumberFormatException ex) {
+            throw new ServiceException("车辆不正确");
+        }
+        TmsVehicleVo vehicle = vehicleMapper.selectVehicleById(vehicleId);
+        if (vehicle == null) {
+            throw new ServiceException("车辆不存在");
+        }
+        if (!VehicleStatusEnum.IDLE.getCode().equals(vehicle.getStatus())) {
+            throw new ServiceException(String.format("车辆「%s」当前不是空闲状态", plateOf(vehicle)));
+        }
+        Long driverId = cargo.getDriverId() != null ? cargo.getDriverId() : vehicle.getDriverId();
+        if (driverId == null) {
+            throw new ServiceException(String.format("车辆「%s」未指定本趟司机", plateOf(vehicle)));
+        }
+        TmsDriverVo driver = driverMapper.selectDriverById(driverId);
+        if (driver == null) {
+            throw new ServiceException("司机不存在");
+        }
+        if (!DriverStatusEnum.IDLE.getCode().equals(driver.getStatus())) {
+            throw new ServiceException(String.format("司机「%s」当前不是空闲状态，请另选司机", driver.getDriverName()));
+        }
+        if (tabulationService.countOccupiedByDriverId(driverId) > 0) {
+            throw new ServiceException(String.format("司机「%s」已有待发车或运输中的运单，请另选司机", driver.getDriverName()));
+        }
+        return new DispatchAssignment(cargo, vehicle, driver);
+    }
+
+    private static String plateOf(TmsVehicleVo vehicle) {
+        return StringUtils.isNotEmpty(vehicle.getPlateNo()) ? vehicle.getPlateNo() : String.valueOf(vehicle.getVehicleId());
+    }
+
+    private static final class DispatchAssignment {
+        private final TmsOrderCargoSaveReq cargo;
+        private final TmsVehicleVo vehicle;
+        private final TmsDriverVo driver;
+
+        private DispatchAssignment(TmsOrderCargoSaveReq cargo, TmsVehicleVo vehicle, TmsDriverVo driver) {
+            this.cargo = cargo;
+            this.vehicle = vehicle;
+            this.driver = driver;
+        }
     }
 }

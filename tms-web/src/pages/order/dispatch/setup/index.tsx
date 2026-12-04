@@ -15,21 +15,19 @@ import {
 import api from "@/api"
 import BasicDialog from "@/components/BasicDialog"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
-import EditableSelectCell from "@/components/EditableSelectCell"
-import type { OrderCargoItem, OrderDetail } from "@/interface"
+import type { OrderCargoItem, OrderDetail, VehicleRow } from "@/interface"
 import { getOrderStatusTagTheme } from "@/pages/order/constants"
 import {
   DISPATCH_SETTLE_OPTIONS,
-  DISPATCH_VEHICLE_LENGTH_OPTIONS,
-  DISPATCH_VEHICLE_TYPE_OPTIONS,
   formatRegionText,
   maskPhone,
   SCHEDULING_METHOD,
   type DispatchCargoRow,
   type SchedulingMethod,
 } from "../constants"
-import { requestActiveDrivers, toDriverSelectOptions } from "../driverRequest"
-import VehicleAssignCell, { DriverOptionsContext, type DriverSelectOption } from "./VehicleAssignCell"
+import VehicleAssignCell, { GrabVehicleCascader } from "./VehicleAssignCell"
+import { applySharedTrip, isSharedDriverLocked, isSharedVehicle } from "./shareTrip"
+import { buildAssignCascadeOptions } from "./vehicleCascade"
 import "./index.css"
 
 type DispatchSetupProps = {
@@ -51,8 +49,8 @@ type GrabFormValues = {
 
 const DATE_PICKER_STYLE = { width: 280 }
 const INPUT_NUMBER_STYLE = { width: 280 }
-const TABLE_PROPS = { size: "small" as const, maxHeight: 220 }
-const EMPTY_DRIVER_OPTIONS: DriverSelectOption[] = []
+const TABLE_PROPS = { size: "small" as const, maxHeight: 260 }
+const EMPTY_OCCUPIED_DRIVERS = new Set<string>()
 
 function toDispatchCargoRow(item: OrderCargoItem, index: number): DispatchCargoRow {
   return {
@@ -61,7 +59,8 @@ function toDispatchCargoRow(item: OrderCargoItem, index: number): DispatchCargoR
     cargoName: item.cargoName || "-",
     quantity: item.quantity != null ? String(item.quantity) : "-",
     weight: item.weight != null ? String(item.weight) : "-",
-    unitText: item.unitText || item.unit || "-",
+    unitText: item.unitText || "-",
+    unit: item.unit || "-",
     vehicleType: "不限",
     vehicleLength: "不限",
   }
@@ -82,21 +81,21 @@ export default function DispatchSetup(props: DispatchSetupProps) {
   const { visible, orderId, schedulingMethod, title, onCancel, onBack, onSuccess } = props
   const isAssign = schedulingMethod === SCHEDULING_METHOD.assign
   const tableRef = useRef<BasicTableRef<DispatchCargoRow>>(null)
-  const pendingCargoRef = useRef<DispatchCargoRow[]>([])
   const orderRequestIdRef = useRef(0)
-  const driverRequestIdRef = useRef(0)
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [detail, setDetail] = useState<OrderDetail | null>(null)
-  const [driverOptions, setDriverOptions] = useState<DriverSelectOption[]>(EMPTY_DRIVER_OPTIONS)
+  const [cargoRows, setCargoRows] = useState<DispatchCargoRow[]>([])
+  const [occupiedDriverIds, setOccupiedDriverIds] = useState<Set<string>>(EMPTY_OCCUPIED_DRIVERS)
+  const [idleVehicles, setIdleVehicles] = useState<VehicleRow[]>([])
 
-  // 拉取订单详情（竞态取消 + 关闭时清理）
   useEffect(() => {
     if (!visible) {
       setDetail(null)
-      pendingCargoRef.current = []
-      setDriverOptions(EMPTY_DRIVER_OPTIONS)
+      setCargoRows([])
+      setOccupiedDriverIds(EMPTY_OCCUPIED_DRIVERS)
+      setIdleVehicles([])
       return
     }
     if (!orderId) {
@@ -107,14 +106,20 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     const requestId = ++orderRequestIdRef.current
     let cancelled = false
     setLoading(true)
-
-    void api
-      .getOrderDetail(orderId)
-      .then((res) => {
+    const occupiedRequest = isAssign
+      ? api.occupiedDriverIds().catch(() => [] as Array<string | number>)
+      : Promise.resolve([] as Array<string | number>)
+    const vehicleRequest = isAssign
+      ? api.vehiclePageQuery<VehicleRow>({ pageNum: 1, pageSize: 500, status: "0" }).catch(() => ({ total: 0, rows: [] as VehicleRow[] }))
+      : Promise.resolve({ total: 0, rows: [] as VehicleRow[] })
+    Promise.all([api.getOrderDetail(orderId), occupiedRequest, vehicleRequest])
+      .then(([res, occupiedIds, vehiclePage]) => {
         if (cancelled || requestId !== orderRequestIdRef.current) return
         setDetail(res ?? null)
+        setOccupiedDriverIds(new Set((occupiedIds ?? []).map((id) => String(id))))
+        setIdleVehicles(Array.isArray(vehiclePage?.rows) ? vehiclePage.rows : [])
         const cargoList = Array.isArray(res?.cargoList) ? res.cargoList : []
-        pendingCargoRef.current = cargoList.map((item, index) => toDispatchCargoRow(item, index))
+        setCargoRows(cargoList.map((item, index) => toDispatchCargoRow(item, index)))
         form.reset()
         form.setFieldsValue({
           loadTime: undefined,
@@ -131,39 +136,24 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     return () => {
       cancelled = true
     }
-  }, [visible, orderId, form])
+  }, [visible, orderId, form, isAssign])
 
-  // loading 结束后写入表格，避免 ref 未就绪；不依赖 detail，防止多余 setTableData
+  const assignCascade = useMemo(
+    () => buildAssignCascadeOptions(idleVehicles, occupiedDriverIds),
+    [idleVehicles, occupiedDriverIds],
+  )
+
   useEffect(() => {
     if (!visible || loading) return
-    tableRef.current?.setTableData(pendingCargoRef.current)
-  }, [visible, loading])
-
-  // 指派模式：弹窗级一次加载司机，多行共享 options
-  useEffect(() => {
-    if (!visible || !isAssign) {
-      setDriverOptions(EMPTY_DRIVER_OPTIONS)
-      return
-    }
-    const requestId = ++driverRequestIdRef.current
-    let cancelled = false
-    requestActiveDrivers().then((data) => {
-      if (cancelled || requestId !== driverRequestIdRef.current) return
-      setDriverOptions(toDriverSelectOptions(data?.rows))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [visible, isAssign])
+    tableRef.current?.setTableData(cargoRows)
+  }, [visible, loading, cargoRows])
 
   const commitCargoPatch = useCallback((rowId: string | number, patch: Record<string, string>) => {
-    tableRef.current?.updateRowByKey(rowId, patch as Partial<DispatchCargoRow>)
+    setCargoRows((prev) => prev.map((row) => (row.id === String(rowId) ? { ...row, ...patch } : row)))
   }, [])
 
-  const commitDriverPatch = useCallback((rowId: string | number, patch: Partial<DispatchCargoRow>) => {
-    console.log(rowId, patch);
-    
-    tableRef.current?.updateRowByKey(rowId, patch)
+  const commitAssignPatch = useCallback((rowId: string | number, patch: Partial<DispatchCargoRow>) => {
+    setCargoRows((prev) => applySharedTrip(prev, String(rowId), patch))
   }, [])
 
   const columns = useMemo<TableProps<DispatchCargoRow>["columns"]>(() => {
@@ -174,51 +164,49 @@ export default function DispatchSetup(props: DispatchSetupProps) {
       { title: "单位", colKey: "unitText", width: 80, align: "center" },
     ]
 
-    if (!isAssign)
+    if (!isAssign) {
       return [
         ...base,
         {
-          title: "车辆类型",
+          title: "需求车型",
           colKey: "vehicleType",
-          width: 140,
+          width: 280,
           cell: ({ row }) => (
-            <EditableSelectCell
+            <GrabVehicleCascader
               rowId={row.id}
-              field="vehicleType"
-              value={row.vehicleType}
-              options={DISPATCH_VEHICLE_TYPE_OPTIONS}
-              placeholder="请选择"
-              onCommit={commitCargoPatch}
-            />
-          ),
-        },
-        {
-          title: "车长",
-          colKey: "vehicleLength",
-          width: 120,
-          cell: ({ row }) => (
-            <EditableSelectCell
-              rowId={row.id}
-              field="vehicleLength"
-              value={row.vehicleLength}
-              options={DISPATCH_VEHICLE_LENGTH_OPTIONS}
-              placeholder="请选择"
+              vehicleType={row.vehicleType}
+              vehicleLength={row.vehicleLength}
               onCommit={commitCargoPatch}
             />
           ),
         },
       ]
+    }
 
     return [
       ...base,
       {
         title: "指派车辆",
         colKey: "vehicleName",
-        width: 220,
-        cell: ({ row }) => <VehicleAssignCell rowId={row.id} value={row.vehicleName} onCommit={commitDriverPatch} />,
+        width: 420,
+        cell: ({ row }) => {
+          const shared = isSharedVehicle(cargoRows, row)
+          const locked = isSharedDriverLocked(cargoRows, row)
+          return (
+            <VehicleAssignCell
+              rowId={row.id}
+              row={row}
+              options={assignCascade.options}
+              metaByVehicleId={assignCascade.metaByVehicleId}
+              driverLocked={locked}
+              sharedTip={shared ? (locked ? "与同车货物同一司机" : "同车货物共用这名司机") : undefined}
+              onCommit={commitAssignPatch}
+            />
+          )
+        },
       },
     ]
-  }, [commitCargoPatch, commitDriverPatch, isAssign])
+  }, [assignCascade, cargoRows, commitAssignPatch, commitCargoPatch, isAssign])
 
   const rules = useMemo(() => {
     const base: FormRules<GrabFormValues> = {
@@ -244,20 +232,25 @@ export default function DispatchSetup(props: DispatchSetupProps) {
   }, [isAssign])
 
   const validateCargoRows = useCallback(() => {
-    const rows = tableRef.current?.getDataSource() ?? []
+    const rows = cargoRows
     if (!rows.length) {
       MessagePlugin.warning("订单暂无货物明细，无法调度")
       return false
     }
     if (isAssign) {
-      const missing = rows.find((row) => row.driverId == null || row.driverId === "")
-      if (missing) {
-        MessagePlugin.warning(`请为「${missing.cargoName || "货物"}」选择司机`)
+      const missingVehicle = rows.find((row) => row.vehicleId == null || row.vehicleId === "")
+      if (missingVehicle) {
+        MessagePlugin.warning(`请为「${missingVehicle.cargoName || "货物"}」选择车辆`)
+        return false
+      }
+      const missingDriver = rows.find((row) => row.driverId == null || row.driverId === "")
+      if (missingDriver) {
+        MessagePlugin.warning(`「${missingDriver.cargoName || "货物"}」绑定司机不可用，请另选本趟司机`)
         return false
       }
     }
     return true
-  }, [isAssign])
+  }, [cargoRows, isAssign])
 
   const handleSubmit = useCallback(async () => {
     const values = await form.validate()
@@ -266,12 +259,22 @@ export default function DispatchSetup(props: DispatchSetupProps) {
 
     setSubmitting(true)
     try {
+      if (isAssign) {
+        await api.dispatchVehiclesOrder({
+          orderId,
+          cargoList: cargoRows.map((row) => ({
+            cargoId: row.cargoId,
+            vehicleId: row.vehicleId,
+            driverId: row.driverId,
+          })),
+        })
+      }
       MessagePlugin.success(isAssign ? "指派成功" : "发布抢单成功")
       onSuccess()
     } finally {
       setSubmitting(false)
     }
-  }, [form, isAssign, onSuccess, validateCargoRows])
+  }, [cargoRows, form, isAssign, onSuccess, orderId, validateCargoRows])
 
   const contactText = useMemo(() => {
     if (!detail) return "-"
@@ -305,7 +308,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
 
   return (
     <BasicDialog
-      width={1100}
+      width={1280}
       visible={visible}
       header={title}
       footer={footer}
@@ -313,94 +316,93 @@ export default function DispatchSetup(props: DispatchSetupProps) {
       confirmLoading={submitting}
     >
       <Loading loading={loading} showOverlay>
-        <DriverOptionsContext.Provider value={driverOptions}>
-          <div className="dispatch-setup__summary">
-            <div className="dispatch-setup__summary-head">
-              <span className="dispatch-setup__order-no">{String(detail?.orderNo ?? "-")}</span>
-              <Tag theme={statusTheme} variant="light">
-                {String(detail?.orderStatusText ?? "-")}
-              </Tag>
-              <span className="dispatch-setup__meta">
-                下单时间：{String(detail?.createTime ?? detail?.orderTime ?? "-")}
-              </span>
-            </div>
-            <div className="dispatch-setup__grid">
-              <SummaryItem label="起运地" value={originText} />
-              <SummaryItem label="目的地" value={destinationText} />
-              <SummaryItem label="客户期望送达时间" value={String(detail?.expectArriveTime ?? "-")} />
-              <SummaryItem label="总重量" value={totalWeightText} />
-              <SummaryItem label="联系人" value={contactText} />
-            </div>
-            {detail?.remark ? (
-              <div className="dispatch-setup__remark">
-                <span className="dispatch-setup__label">订单备注：</span>
-                <span className="dispatch-setup__value">{String(detail.remark)}</span>
-              </div>
-            ) : null}
+        <div className="dispatch-setup__summary">
+          <div className="dispatch-setup__summary-head">
+            <span className="dispatch-setup__order-no">{String(detail?.orderNo ?? "-")}</span>
+            <Tag theme={statusTheme} variant="light">
+              {String(detail?.orderStatusText ?? "-")}
+            </Tag>
+            <span className="dispatch-setup__meta">
+              下单时间：{String(detail?.createTime ?? detail?.orderTime ?? "-")}
+            </span>
           </div>
+          <div className="dispatch-setup__grid">
+            <SummaryItem label="起运地" value={originText} />
+            <SummaryItem label="目的地" value={destinationText} />
+            <SummaryItem label="客户期望送达时间" value={String(detail?.expectArriveTime ?? "-")} />
+            <SummaryItem label="总重量" value={totalWeightText} />
+            <SummaryItem label="联系人" value={contactText} />
+          </div>
+          {detail?.remark ? (
+            <div className="dispatch-setup__remark">
+              <span className="dispatch-setup__label">订单备注：</span>
+              <span className="dispatch-setup__value">{String(detail.remark)}</span>
+            </div>
+          ) : null}
+        </div>
 
-          <div className="dispatch-setup__section-title">{isAssign ? "指派设置" : "抢单设置"}</div>
-          <div className="dispatch-setup__table-wrap">
-            <BasicTable<DispatchCargoRow>
-              ref={tableRef}
-              rowKey="id"
-              columns={columns}
-              showPagination={false}
-              height={220}
-              tableProps={TABLE_PROPS}
+        <div className="dispatch-setup__section-title">{isAssign ? "指派设置" : "抢单设置"}</div>
+
+        <Form form={form} labelWidth={110} rules={rules} className="dispatch-setup__form">
+          <Form.FormItem label="装货时间" name="loadTime" requiredMark>
+            <DatePicker
+              enableTimePicker
+              clearable
+              allowInput
+              placeholder="请选择装货时间"
+              format="YYYY-MM-DD HH:mm:ss"
+              valueType="YYYY-MM-DD HH:mm:ss"
+              style={DATE_PICKER_STYLE}
             />
-          </div>
-          <div className="dispatch-setup__table-tip">
-            {isAssign
-              ? "为每票货物选择车型/车长后，可从本公司司机中指定承运人。"
-              : "各货物车型/车长将一并发布给司机查看。"}
-          </div>
+          </Form.FormItem>
 
-          <Form form={form} labelWidth={110} rules={rules} className="dispatch-setup__form">
-            <Form.FormItem label="装货时间" name="loadTime" requiredMark>
-              <DatePicker
-                enableTimePicker
-                clearable
-                allowInput
-                placeholder="请选择装货时间"
-                format="YYYY-MM-DD HH:mm:ss"
-                valueType="YYYY-MM-DD HH:mm:ss"
-                style={DATE_PICKER_STYLE}
-              />
-            </Form.FormItem>
+          {!isAssign && (
+            <>
+              <Form.FormItem
+                label="报价（元）"
+                name="quoteAmount"
+                requiredMark
+                help="整单报价，请填写司机实际到手金额"
+              >
+                <InputNumber
+                  theme="normal"
+                  min={0}
+                  decimalPlaces={2}
+                  placeholder="请输入金额"
+                  style={INPUT_NUMBER_STYLE}
+                />
+              </Form.FormItem>
+              <Form.FormItem label="结算方式" name="settleType" requiredMark>
+                <Radio.Group>
+                  {DISPATCH_SETTLE_OPTIONS.map((item) => (
+                    <Radio key={item.value} value={item.value}>
+                      {item.label}
+                    </Radio>
+                  ))}
+                </Radio.Group>
+              </Form.FormItem>
+              <Form.FormItem label="对司机可见备注" name="driverRemark">
+                <Textarea placeholder="选填，司机端可见" maxlength={200} autosize={{ minRows: 2, maxRows: 4 }} />
+              </Form.FormItem>
+            </>
+          )}
+        </Form>
 
-            {!isAssign && (
-              <>
-                <Form.FormItem
-                  label="报价（元）"
-                  name="quoteAmount"
-                  requiredMark
-                  help="整单报价，请填写司机实际到手金额"
-                >
-                  <InputNumber
-                    theme="normal"
-                    min={0}
-                    decimalPlaces={2}
-                    placeholder="请输入金额"
-                    style={INPUT_NUMBER_STYLE}
-                  />
-                </Form.FormItem>
-                <Form.FormItem label="结算方式" name="settleType" requiredMark>
-                  <Radio.Group>
-                    {DISPATCH_SETTLE_OPTIONS.map((item) => (
-                      <Radio key={item.value} value={item.value}>
-                        {item.label}
-                      </Radio>
-                    ))}
-                  </Radio.Group>
-                </Form.FormItem>
-                <Form.FormItem label="对司机可见备注" name="driverRemark">
-                  <Textarea placeholder="选填，司机端可见" maxlength={200} autosize={{ minRows: 2, maxRows: 4 }} />
-                </Form.FormItem>
-              </>
-            )}
-          </Form>
-        </DriverOptionsContext.Provider>
+        <div className="dispatch-setup__table-wrap">
+          <BasicTable<DispatchCargoRow>
+            ref={tableRef}
+            rowKey="id"
+            columns={columns}
+            showPagination={false}
+            height={260}
+            tableProps={TABLE_PROPS}
+          />
+        </div>
+        <div className="dispatch-setup__table-tip">
+          {isAssign
+            ? "按车型 → 车长 → 司机选择车辆。绑定司机空闲会自动带入；忙碌时可另选本趟司机。多件货选同一辆车会合并为一张运单。"
+            : "按车型 → 车长选择需求，将一并发布给社会司机查看。"}
+        </div>
       </Loading>
     </BasicDialog>
   )

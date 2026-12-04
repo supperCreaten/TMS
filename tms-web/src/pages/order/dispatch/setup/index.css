@@ -76,10 +76,30 @@
   line-height: 18px;
 }
 
+.dispatch-setup__share-tip {
+  margin-top: 2px;
+  color: #c2410c;
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .dispatch-setup__form {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-bottom: 12px;
+}
+
+.dispatch-setup__assign-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dispatch-setup__assign-cell .t-cascader,
+.dispatch-setup__assign-cell .t-select {
+  width: 100%;
 }
 
 @media (max-width: 960px) {

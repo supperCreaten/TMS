@@ -166,6 +166,8 @@ export interface DriverRow {
   carrierName?: string
   companyId?: number | string
   companyName?: string
+  status?: string | number
+  statusText?: string
   createTime?: string
 }
 
@@ -229,7 +231,11 @@ export interface VehicleDetail {
 export interface VehicleRow {
   vehicleId: string | number
   plateNo?: string
+  driverId?: string | number
   driverName?: string
+  driverPhone?: string
+  /** 绑定司机状态：0 启用 */
+  driverStatus?: string | number
   vehicleType?: string
   vehicleLength?: string
   ratedPassengers?: number | string

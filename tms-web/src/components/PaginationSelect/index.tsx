@@ -20,6 +20,8 @@ type PaginationSelectProps<T extends object, IdKey extends keyof T> = Omit<Selec
   lazy?: boolean
   /** 请求维度变化时重置（如部门切换） */
   requestKey?: string
+  /** 当前值还没出现在选项里时，用它显示名称 */
+  fallbackLabel?: string
   getTextFieldValue?: (value: SelectValue<SelectOption>, options: PaginationOption<T, IdKey>[]) => void
 }
 
@@ -55,6 +57,7 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
   popupProps,
   lazy = true,
   requestKey,
+  fallbackLabel,
   getTextFieldValue,
   onChange,
   onPopupVisibleChange,
@@ -84,7 +87,22 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
     setSelected((prev) => pickOpts(value === undefined ? prev.map((o) => o.value) : toValues(value), prev, options))
   }, [options, value])
 
-  const merged = useMemo(() => withSelected(options, selected), [options, selected])
+  const merged = useMemo(() => {
+    const page = withSelected(options, selected)
+    const current = toValues(value)
+    if (!fallbackLabel || current.length !== 1) return page
+    const selectedValue = current[0]
+    if (page.some((item) => item.value === selectedValue || String(item.value) === String(selectedValue))) return page
+    return [
+      {
+        label: fallbackLabel,
+        value: selectedValue,
+        id: selectedValue as T[IdKey],
+        row: undefined as unknown as T,
+      },
+      ...page,
+    ]
+  }, [options, selected, fallbackLabel, value])
 
   return (
     <Select
@@ -116,6 +134,11 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
           total={pageInfo.total}
           pageSize={pageInfo.pageSize}
           current={pageInfo.pageNum}
+          showPageSize={false}
+          showPreviousAndNextBtn
+          showJumper={false}
+          showFirstAndLastPageBtn={false}
+          totalContent
           onCurrentChange={onCurrentChange}
         />
       }

@@ -49,6 +49,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		from tms_customer
 	</sql>
 
+	<!-- 下拉/全量：只返回必要字段，避免证照等大字段 -->
+	<select id="selectCustomerOptions" resultMap="TmsCustomerResult">
+		select customer_id, customer_no, customer_name, short_name, status
+		from tms_customer
+		where is_del = '0'
+		order by create_time desc
+	</select>
+
 	<select id="selectCustomerList" parameterType="com.tms.system.resource.domain.dto.TmsCustomerQuery" resultMap="TmsCustomerResult">
 		<include refid="selectCustomerVo"/>
 		where is_del = '0'

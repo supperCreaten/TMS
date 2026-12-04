@@ -35,6 +35,7 @@ public class TmsCsgnContractController extends BaseController {
     /**
      * 分页查询
      */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:list')")
     @Operation(summary = "托运合同分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsCsgnContractQueryDTO query) {
@@ -46,6 +47,7 @@ public class TmsCsgnContractController extends BaseController {
     /**
      * 新增
      */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:create')")
     @Log(title = "托运合同", businessType = BusinessType.INSERT)
     @Operation(summary = "新增托运合同")
     @PostMapping("/insert")
@@ -56,6 +58,7 @@ public class TmsCsgnContractController extends BaseController {
     /**
      * 修改
      */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:edit')")
     @Log(title = "托运合同", businessType = BusinessType.UPDATE, bizId = "#req.id")
     @Operation(summary = "修改托运合同")
     @PostMapping("/update")
@@ -69,6 +72,7 @@ public class TmsCsgnContractController extends BaseController {
     /**
      * 根据ID查询
      */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:detail')")
     @Operation(summary = "托运合同详情")
     @PostMapping("/queryById/{id}")
     public AjaxResult queryById(@PathVariable("id") Long id) {
@@ -78,6 +82,7 @@ public class TmsCsgnContractController extends BaseController {
     /**
      * 删除
      */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:delete')")
     @Log(title = "托运合同", businessType = BusinessType.DELETE)
     @Operation(summary = "删除托运合同")
     @PostMapping("/delete")
@@ -88,6 +93,7 @@ public class TmsCsgnContractController extends BaseController {
     /**
      * 导出
      */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:export')")
     @Log(title = "托运合同", businessType = BusinessType.EXPORT)
     @Operation(summary = "导出托运合同")
     @PostMapping("/export")

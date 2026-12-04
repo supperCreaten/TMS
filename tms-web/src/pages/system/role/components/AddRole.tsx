@@ -18,14 +18,43 @@ function toMenuIds(keys: Array<string | number>): string[] {
   return keys.map((k) => String(k)).filter(Boolean)
 }
 
+/** 收集勾选项的全部祖先 menuId，用于展开父级以便回显 */
+function collectExpandKeys(
+  nodes: MenuTreeNode[] = [],
+  checked: Set<string>,
+  parentIds: Array<string | number> = [],
+  result: Set<string> = new Set(),
+): Set<string> {
+  for (const node of nodes) {
+    const id = String(node.menuId)
+    const children = Array.isArray(node.children) ? node.children : []
+    if (checked.has(id) || children.some((child) => hasCheckedDescendant(child, checked))) {
+      parentIds.forEach((pid) => result.add(String(pid)))
+      result.add(id)
+    }
+    if (children.length) {
+      collectExpandKeys(children, checked, [...parentIds, node.menuId], result)
+    }
+  }
+  return result
+}
+
+function hasCheckedDescendant(node: MenuTreeNode, checked: Set<string>): boolean {
+  if (checked.has(String(node.menuId))) return true
+  const children = Array.isArray(node.children) ? node.children : []
+  return children.some((child) => hasCheckedDescendant(child, checked))
+}
+
 type AddRoleState = AddRoleStateBase & {
   treeLoading: boolean
   submitting: boolean
+  expandedKeys: Array<string | number>
 }
 
 const initialAddRoleState: AddRoleState = {
   menuTree: [],
   checkedKeys: [],
+  expandedKeys: [],
   treeLoading: false,
   loading: false,
   submitting: false,
@@ -39,7 +68,7 @@ export default function AddRole(props: AddRoleProps) {
   const { visible, title, roleId, onClose } = props
   const [form] = Form.useForm()
   const [state, dispatch] = useReducer(addRoleReducer, initialAddRoleState)
-  const { menuTree, checkedKeys, treeLoading, loading, submitting } = state
+  const { menuTree, checkedKeys, expandedKeys, treeLoading, loading, submitting } = state
   const isEdit = title === "修改角色"
   const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
   const platform = isPlatformOperator(loginOrgType)
@@ -123,22 +152,18 @@ export default function AddRole(props: AddRoleProps) {
     [form, isEdit, companyType, platform, showCompany],
   )
 
-  const loadMenuTree = useCallback(async () => {
-    dispatch({ treeLoading: true })
-    try {
-      dispatch({ menuTree: await getRoleMenuTree() })
-    } finally {
-      dispatch({ treeLoading: false })
-    }
-  }, [])
-
-  const loadMenuConfig = useCallback(async () => {
+  const loadMenuConfig = useCallback(async (tree: MenuTreeNode[]) => {
     if (!roleId) return
     try {
       const res = (await api.getMenuConfig({ roleId })) || {}
-      dispatch({ checkedKeys: (res.checkedKeys ?? []).map((id) => String(id)) })
+      const keys = (res.checkedKeys ?? []).map((id) => String(id))
+      const expandSet = collectExpandKeys(tree, new Set(keys))
+      dispatch({
+        checkedKeys: keys,
+        expandedKeys: Array.from(expandSet),
+      })
     } catch {
-      dispatch({ checkedKeys: [] })
+      dispatch({ checkedKeys: [], expandedKeys: [] })
     }
   }, [roleId])
 
@@ -147,11 +172,15 @@ export default function AddRole(props: AddRoleProps) {
     const init = async () => {
       dispatch({ loading: true })
       try {
-        await loadMenuTree()
+        const tree = await getRoleMenuTree(true, isEdit ? roleId : undefined)
+        dispatch({ menuTree: tree })
         form.reset()
         form.setFieldsValue({ status: true, roleSort: 0, companyType: "platform" })
         loadedOrgType.current = "platform"
-        if (!isEdit || !roleId) return
+        if (!isEdit || !roleId) {
+          dispatch({ checkedKeys: [], expandedKeys: [] })
+          return
+        }
         const data = (await api.getRoleDetail({ roleId })) || {}
         loadedOrgType.current = data.companyType || "platform"
         form.setFieldsValue({
@@ -165,13 +194,13 @@ export default function AddRole(props: AddRoleProps) {
           companyId: data.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
           companyName: data.companyName,
         })
-        await loadMenuConfig()
+        await loadMenuConfig(tree)
       } finally {
         dispatch({ loading: false })
       }
     }
     void init()
-  }, [visible, roleId, isEdit, form, loadMenuTree, loadMenuConfig])
+  }, [visible, roleId, isEdit, form, loadMenuConfig])
 
   useEffect(() => {
     if (!visible) {
@@ -257,9 +286,11 @@ export default function AddRole(props: AddRoleProps) {
                     data={menuTree}
                     checkable
                     value={checkedKeys}
+                    expanded={expandedKeys}
                     keys={{ label: "menuName", value: "menuId", children: "children" }}
                     valueMode="all"
                     onChange={(value) => dispatch({ checkedKeys: value as Array<string | number> })}
+                    onExpand={(value) => dispatch({ expandedKeys: value as Array<string | number> })}
                   />
                 </div>
               </Loading>

@@ -11,6 +11,9 @@ export default {
     request.post<void>("/api/role/updateStatus", data),
   getRoleDetail: (params: { roleId: number | string }) =>
     request.get<RoleDetail>("/api/role/detail", { params }),
+  /** 角色授权菜单树：无权限模块不展示；有任一子权限则补全该菜单下全部节点 */
+  getRoleMenuTree: (params?: { roleId?: number | string }) =>
+    request.get<import("@/interface").MenuTreeNode[]>("/api/role/menuTree", { params }),
   getMenuConfig: (params: { roleId: number | string }) =>
     request.get<RoleMenuConfig>("/api/role/roleToMenu", { params }),
   saveMenuToRole: (data: Record<string, unknown>) =>

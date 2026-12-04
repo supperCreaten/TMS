@@ -14,6 +14,11 @@ export default {
   deleteOrder: (data: Array<string | number>) => request.post<void>("/api/order/delete", data),
   takeOrder: (type: "take" | "cancel", data: Array<string | number>) =>
     request.post<OrderTakeResult>(`/api/order/takeOrder/${type}`, data, ),
+  dispatchVehiclesOrder: (data: Record<string, unknown>) =>
+    request.post<OrderTakeResult>("/api/order/dispatchVehicles", data),
+  occupiedDriverIds: () => request.post<Array<string | number>>("/api/order/occupiedDriverIds", {}),
+  availableDrivers: <T extends TableRowData>(data: Record<string, unknown>) =>
+    request.post<TablePageResult<T>>("/api/order/availableDrivers", data),
   importOrder: (data: FormData, config?: AxiosRequestConfig) =>
     request.post<ImportCommitResult>("/api/order/import", data, {
       headers: { "Content-Type": "multipart/form-data" },

@@ -135,6 +135,17 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
             Map<Integer, String> errors = new LinkedHashMap<>();
             List<TmsVehicleSaveReq> toInsert = new ArrayList<>();
             Set<String> pendingPlates = new HashSet<>();
+
+            List<String> importPlates = new ArrayList<>();
+            for (TmsVehicleVo vo : vos) {
+                if (vo != null && StringUtils.isNotEmpty(vo.getPlateNo())) {
+                    importPlates.add(vo.getPlateNo());
+                }
+            }
+            Set<String> existingPlates = importPlates.isEmpty()
+                    ? new HashSet<>()
+                    : new HashSet<>(vehicleMapper.selectExistingPlateNos(importPlates));
+
             for (int i = 0; i < vos.size(); i++) {
                 int sheetRow = i + 1;
                 TmsVehicleVo vo = vos.get(i);
@@ -151,7 +162,7 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
                 if (StringUtils.isNotEmpty(plateNo)) {
                     if (pendingPlates.contains(plateNo)) {
                         messages.add("导入文件中车牌号码重复");
-                    } else if (!checkPlateNoUnique(req)) {
+                    } else if (existingPlates.contains(plateNo)) {
                         messages.add("车牌号码「" + plateNo + "」已存在");
                     }
                 }
@@ -171,8 +182,17 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
                 result.setMessage("校验未全部通过，未入库。失败 " + errors.size() + " 条，请下载错误日志");
                 return result;
             }
-            for (TmsVehicleSaveReq item : toInsert) {
-                insertVehicle(item);
+            if (!toInsert.isEmpty()) {
+                int nextSeq = nextVehicleSeq();
+                String prefix = "CL" + new SimpleDateFormat("yyyyMMdd").format(new Date());
+                for (TmsVehicleSaveReq item : toInsert) {
+                    fillCompanyByCarrier(item);
+                    if (StringUtils.isEmpty(item.getStatus())) {
+                        item.setStatus("0");
+                    }
+                    item.setVehicleNo(prefix + String.format("%04d", nextSeq++));
+                }
+                vehicleMapper.batchInsertVehicle(toInsert);
             }
             result.setSuccessCount(toInsert.size());
             if (errors.isEmpty()) {
@@ -214,16 +234,21 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
     /** 生成车辆编号：CL + yyyyMMdd + 4位序号 */
     private String generateVehicleNo() {
         String prefix = "CL" + new SimpleDateFormat("yyyyMMdd").format(new Date());
+        return prefix + String.format("%04d", nextVehicleSeq());
+    }
+
+    /** 取当天下一个车辆序号（导入批量时只查一次 max） */
+    private int nextVehicleSeq() {
+        String prefix = "CL" + new SimpleDateFormat("yyyyMMdd").format(new Date());
         String maxNo = vehicleMapper.selectMaxVehicleNoByPrefix(prefix);
-        int seq = 1;
         if (StringUtils.isNotEmpty(maxNo) && maxNo.length() >= prefix.length() + 4) {
             try {
-                seq = Integer.parseInt(maxNo.substring(prefix.length())) + 1;
+                return Integer.parseInt(maxNo.substring(prefix.length())) + 1;
             } catch (NumberFormatException ignored) {
-                seq = 1;
+                return 1;
             }
         }
-        return prefix + String.format("%04d", seq);
+        return 1;
     }
 
     /** Excel 导入行 → SaveReq */

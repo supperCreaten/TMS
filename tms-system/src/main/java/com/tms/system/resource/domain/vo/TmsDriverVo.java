@@ -4,6 +4,7 @@ import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.tms.common.annotation.Excel;
 import com.tms.common.annotation.Excel.Type;
+import com.tms.system.resource.domain.enums.DriverStatusEnum;
 import lombok.Data;
 
 /**
@@ -76,9 +77,12 @@ public class TmsDriverVo {
     /** 驾驶证副页 */
     private String licenseBackUrl;
 
-    @Excel(name = "状态", readConverterExp = "0=启用,1=停用", sort = 13)
-    /** 状态 */
+    @Excel(name = "状态", readConverterExp = "0=空闲,1=请假,2=休息,3=出车,4=停用", sort = 13)
+    /** 状态（0空闲 1请假 2休息 3出车 4停用） */
     private String status;
+
+    /** 状态中文 */
+    private String statusText;
 
     @Excel(name = "备注", sort = 14)
     /** 备注 */
@@ -91,4 +95,8 @@ public class TmsDriverVo {
     @Excel(name = "创建时间", width = 20, dateFormat = "yyyy-MM-dd HH:mm:ss", sort = 15, type = Type.EXPORT)
     /** 创建时间 */
     private Date createTime;
+
+    public String getStatusText() {
+        return DriverStatusEnum.getDescByCode(this.getStatus());
+    }
 }

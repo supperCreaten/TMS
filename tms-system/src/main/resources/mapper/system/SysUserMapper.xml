@@ -103,9 +103,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		       a.company_type, a.company_id,
 		       case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '中铝科技有限公司' end as company_name,
 		       d.dept_name, p.post_name,
-		       a.phone, a.phone_cipher, a.phone_secret_key,
-		       a.sex, a.age, a.address, a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key,
-		       a.education, a.status, a.is_del, a.create_by, a.create_time
+		       a.phone, a.sex, a.employee_no, a.status, a.is_del, a.create_by, a.create_time
 		from sys_user a
 		left join sys_dept d on cast(d.dept_id as char) = cast(a.dept_id as char)
 		left join sys_post p on cast(p.post_id as char) = cast(a.post_id as char)
@@ -141,9 +139,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="deptId != null and deptId != ''">
 			AND (
-				cast(a.dept_id as char) = cast(#{deptId} as char)
-				OR cast(a.dept_id as char) in (
-					select cast(sd.dept_id as char) from sys_dept sd
+				a.dept_id = #{deptId}
+				OR a.dept_id in (
+					select sd.dept_id from sys_dept sd
 					where find_in_set(#{deptId}, sd.ancestors)
 				)
 			)
@@ -157,11 +155,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 	
 	<select id="selectAllocatedList" parameterType="com.tms.system.system.domain.dto.SysUserQuery" resultMap="SysUserResult">
-	    select distinct a.user_id, a.account, a.user_name, a.email, a.phone, a.status, a.create_time
+	    select a.user_id, a.account, a.user_name, a.email, a.phone, a.status, a.create_time
 	    from sys_user a
-			 left join sys_user_role ur on a.user_id = ur.user_id
-			 left join sys_role r on r.role_id = ur.role_id
-	    where a.is_del = 0 and r.role_id = #{roleId}
+			 inner join sys_user_role ur on a.user_id = ur.user_id and ur.role_id = #{roleId}
+	    where a.is_del = 0
 	    <if test="companyType != null and companyType != ''">
 			AND a.company_type = #{companyType}
 			<if test="companyId != null">
@@ -177,18 +174,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 	
 	<select id="selectUnallocatedList" parameterType="com.tms.system.system.domain.dto.SysUserQuery" resultMap="SysUserResult">
-	    select distinct a.user_id, a.account, a.user_name, a.email, a.phone, a.status, a.create_time
+	    select a.user_id, a.account, a.user_name, a.email, a.phone, a.status, a.create_time
 	    from sys_user a
-			 left join sys_user_role ur on a.user_id = ur.user_id
-			 left join sys_role r on r.role_id = ur.role_id
-	    where a.is_del = 0 and (r.role_id != #{roleId} or r.role_id IS NULL)
+	    where a.is_del = 0
+	    and not exists (
+			select 1 from sys_user_role ur2
+			where ur2.user_id = a.user_id and ur2.role_id = #{roleId}
+	    )
 	    <if test="companyType != null and companyType != ''">
 			AND a.company_type = #{companyType}
 			<if test="companyId != null">
 				AND a.company_id = #{companyId}
 			</if>
 		</if>
-	    and a.user_id not in (select a2.user_id from sys_user a2 inner join sys_user_role ur2 on a2.user_id = ur2.user_id and ur2.role_id = #{roleId})
 	    <if test="userName != null and userName != ''">
 			AND (a.account like concat('%', #{userName}, '%') OR a.user_name like concat('%', #{userName}, '%'))
 		</if>

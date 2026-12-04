@@ -20,6 +20,14 @@ public interface TmsOrderCargoMapper {
     List<TmsOrderCargoVo> selectCargoListByOrderId(Long orderId);
 
     /**
+     * 按订单ID集合批量汇总货物件数/重量，并取首条货物类型
+     *
+     * @param orderIds 订单ID集合
+     * @return 每单汇总（quantity/weight/cargoType）
+     */
+    List<TmsOrderCargoVo> selectCargoAggByOrderIds(@Param("orderIds") List<Long> orderIds);
+
+    /**
      * 新增货物信息
      *
      * @param tmsOrderCargoSaveReq 货物信息
@@ -50,6 +58,17 @@ public interface TmsOrderCargoMapper {
      * @return 结果
      */
     int batchUpdateCargo(@Param("cargoList") List<TmsOrderCargoSaveReq> cargoList);
+
+    /**
+     * 回写本趟派车：车辆和所属运单。同一运单上的货物是一辆车、一名司机。
+     */
+    int updateCargoDispatch(@Param("cargoId") Long cargoId, @Param("vehicleId") String vehicleId,
+            @Param("waybillId") Long waybillId);
+
+    /**
+     * 按运单查询货物，用于一张运单展示多件货
+     */
+    List<TmsOrderCargoVo> selectCargoByWaybillIds(@Param("waybillIds") List<Long> waybillIds);
 
     /**
      * 按订单ID逻辑批量删除货物

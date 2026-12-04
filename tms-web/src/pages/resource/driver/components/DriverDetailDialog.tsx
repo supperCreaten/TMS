@@ -8,7 +8,7 @@ import LayoutTitle from "@/components/LayoutTitle"
 import type { DriverDetailDialogProps, FormConfig } from "@/interface"
 import FileUrlUpload from "../../components/FileUrlUpload"
 import { resetForms, setFormsValues } from "@/utils/form"
-import { GENDER_OPTIONS, LICENSE_TYPE_OPTIONS } from "../../constants"
+import { DRIVER_STATUS_OPTIONS, GENDER_OPTIONS, LICENSE_TYPE_OPTIONS } from "../../constants"
 
 export type { DriverDetailDialogProps } from "@/interface"
 
@@ -28,6 +28,7 @@ export default function DriverDetailDialog(props: DriverDetailDialogProps) {
       { label: "驾照类型", name: "licenseType", component: <Select disabled options={LICENSE_TYPE_OPTIONS} /> },
       { label: "驾龄", name: "drivingYears", component: <InputText disabled /> },
       { label: "公司名称", name: "companyName", component: <InputText disabled /> },
+      { label: "司机状态", name: "status", component: <Select disabled options={DRIVER_STATUS_OPTIONS} /> },
       { label: "手机号码", name: "phone", component: <InputText disabled /> },
       { label: "紧急联系人", name: "emergencyContact", component: <InputText disabled /> },
       { label: "联系人电话", name: "emergencyPhone", component: <InputText disabled /> },
@@ -79,7 +80,8 @@ export default function DriverDetailDialog(props: DriverDetailDialogProps) {
       setLoading(true)
       resetForms([baseInfoForm, credentialForm])
       try {
-        const values = (await api.getDriverDetail(driverId)) || {}
+        const values = { ...((await api.getDriverDetail(driverId)) || {}) }
+        if (values.status != null) values.status = String(values.status)
         setFormsValues([
           { form: baseInfoForm, values },
           { form: credentialForm, values },

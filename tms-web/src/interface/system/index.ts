@@ -42,6 +42,7 @@ export interface RoleDetail {
 /** 角色已勾选菜单 */
 export interface RoleMenuConfig {
   checkedKeys?: Array<string | number>
+  menus?: MenuTreeNode[]
 }
 
 /** 角色已关联用户（含授权用户列表行） */

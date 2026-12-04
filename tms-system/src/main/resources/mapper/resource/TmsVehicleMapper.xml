@@ -20,6 +20,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="manufacturer"       column="manufacturer"         />
 		<result property="driverId"           column="driver_id"            />
 		<result property="driverName"         column="driver_name"          />
+		<result property="driverPhone"        column="driver_phone"         />
+		<result property="driverStatus"       column="driver_status"        />
 		<result property="carrierId"          column="carrier_id"           />
 		<result property="carrierName"        column="carrier_name"         />
 		<result property="companyId"          column="company_id"           />
@@ -31,11 +33,26 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="createTime"         column="create_time"          />
 	</resultMap>
 
+	<!-- 列表轻量字段：不含车辆照片等大字段 -->
+	<sql id="selectVehicleListVo">
+		select v.vehicle_id, v.vehicle_no, v.plate_no, v.vehicle_type, v.vehicle_length,
+			v.rated_passengers, v.vehicle_color, v.vehicle_brand, v.rated_volume, v.rated_weight,
+			v.manufacture_date, v.service_years, v.manufacturer,
+			v.driver_id, d.driver_name, d.phone as driver_phone, d.status as driver_status,
+			v.carrier_id, ifnull(v.company_name, c.carrier_name) as carrier_name,
+			v.company_id, ifnull(v.company_name, c.carrier_name) as company_name,
+			v.status, v.remark, v.is_del, v.create_by, v.create_time, v.update_by, v.update_time
+		from tms_vehicle v
+		left join tms_driver d on d.driver_id = v.driver_id and d.is_del = '0'
+		left join tms_carrier c on c.carrier_id = v.carrier_id and c.is_del = '0'
+	</sql>
+
 	<sql id="selectVehicleVo">
 		select v.vehicle_id, v.vehicle_no, v.plate_no, v.vehicle_type, v.vehicle_length,
 			v.rated_passengers, v.vehicle_color, v.vehicle_brand, v.rated_volume, v.rated_weight,
 			v.manufacture_date, v.service_years, v.manufacturer,
-			v.driver_id, d.driver_name, v.carrier_id, ifnull(v.company_name, c.carrier_name) as carrier_name,
+			v.driver_id, d.driver_name, d.phone as driver_phone, d.status as driver_status,
+			v.carrier_id, ifnull(v.company_name, c.carrier_name) as carrier_name,
 			v.company_id, ifnull(v.company_name, c.carrier_name) as company_name, v.vehicle_photo_url,
 			v.status, v.remark, v.is_del, v.create_by, v.create_time, v.update_by, v.update_time
 		from tms_vehicle v
@@ -44,7 +61,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</sql>
 
 	<select id="selectVehicleList" parameterType="com.tms.system.resource.domain.dto.TmsVehicleQuery" resultMap="TmsVehicleResult">
-		<include refid="selectVehicleVo"/>
+		<include refid="selectVehicleListVo"/>
 		where v.is_del = '0'
 		<if test="vehicleType != null and vehicleType != ''">
 			AND v.vehicle_type = #{vehicleType}
@@ -76,8 +93,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 
 	<select id="checkPlateNoUnique" resultMap="TmsVehicleResult">
-		<include refid="selectVehicleVo"/>
-		where v.plate_no = #{plateNo} and v.is_del = '0' limit 1
+		select v.vehicle_id, v.plate_no from tms_vehicle v where v.plate_no = #{plateNo} and v.is_del = '0' limit 1
+	</select>
+
+	<select id="selectExistingPlateNos" resultType="String">
+		select plate_no from tms_vehicle
+		where is_del = '0' and plate_no in
+		<foreach collection="plateNos" item="plateNo" open="(" separator="," close=")">
+			#{plateNo}
+		</foreach>
 	</select>
 
 	<select id="selectMaxVehicleNoByPrefix" resultType="String">
@@ -122,6 +146,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="remark != null and remark != ''">#{remark},</if>
 			'0', #{createBy}, #{updateBy}, sysdate(), sysdate()
 		)
+	</insert>
+
+	<insert id="batchInsertVehicle">
+		insert into tms_vehicle(
+			vehicle_no, plate_no, vehicle_type, vehicle_length, rated_passengers, vehicle_color,
+			vehicle_brand, rated_volume, rated_weight, manufacture_date, service_years, manufacturer,
+			driver_id, carrier_id, company_id, company_name, status, remark,
+			is_del, create_by, update_by, create_time, update_time
+		) values
+		<foreach collection="list" item="item" separator=",">
+			(
+				#{item.vehicleNo}, #{item.plateNo}, #{item.vehicleType}, #{item.vehicleLength},
+				#{item.ratedPassengers}, #{item.vehicleColor}, #{item.vehicleBrand}, #{item.ratedVolume},
+				#{item.ratedWeight}, #{item.manufactureDate}, #{item.serviceYears}, #{item.manufacturer},
+				#{item.driverId}, #{item.carrierId}, #{item.companyId}, #{item.companyName},
+				#{item.status}, #{item.remark}, '0', #{item.createBy}, #{item.updateBy}, sysdate(), sysdate()
+			)
+		</foreach>
 	</insert>
 
 	<update id="updateVehicle" parameterType="com.tms.system.resource.domain.dto.TmsVehicleSaveReq">

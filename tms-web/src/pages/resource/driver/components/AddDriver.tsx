@@ -10,6 +10,7 @@ import type { AddDriverProps, DriverFormValues, FormConfig } from "@/interface"
 import { showMessage } from "@/utils/methods"
 import FileUrlUpload from "../../components/FileUrlUpload"
 import {
+  DRIVER_STATUS_OPTIONS,
   GENDER_OPTIONS,
   LICENSE_TYPE_OPTIONS,
   MOBILE_RULES,
@@ -67,6 +68,12 @@ export default function AddDriver(props: AddDriverProps) {
         label: "公司名称",
         name: "companyId",
         component: <CarrierCompanySelect form={baseInfoForm} placeholder="请选择" />,
+      },
+      {
+        label: "司机状态",
+        name: "status",
+        rules: [{ required: true, message: "请选择司机状态" }],
+        component: <Select options={DRIVER_STATUS_OPTIONS} placeholder="请选择" />,
       },
       {
         label: "手机号码",
@@ -136,14 +143,18 @@ export default function AddDriver(props: AddDriverProps) {
   )
 
   useEffect(() => {
-    if (!driverId) return
+    if (!driverId) {
+      baseInfoForm.setFieldsValue({ status: "0" })
+      return
+    }
     resetForms([baseInfoForm, credentialForm])
     const init = async () => {
       setLoading(true)
       const data = await api.getDriverDetail(driverId).finally(() => {
         setLoading(false)
       })
-      const values = data || {}
+      const values = { ...(data || {}) }
+      if (values.status != null) values.status = String(values.status)
       setFormsValues([
         { form: baseInfoForm, values },
         { form: credentialForm, values },

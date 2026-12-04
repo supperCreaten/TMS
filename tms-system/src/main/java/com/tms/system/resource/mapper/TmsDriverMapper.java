@@ -43,6 +43,16 @@ public interface TmsDriverMapper {
     TmsDriverVo checkIdCardUnique(@Param("idCardNo") String idCardNo);
 
     /**
+     * 批量查询已存在手机号
+     */
+    List<String> selectExistingPhones(@Param("phones") List<String> phones);
+
+    /**
+     * 批量查询已存在身份证号
+     */
+    List<String> selectExistingIdCards(@Param("idCards") List<String> idCards);
+
+    /**
      * 按前缀查询最大司机编号
      *
      * @param prefix 编号前缀
@@ -57,6 +67,11 @@ public interface TmsDriverMapper {
      * @return 影响行数
      */
     int insertDriver(TmsDriverSaveReq driver);
+
+    /**
+     * 批量新增司机
+     */
+    int batchInsertDriver(@Param("list") List<TmsDriverSaveReq> list);
 
     /**
      * 修改司机

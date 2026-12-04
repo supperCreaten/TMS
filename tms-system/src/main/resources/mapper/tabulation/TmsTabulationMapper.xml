@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tms.system.tabulation.mapper.TmsTabulationMapper">
+
+	<resultMap type="com.tms.system.tabulation.domain.vo.TmsTabulationVo" id="TmsTabulationResult">
+		<id     property="waybillId"            column="waybill_id"            />
+		<result property="waybillNo"            column="waybill_no"            />
+		<result property="orderId"              column="order_id"              />
+		<result property="orderNo"              column="order_no"              />
+		<result property="waybillStatus"        column="waybill_status"        />
+		<result property="transportLimitHours"  column="transport_limit_hours" />
+		<result property="actualShipTime"       column="actual_ship_time"      />
+		<result property="actualReceiveTime"    column="actual_receive_time"   />
+		<result property="driverId"             column="driver_id"             />
+		<result property="driverName"           column="driver_name"           />
+		<result property="driverPhone"          column="driver_phone"          />
+		<result property="plateNo"              column="plate_no"              />
+		<result property="vehicleId"              column="vehicle_id"              />
+		<result property="remark"               column="remark"                />
+		<result property="createBy"             column="create_by"             />
+		<result property="createTime"           column="create_time"           />
+	</resultMap>
+
+	<sql id="selectTabulationVo">
+		select waybill_id, waybill_no, order_id, order_no, waybill_status,
+			transport_limit_hours, actual_ship_time, actual_receive_time,
+			driver_id, driver_name, driver_phone, plate_no, vehicle_id,
+			remark, create_by, create_time
+		from tms_waybill
+	</sql>
+
+	<select id="selectTabulationList" parameterType="com.tms.system.tabulation.domain.dto.TmsTabulationQuery" resultMap="TmsTabulationResult">
+		<include refid="selectTabulationVo"/>
+		where is_del = '0'
+		<if test="waybillNo != null and waybillNo != ''">
+			AND waybill_no like concat('%', #{waybillNo}, '%')
+		</if>
+		<if test="orderNo != null and orderNo != ''">
+			AND order_no like concat('%', #{orderNo}, '%')
+		</if>
+		<if test="orderId != null">
+			AND order_id = #{orderId}
+		</if>
+		<if test="waybillStatus != null and waybillStatus != ''">
+			AND waybill_status = #{waybillStatus}
+		</if>
+		<if test="driverName != null and driverName != ''">
+			AND driver_name like concat('%', #{driverName}, '%')
+		</if>
+		<if test="plateNo != null and plateNo != ''">
+			AND plate_no like concat('%', #{plateNo}, '%')
+		</if>
+		<if test="keyword != null and keyword != ''">
+			AND (
+				waybill_no like concat('%', #{keyword}, '%')
+				or order_no like concat('%', #{keyword}, '%')
+				or plate_no like concat('%', #{keyword}, '%')
+			)
+		</if>
+		<if test="beginCreateTime != null">
+			AND create_time &gt;= #{beginCreateTime}
+		</if>
+		<if test="endCreateTime != null">
+			AND create_time &lt;= #{endCreateTime}
+		</if>
+		order by create_time desc, waybill_id desc
+	</select>
+
+	<select id="selectTabulationById" parameterType="Long" resultMap="TmsTabulationResult">
+		<include refid="selectTabulationVo"/>
+		where waybill_id = #{waybillId} and is_del = '0'
+	</select>
+
+	<select id="countOccupiedByDriverId" resultType="int">
+		select count(1)
+		from tms_waybill
+		where is_del = '0'
+			and driver_id = #{driverId}
+			and waybill_status in ('pending_depart', 'in_transit')
+	</select>
+
+	<select id="selectOccupiedDriverIds" resultType="long">
+		select distinct driver_id
+		from tms_waybill
+		where is_del = '0'
+			and driver_id is not null
+			and waybill_status in ('pending_depart', 'in_transit')
+	</select>
+
+	<select id="selectMaxWaybillNoByPrefix" resultType="String">
+		select max(waybill_no) from tms_waybill where waybill_no like concat(#{prefix}, '%')
+	</select>
+
+	<insert id="insertTabulation" parameterType="com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq" useGeneratedKeys="true" keyProperty="waybillId">
+		insert into tms_waybill(
+		<trim suffixOverrides=",">
+			<if test="waybillNo != null and waybillNo != ''">waybill_no,</if>
+			<if test="orderId != null">order_id,</if>
+			<if test="orderNo != null and orderNo != ''">order_no,</if>
+			<if test="waybillStatus != null and waybillStatus != ''">waybill_status,</if>
+			<if test="transportLimitHours != null">transport_limit_hours,</if>
+			<if test="actualShipTime != null">actual_ship_time,</if>
+			<if test="actualReceiveTime != null">actual_receive_time,</if>
+			<if test="driverId != null">driver_id,</if>
+			<if test="driverName != null and driverName != ''">driver_name,</if>
+			<if test="vehicleId != null">vehicle_id,</if>
+			<if test="driverPhone != null and driverPhone != ''">driver_phone,</if>
+			<if test="plateNo != null and plateNo != ''">plate_no,</if>
+			<if test="remark != null and remark != ''">remark,</if>
+			is_del, create_by, update_by, create_time, update_time
+		</trim>
+		) values(
+		<trim suffixOverrides=",">
+			<if test="waybillNo != null and waybillNo != ''">#{waybillNo},</if>
+			<if test="orderId != null">#{orderId},</if>
+			<if test="orderNo != null and orderNo != ''">#{orderNo},</if>
+			<if test="waybillStatus != null and waybillStatus != ''">#{waybillStatus},</if>
+			<if test="transportLimitHours != null">#{transportLimitHours},</if>
+			<if test="actualShipTime != null">#{actualShipTime},</if>
+			<if test="actualReceiveTime != null">#{actualReceiveTime},</if>
+			<if test="driverId != null">#{driverId},</if>
+			<if test="driverName != null and driverName != ''">#{driverName},</if>
+			<!-- 修复点：补全 #{} 占位符，并去掉数字/UUID类型的 != '' 判断 -->
+			<if test="vehicleId != null">#{vehicleId},</if>
+			<if test="driverPhone != null and driverPhone != ''">#{driverPhone},</if>
+			<if test="plateNo != null and plateNo != ''">#{plateNo},</if>
+			<if test="remark != null and remark != ''">#{remark},</if>
+			'0', #{createBy}, #{updateBy}, sysdate(), sysdate()
+		</trim>
+		)
+	</insert>
+
+	<update id="updateTabulation" parameterType="com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq">
+		update tms_waybill
+		<set>
+			<if test="waybillNo != null and waybillNo != ''">waybill_no = #{waybillNo},</if>
+			<if test="orderId != null">order_id = #{orderId},</if>
+			<if test="orderNo != null and orderNo != ''">order_no = #{orderNo},</if>
+			<if test="waybillStatus != null and waybillStatus != ''">waybill_status = #{waybillStatus},</if>
+			<if test="transportLimitHours != null">transport_limit_hours = #{transportLimitHours},</if>
+			<if test="actualShipTime != null">actual_ship_time = #{actualShipTime},</if>
+			<if test="actualReceiveTime != null">actual_receive_time = #{actualReceiveTime},</if>
+			<if test="driverId != null">driver_id = #{driverId},</if>
+			<if test="driverName != null">driver_name = #{driverName},</if>
+			<if test="vehicleId != null and vehicleId != ''">vehicle_id = #{vehicleId},</if>
+			<if test="driverPhone != null">driver_phone = #{driverPhone},</if>
+			<if test="plateNo != null">plate_no = #{plateNo},</if>
+			<if test="remark != null">remark = #{remark},</if>
+			update_by = #{updateBy},
+			update_time = sysdate()
+		</set>
+		where waybill_id = #{waybillId} and is_del = '0'
+	</update>
+
+	<update id="deleteTabulationByIds">
+		update tms_waybill set is_del = '1', update_time = sysdate()
+		where waybill_id in
+		<foreach collection="waybillIds" item="waybillId" open="(" separator="," close=")">
+			#{waybillId}
+		</foreach>
+	</update>
+</mapper>

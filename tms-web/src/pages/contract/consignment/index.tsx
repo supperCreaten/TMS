@@ -1,10 +1,11 @@
 import { useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom"
-import { Button, DatePicker, DateRangePicker, Select, Tag, type TableProps } from "tdesign-react"
+import { DatePicker, DateRangePicker, Select, Tag, type TableProps } from "tdesign-react"
 import api from "@/api"
 import BasicTable from "@/components/BasicTable"
 import InputText from "@/components/InputText"
 import SearchBox from "@/components/SearchBox"
+import TableLink from "@/components/TableLink"
 import TableSection from "@/components/TableSection"
 import type { BasicTableRef, FormConfig, SearchBoxRef } from "@/interface"
 import type { ConsignmentRow } from "@/interface/contract/consignment"
@@ -81,18 +82,14 @@ export default function consignmentContract() {
         width: 150,
         align: "center",
         ellipsis: true,
-        cell: ({ row }) => (
-          <Button
-            theme="primary"
-            variant="text"
-            style={{ padding: 0 }}
-            onClick={() => {
-              navigate(`/contract/consignment/detail/?id=${row?.id}`)
-            }}
-          >
-            {row.contractNo || "-"}
-          </Button>
-        ),
+        cell: ({ row }) =>
+          row.contractNo ? (
+            <TableLink onClick={() => navigate(`/contract/consignment/detail/?id=${row?.id}`)}>
+              {row.contractNo}
+            </TableLink>
+          ) : (
+            "-"
+          ),
       },
       {
         title: "关联订单号",
@@ -102,18 +99,13 @@ export default function consignmentContract() {
         ellipsis: true,
         cell: ({ row }) =>
           row.orderNo ? (
-            <Button
-              theme="primary"
-              variant="text"
-              style={{ padding: 0 }}
+            <TableLink
               onClick={() => {
-                if (row.orderId) {
-                  navigate(`/order/detail/?orderId=${row.orderId}`)
-                }
+                if (row.orderId) navigate(`/order/detail/?orderId=${row.orderId}`)
               }}
             >
               {row.orderNo}
-            </Button>
+            </TableLink>
           ) : (
             "-"
           ),

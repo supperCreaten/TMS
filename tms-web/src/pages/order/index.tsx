@@ -3,6 +3,7 @@ import TableSection from "@/components/TableSection"
 import SearchBox, { SearchBoxRef } from "@/components/SearchBox"
 import MoreActions from "@/components/MoreActions"
 import InputText from "@/components/InputText"
+import TableLink from "@/components/TableLink"
 import { useCallback, useMemo, useRef, useState } from "react"
 import { AddIcon, DeleteIcon, FileExportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, MessagePlugin, Tag, type TableProps } from "tdesign-react"
@@ -83,33 +84,24 @@ export default function order() {
         width: 150,
         align: "center",
         ellipsis: true,
-        cell: ({ row }) => (
-          <Button
-            theme="primary"
-            variant="text"
-            style={{ padding: 0 }}
-            onClick={() => {
-              navigate(`/order/detail/?orderId=${row?.orderId}`)
-            }}
-          >
-            {row.orderNo || "-"}
-          </Button>
-        ),
+        cell: ({ row }) =>
+          row.orderNo ? (
+            <TableLink onClick={() => navigate(`/order/detail/?orderId=${row?.orderId}`)}>{row.orderNo}</TableLink>
+          ) : (
+            "-"
+          ),
       },
       {
-        title: "关联运单号",
+        title: "关联运单",
         colKey: "waybillNo",
         width: 150,
         align: "center",
         ellipsis: true,
-        cell: ({ row }) =>
-          row.waybillNo ? (
-            <Button theme="primary" variant="text" style={{ padding: 0 }}>
-              {row.waybillNo}
-            </Button>
-          ) : (
-            "-"
-          ),
+        cell: ({ row }) => {
+          if (!row?.waybillNo) return "-"
+          const length = row.waybillNo.split(",").filter(Boolean).length
+          return <TableLink title={row.waybillNo}>{length}</TableLink>
+        },
       },
       {
         title: "始发地",
@@ -321,8 +313,7 @@ export default function order() {
     () => ({
       tableLayout: "fixed" as const,
       selectedRowKeys: selectedKeys,
-      onSelectChange: (keys: Array<string | number | bigint>) =>
-        onSelectChange(keys as Array<string | number>),
+      onSelectChange: (keys: Array<string | number | bigint>) => onSelectChange(keys as Array<string | number>),
     }),
     [onSelectChange, selectedKeys],
   )
@@ -364,9 +355,7 @@ export default function order() {
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />
-        {visible && (
-          <DispatchMethod visible={visible} onCancel={closeDispatchStep1} onConfirm={openDispatchStep2} />
-        )}
+        {visible && <DispatchMethod visible={visible} onCancel={closeDispatchStep1} onConfirm={openDispatchStep2} />}
         {nextVisible && schedulingMethod && (
           <DispatchSetup
             visible={nextVisible}

@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
+import { useNavigate } from "react-router-dom"
 import { FileExportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import api from "@/api"
 import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
 import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
+import TableLink from "@/components/TableLink"
 import TableSection from "@/components/TableSection"
 import type { FormConfig, TabulationRow } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
@@ -16,6 +18,7 @@ export default function TabulationList() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<TabulationRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
+  const navigate = useNavigate()
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
   const formConfig = useMemo<FormConfig[]>(
@@ -64,6 +67,23 @@ export default function TabulationList() {
         align: "center",
         fixed: "left",
         ellipsis: true,
+        cell: ({ row }) =>
+          row.waybillNo ? (
+            <TableLink
+              onClick={async () => {
+                try {
+                  const detail = await api.getTabulationDetail(row.waybillId)
+                  showMessage(`运单 ${detail?.waybillNo || row.waybillNo}`, "info")
+                } catch {
+                  /* 请求层已提示 */
+                }
+              }}
+            >
+              {row.waybillNo}
+            </TableLink>
+          ) : (
+            "-"
+          ),
       },
       {
         title: "订单号",
@@ -71,6 +91,12 @@ export default function TabulationList() {
         width: 150,
         align: "center",
         ellipsis: true,
+        cell: ({ row }) =>
+          row.orderNo && row.orderId ? (
+            <TableLink onClick={() => navigate(`/order/detail/?orderId=${row.orderId}`)}>{row.orderNo}</TableLink>
+          ) : (
+            row.orderNo || "-"
+          ),
       },
       {
         title: "运单状态",
@@ -186,7 +212,7 @@ export default function TabulationList() {
         ),
       },
     ],
-    [permissions],
+    [navigate, permissions],
   )
 
   const buildSearchParams = () => {

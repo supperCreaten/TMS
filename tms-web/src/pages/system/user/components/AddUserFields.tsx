@@ -20,7 +20,12 @@ async function loadDeptChildren(parentId: string | number, org?: Record<string, 
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
-/** 公司下拉：内部 watch companyType，避免整表重建 */
+/**
+ * 用户表单所属公司下拉（内部 watch companyType）。
+ *
+ * @param props.form 用户表单实例
+ * @returns OrgCompanySelect
+ */
 export function UserCompanyField({ form }: { form: FormInstanceFunctions }) {
   const companyType = (Form.useWatch("companyType", form) as string) || "platform"
   const orgType = companyType === "carrier" ? "carrier" : "customer"
@@ -33,7 +38,13 @@ export function UserCompanyField({ form }: { form: FormInstanceFunctions }) {
   )
 }
 
-/** 部门树：内部 watch 组织范围并自管树数据 */
+/**
+ * 用户表单归属部门树（内部 watch 组织并懒加载）。
+ *
+ * @param props.form 用户表单实例
+ * @param props.isPlatformOperator 是否平台操作员
+ * @returns 部门 LazyNameTreeSelect
+ */
 export function UserDeptField({
   form,
   isPlatformOperator,
@@ -79,7 +90,13 @@ export function UserDeptField({
   )
 }
 
-/** 岗位分页下拉：不 remount；部门变化用 requestKey 重置；展开再请求 */
+/**
+ * 用户表单岗位分页下拉（部门变化重置请求）。
+ *
+ * @param props.form 用户表单实例
+ * @param props.isPlatformOperator 是否平台操作员
+ * @returns PaginationSelect 岗位选择器
+ */
 export function UserPostField({
   form,
   isPlatformOperator,
@@ -93,6 +110,12 @@ export function UserPostField({
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
   const orgReady = !showCompany || Boolean(selectedOrgId)
 
+  /**
+   * 按当前部门分页请求岗位列表。
+   *
+   * @param params 分页参数
+   * @returns 岗位分页结果
+   */
   const requestPosts = useCallback(
     (params: Record<string, unknown>) =>
       api
@@ -130,7 +153,13 @@ export function UserPostField({
   )
 }
 
-/** 角色多选：展开下拉再拉选项，避免表单打开即请求 */
+/**
+ * 用户表单角色多选（展开时再请求选项）。
+ *
+ * @param props.form 用户表单实例
+ * @param props.isPlatformOperator 是否平台操作员
+ * @returns 角色多选 Select
+ */
 export function UserRoleField({
   form,
   isPlatformOperator,
@@ -150,6 +179,9 @@ export function UserRoleField({
     setRoleOptions(EMPTY_OPTIONS)
   }, [isPlatformOperator, companyType, selectedOrgId])
 
+  /**
+   * 按组织范围加载可选角色列表。
+   */
   const loadRoles = useCallback(() => {
     const query = orgScopeQuery(isPlatformOperator, companyType, selectedOrgId)
     if (!query) {

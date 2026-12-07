@@ -12,4 +12,7 @@ NProgress.configure({
   minimum: 0.3,
 });
 
+/**
+ * 已按项目约定 configure 的 NProgress 单例，用于路由/请求进度条。
+ */
 export { NProgress };

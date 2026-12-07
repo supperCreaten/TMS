@@ -6,7 +6,9 @@ import { useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
 
 /**
- * 路由进度条：跳转时 start，路由落地后 done
+ * 路由进度条：路径变化时启动 NProgress，落地后结束；并可取消在途请求。
+ *
+ * @returns null
  */
 export default function RouteNProgress() {
   const { pathname, search } = useLocation();

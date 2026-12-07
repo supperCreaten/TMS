@@ -43,7 +43,10 @@ public class SysLogininforServiceImpl implements ISysLogininforService {
     }
 
     /**
-     * 根据ID查询登录日志
+     * 查询登录日志详情
+     *
+     * @param infoId 登录日志ID
+     * @return 登录日志详情
      */
     @Override
     public SysLogininforVo selectLogininforById(Long infoId) {
@@ -71,6 +74,8 @@ public class SysLogininforServiceImpl implements ISysLogininforService {
 
     /**
      * 按天数清理登录日志
+     *
+     * @param days 保留天数
      */
     @Override
     public void cleanLogininforByDays(int days) {

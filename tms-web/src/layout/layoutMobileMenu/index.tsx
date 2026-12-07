@@ -9,12 +9,18 @@ import useMenu from "@/hooks/use-menu"
 import { setSidebarCollapsed } from "@/store/modules/preferences"
 import { Drawer } from "tdesign-react"
 
+/**
+ * 移动端左侧抽屉菜单，选中项后自动关闭抽屉。
+ *
+ * @returns JSX
+ */
 export default function LayoutMobileMenu() {
   const sidebarCollapsed = usePreference("sidebarCollapsed")
   const { isMobile } = useDeviceType()
   const { sideNavItems, handleMenuSelect } = useMenu()
   const dispatch = useAppDispatch()
 
+  /** 移动端菜单跳转后收起侧栏抽屉 */
   const handleMobileMenuSelect = useCallback(
     (key: string, mode: "vertical" | "horizontal") => {
       handleMenuSelect(key, mode)

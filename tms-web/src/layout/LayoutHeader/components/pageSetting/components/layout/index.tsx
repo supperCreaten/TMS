@@ -19,6 +19,12 @@ type NavIcon = ComponentType<SVGProps<SVGSVGElement> & { className?: string }>
 
 const NAV_ICON_CLASS = "h-[0.63em] w-[1em] text-6xl"
 
+/**
+ * 导航布局卡片下的说明提示。
+ *
+ * @param props.tip 提示文案
+ * @returns JSX
+ */
 function TipIcon({ tip }: { tip: string }) {
   const trigger = (
     <span
@@ -36,10 +42,16 @@ function TipIcon({ tip }: { tip: string }) {
   )
 }
 
+/**
+ * 导航布局偏好：侧边 / 顶部 / 双列 / 混合四种模式切换。
+ *
+ * @returns JSX
+ */
 export default function PreferencesLayout() {
   const { navigationStyle } = useSelector((state: RootState) => state.preferences)
   const dispatch = useAppDispatch()
 
+  /** 四种导航模式的展示名称、说明与图标 */
   const navigationPreset = useMemo(
     () =>
       [
@@ -71,6 +83,7 @@ export default function PreferencesLayout() {
     [],
   )
 
+  /** 切换导航布局样式并写入 preferences */
   function handleClick(value: NavigationType) {
     startTransition(() => {
       dispatch(setNavigationStyle(value))

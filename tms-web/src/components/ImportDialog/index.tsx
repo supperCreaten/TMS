@@ -16,6 +16,12 @@ import "./index.css"
 
 export type { ImportCommitResult, ImportDialogProps } from "@/interface"
 
+/**
+ * 触发浏览器下载 Blob 文件。
+ *
+ * @param blob 文件二进制内容
+ * @param filename 保存文件名
+ */
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
@@ -25,6 +31,12 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
+/**
+ * 将 Base64 编码的 Excel 内容解码并下载。
+ *
+ * @param base64 文件 Base64 字符串
+ * @param filename 保存文件名
+ */
 function downloadBase64File(base64: string, filename: string) {
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
@@ -39,6 +51,12 @@ function downloadBase64File(base64: string, filename: string) {
   )
 }
 
+/**
+ * 导入向导中的单步区块：序号、标题、描述与错误提示。
+ *
+ * @param props 步骤序号、文案与子内容
+ * @returns 步骤布局节点
+ */
 function StepBlock(props: {
   index: number
   title: string
@@ -66,7 +84,12 @@ function StepBlock(props: {
   )
 }
 
-/** 通用 Excel 导入弹窗：下载模板 / 校验策略 / 上传导入 / 下载错误日志 */
+/**
+ * 通用 Excel 导入弹窗：下载模板、选择校验入库策略、上传并展示导入结果与错误日志。
+ *
+ * @param props 模板下载、导入提交及关闭回调等
+ * @returns 分步导入对话框
+ */
 export default function ImportDialog(props: ImportDialogProps) {
   const { visible, title = "导入", templateFileName, onClose, downloadTemplate, importFile } = props
   const [partialCommit, setPartialCommit] = useState<boolean | null>(null)
@@ -88,6 +111,7 @@ export default function ImportDialog(props: ImportDialogProps) {
     setFileError("")
   }, [visible])
 
+  /** 下载空白导入模板并提示成功 */
   const handleDownloadTemplate = async () => {
     setTemplateLoading(true)
     try {
@@ -101,11 +125,13 @@ export default function ImportDialog(props: ImportDialogProps) {
     }
   }
 
+  /** 根据导入结果中的 Base64 下载错误明细 Excel */
   const handleDownloadErrorLog = () => {
     if (!result?.errorFileBase64) return
     downloadBase64File(result.errorFileBase64, result.errorFileName || "导入错误明细.xlsx")
   }
 
+  /** 校验扩展名并本地保留文件，阻止自动上传 */
   const beforeUpload: UploadProps["beforeUpload"] = (uploadFile) => {
     const raw = (uploadFile as UploadFile).raw
     if (!raw) return false
@@ -121,6 +147,7 @@ export default function ImportDialog(props: ImportDialogProps) {
     return false
   }
 
+  /** 清空已选文件与导入结果 */
   const clearFile = () => {
     setFile(null)
     setFiles([])
@@ -128,6 +155,11 @@ export default function ImportDialog(props: ImportDialogProps) {
     setFileError("")
   }
 
+  /**
+   * 校验策略与文件是否已选择，并写入对应错误文案。
+   *
+   * @returns 是否通过必填校验
+   */
   const validateRequired = () => {
     let valid = true
     if (partialCommit == null) {
@@ -145,6 +177,7 @@ export default function ImportDialog(props: ImportDialogProps) {
     return valid
   }
 
+  /** 组装 FormData 提交导入并展示成功/失败统计 */
   const handleSubmit = async () => {
     if (!validateRequired()) {
       showMessage("请完善必填项后再导入", "warning")

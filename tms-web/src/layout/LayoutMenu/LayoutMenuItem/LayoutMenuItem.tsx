@@ -5,6 +5,12 @@ import type { LayoutMenuItemProps, MenuItemType, MenuNode } from "@/interface"
 const { MenuItem, SubMenu } = Menu
 const emptyMenus: MenuNode[] = []
 
+/**
+ * 递归渲染 TDesign MenuItem / SubMenu，与路由高亮及重复点击补发导航配合。
+ *
+ * @param props 组件入参
+ * @returns JSX
+ */
 function LayoutMenuItem<T extends MenuNode = MenuItemType>({
   menus = emptyMenus as T[],
   activeValue,

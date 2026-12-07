@@ -36,7 +36,10 @@ public class TmsCarrierController extends BaseController {
     private ITmsCarrierService carrierService;
 
     /**
-     * 承运商分页列表
+     * 根据条件分页查询承运商列表
+     *
+     * @param query 承运商查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasAnyPermi('resource:carrier:list,system:user:add,system:user:edit,system:role:add,system:role:edit,system:dept:add,system:dept:edit,system:post:add,system:post:edit')")
     @Operation(summary = "承运商分页列表")
@@ -50,6 +53,9 @@ public class TmsCarrierController extends BaseController {
 
     /**
      * 新增承运商
+     *
+     * @param req 承运商保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:carrier:add')")
     @Log(title = "承运商管理", businessType = BusinessType.INSERT)
@@ -64,6 +70,9 @@ public class TmsCarrierController extends BaseController {
 
     /**
      * 修改承运商
+     *
+     * @param req 承运商保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:carrier:edit')")
     @Log(title = "承运商管理", businessType = BusinessType.UPDATE, bizId = "#req.carrierId")
@@ -80,7 +89,10 @@ public class TmsCarrierController extends BaseController {
     }
 
     /**
-     * 承运商详情
+     * 根据承运商编号查询承运商详情
+     *
+     * @param id 承运商编号
+     * @return 承运商详情信息
      */
     @PreAuthorize("@ss.hasPermi('resource:carrier:detail')")
     @Operation(summary = "承运商详情")
@@ -90,7 +102,10 @@ public class TmsCarrierController extends BaseController {
     }
 
     /**
-     * 删除承运商
+     * 批量删除承运商
+     *
+     * @param ids 承运商编号数组
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:carrier:delete')")
     @Log(title = "承运商管理", businessType = BusinessType.DELETE)
@@ -101,7 +116,10 @@ public class TmsCarrierController extends BaseController {
     }
 
     /**
-     * 导出承运商
+     * 按查询条件导出承运商 Excel
+     *
+     * @param response HTTP 响应
+     * @param query 承运商查询条件
      */
     @PreAuthorize("@ss.hasPermi('resource:carrier:export')")
     @Log(title = "承运商管理", businessType = BusinessType.EXPORT)
@@ -114,7 +132,9 @@ public class TmsCarrierController extends BaseController {
     }
 
     /**
-     * 下载导入模板
+     * 下载承运商数据导入模板
+     *
+     * @param response HTTP 响应
      */
     @PreAuthorize("@ss.hasPermi('resource:carrier:import')")
     @Operation(summary = "导入模板")
@@ -125,7 +145,11 @@ public class TmsCarrierController extends BaseController {
     }
 
     /**
-     * 导入承运商
+     * 从 Excel 导入承运商数据
+     *
+     * @param file 导入文件
+     * @param partialCommit 是否部分提交（校验通过行仍入库）
+     * @return 导入结果
      */
     @PreAuthorize("@ss.hasPermi('resource:carrier:import')")
     @Log(title = "承运商管理", businessType = BusinessType.IMPORT)

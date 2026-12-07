@@ -1,6 +1,10 @@
 import { createUseStyles } from "react-jss";
 
-/** 标签栏样式（TDesign Tag），颜色跟随主题 token */
+/**
+ * 标签栏样式（TDesign Tag），颜色跟随主题 token。
+ *
+ * @returns react-jss 样式类名映射
+ */
 export const useStyles = createUseStyles({
   tabsContainer: {
     position: "relative",

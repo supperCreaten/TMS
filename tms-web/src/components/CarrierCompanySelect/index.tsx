@@ -11,7 +11,12 @@ type CarrierCompanySelectProps = Omit<SelectProps, "options" | "onChange"> & {
 
 type CarrierRow = { carrierId: string | number; carrierName?: string }
 
-/** 承运商公司分页下拉 */
+/**
+ * 承运商公司分页下拉，选中后写入表单的 companyId，可选同步 companyName。
+ *
+ * @param props 表单实例、是否同步名称及 Select 透传属性
+ * @returns 分页 Select
+ */
 export default function CarrierCompanySelect({
   form,
   syncName = true,

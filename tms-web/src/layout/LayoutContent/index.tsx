@@ -12,6 +12,11 @@ import { useAppDispatch } from "@/utils/methods";
 import type { RootState } from "@/store";
 import { BasicContent } from "@/components/BasicContent";
 
+/**
+ * 路由懒加载时的占位提示。
+ *
+ * @returns JSX
+ */
 function RoutePageFallback() {
   return (
     <div className="route-page-fallback flex h-full items-center justify-center text-sm text-[var(--td-text-color-secondary)]">
@@ -20,6 +25,11 @@ function RoutePageFallback() {
   );
 }
 
+/**
+ * 主内容区：Outlet + KeepAlive 缓存、标签关闭清理与刷新指令处理。
+ *
+ * @returns JSX
+ */
 export default function LayoutContent() {
   const { pathname, search } = useLocation();
   const outlet = useOutlet();
@@ -38,9 +48,7 @@ export default function LayoutContent() {
   const pendingRefreshPath = useSelector((state: RootState) => state.tab.pendingRefreshPath);
   const openTabs = useSelector((state: RootState) => state.tab.openTabs);
 
-  /**
-   * to distinguish different pages to cache
-   */
+  /** 区分不同页面实例的 KeepAlive 缓存键（pathname + search） */
   const cacheKey = useMemo(() => {
     return pathname + search;
   }, [pathname, search]);

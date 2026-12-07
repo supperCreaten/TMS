@@ -4,8 +4,12 @@ import { TreeSelect, type TreeSelectProps } from "tdesign-react"
 type TreeNode = Record<string, unknown>
 
 /**
- * 树选择：输入框回显中文名称，onNodeId 拿到节点 id。
- * lazy 为 true，只在展开节点时请求子级；结果与进行中的请求都会缓存，避免重复打接口。
+ * 懒加载树选择：输入框回显中文名称，onNodeId 接收节点 id。
+ *
+ * 展开节点时请求子级，结果与进行中的请求均缓存，避免重复请求接口。
+ *
+ * @param props 树数据、字段键名、loadChildren 及受控 name/id
+ * @returns TDesign TreeSelect
  */
 export default function LazyNameTreeSelect(props: {
   value?: string
@@ -29,11 +33,18 @@ export default function LazyNameTreeSelect(props: {
   const onNodeIdRef = useRef(onNodeId)
   onNodeIdRef.current = onNodeId
 
+  /** TreeSelect 字段映射：label、value、children */
   const keys = useMemo(
     () => ({ label: nameKey, value: idKey, children: "children" as const }),
     [idKey, nameKey],
   )
 
+  /**
+   * 懒加载子节点，相同 parentId 复用缓存或进行中的 Promise。
+   *
+   * @param node 当前展开节点
+   * @returns 子节点列表 Promise
+   */
   const load = useCallback(async (node: { value?: string | number }) => {
     const parentId = node.value as string | number
     const key = String(parentId)
@@ -47,6 +58,7 @@ export default function LazyNameTreeSelect(props: {
     return pending
   }, [])
 
+  /** 开启懒加载并绑定 load 回调 */
   const treeProps = useMemo(
     () => ({
       lazy: true as const,
@@ -55,8 +67,15 @@ export default function LazyNameTreeSelect(props: {
     [load],
   )
 
+  /** 受控展示中文名称而非 id */
   const valueDisplay = useCallback(() => (value ? <span>{value}</span> : null), [value])
 
+  /**
+   * 选中变更时分别回写展示名称与节点 id。
+   *
+   * @param id 选中节点 id
+   * @param context TDesign 节点上下文
+   */
   const handleChange = useCallback((id: unknown, context: { node?: { data?: TreeNode; label?: unknown } }) => {
     const row = context?.node?.data
     const label =

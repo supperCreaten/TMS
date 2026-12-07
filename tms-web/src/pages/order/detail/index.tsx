@@ -24,9 +24,20 @@ import {
 } from "../constants"
 import { useCloseTab } from "@/hooks/use-close-tab"
 import { resetForms, setFormsValues } from "@/utils/form"
+/**
+ * 订单向导局部状态合并
+ *
+ * @param state 当前状态
+ * @param patch 待合并字段
+ * @returns 新状态
+ */
+
 function orderWizardReducer(state: OrderWizardState, patch: Partial<OrderWizardState>): OrderWizardState {
   return { ...state, ...patch }
 }
+/**
+ * 订单详情页（表单与货物表只读展示）
+ */
 export default function OrderWizard() {
   const tableRef = useRef<BasicTableRef<CargoRow>>(null)
   const [baseInfoForm] = Form.useForm()
@@ -38,6 +49,10 @@ export default function OrderWizard() {
   const companyId = useSelector((state: RootState) => state.user.userInfo?.companyId)
   const companyName = useSelector((state: RootState) => state.user.userInfo?.companyName)
   const { cargoTotals, loading } = state
+  /**
+   * 根据表格数据重算货物数量与重量合计
+   */
+
   const refreshCargoTotals = useCallback(() => {
     const rows = tableRef.current?.getDataSource() ?? []
     dispatch({ cargoTotals: calcCargoTotals(rows) })
@@ -53,7 +68,12 @@ export default function OrderWizard() {
     }
     orderId && getOrderDetail(orderId)
   }, [])
-  // 基础信息
+  /**
+   * 基础信息表单字段配置
+   *
+   * @returns 基础信息表单项
+   */
+
   const basicFormConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -121,7 +141,12 @@ export default function OrderWizard() {
     ],
     [],
   )
-  // 发货人信息
+  /**
+   * 发货人信息表单字段配置
+   *
+   * @returns 发货方表单项
+   */
+
   const senderFormConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -171,7 +196,12 @@ export default function OrderWizard() {
     ],
     [],
   )
-  // 收货人信息
+  /**
+   * 收货人信息表单字段配置
+   *
+   * @returns 收货方表单项
+   */
+
   const receiverFormConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -222,6 +252,12 @@ export default function OrderWizard() {
     [],
   )
 
+  /**
+   * 列表表格列配置
+   *
+   * @returns 表格 columns
+   */
+
   const columns = useMemo<TableProps<CargoRow>["columns"]>(
     () => [
       {
@@ -271,9 +307,9 @@ export default function OrderWizard() {
     [refreshCargoTotals],
   )
   /**
-   * 订单信息
-   * @param orderId 订单ID
-   * @returns 订单信息
+   * 拉取订单详情并回填表单与货物表
+   *
+   * @param orderId 订单 id
    */
   const getOrderDetail = useCallback(
     async (orderId: string) => {

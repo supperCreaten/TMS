@@ -41,7 +41,9 @@ public class SysProfileController extends BaseController
     private ITokenService tokenService;
 
     /**
-     * 个人信息
+     * 获取当前登录用户的个人信息及角色分组
+     *
+     * @return 用户信息及角色分组
      */
     @Operation(summary = "获取个人信息")
     @GetMapping
@@ -55,7 +57,10 @@ public class SysProfileController extends BaseController
     }
 
     /**
-     * 修改用户
+     * 修改当前登录用户的个人信息
+     *
+     * @param user 待更新的个人信息（昵称、邮箱、手机、性别等）
+     * @return 操作结果
      */
     @Log(title = "个人信息", businessType = BusinessType.UPDATE, bizId = "#loginUserId")
     @Operation(summary = "修改个人信息")
@@ -86,13 +91,13 @@ public class SysProfileController extends BaseController
     }
 
     /**
-     * 重置密码
+     * 修改当前登录用户密码
+     *
+     * @param params 含 oldPassword、newPassword 的参数
+     * @return 操作结果
      */
     @Log(title = "个人信息", businessType = BusinessType.UPDATE, bizId = "#loginUserId",
             excludeParamNames = { "oldPassword", "newPassword" })
-    /**
-     * 修改Pwd
-     */
     @Operation(summary = "修改个人信息")
     @PutMapping("/updatePwd")
     public AjaxResult updatePwd(@RequestBody Map<String, String> params)
@@ -125,7 +130,10 @@ public class SysProfileController extends BaseController
     }
 
     /**
-     * 头像上传（存 sys_file 地址，不写用户表）
+     * 上传当前登录用户头像（存 sys_file 地址并更新缓存）
+     *
+     * @param file 头像文件
+     * @return 操作结果，含 imgUrl 头像地址
      */
     @Log(title = "用户头像", businessType = BusinessType.UPDATE, bizId = "#loginUserId")
     @Operation(summary = "上传个人头像")
@@ -146,4 +154,3 @@ public class SysProfileController extends BaseController
         return ajax;
     }
 }
-

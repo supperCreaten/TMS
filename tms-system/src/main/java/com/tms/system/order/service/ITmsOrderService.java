@@ -50,9 +50,10 @@ public interface ITmsOrderService {
     TmsOrderTakeResultVo takeOrderByIds(String type, List<Long> orderIds);
 
     /**
-     * 修改订单及货物明细
+     * 按主键查询订单及货物明细
      *
-     * @param orderId 订单主键id
+     * @param orderId 订单主键ID
+     * @return 订单详情
      */
     TmsOrderVo selectOrderById(Long orderId);
 
@@ -72,12 +73,18 @@ public interface ITmsOrderService {
     void dispatchVehicles(TmsOrderDispatchVehiclesReq dispatchVehiclesReq);
 
     /**
-     * 已被待发车、运输中运单占用的司机
+     * 查询已被待发车、运输中运单占用的司机ID列表
+     *
+     * @return 司机ID列表
      */
     List<Long> selectOccupiedDriverIds();
 
     /**
-     * 调度可选司机：启用，且没有待发车或运输中的运单
+     * 查询调度可选司机
+     * <p>启用状态，且没有待发车或运输中的运单。</p>
+     *
+     * @param query 司机查询条件
+     * @return 可选司机列表
      */
     List<TmsDriverVo> selectAvailableDrivers(TmsDriverQuery query);
 }

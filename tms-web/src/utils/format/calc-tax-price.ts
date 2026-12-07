@@ -47,8 +47,11 @@ const EMPTY_RESULT: TaxPriceCalcResult = {
 };
 
 /**
- * 含税金额 = 含税单价 × 数量（保留 4 位）
- * 含税单价或数量为空 → ""
+ * 含税金额 = 含税单价 × 数量（保留 4 位，末尾零可简化）。
+ *
+ * @param taxInclusiveUnitPrice 含税单价
+ * @param quantity 数量
+ * @returns 格式化后的含税金额；任一算子为空时返回 ""
  */
 export function calcTaxInclusiveAmount(taxInclusiveUnitPrice: unknown, quantity: unknown) {
   if (isEmpty(taxInclusiveUnitPrice) || isEmpty(quantity)) return "";
@@ -56,9 +59,11 @@ export function calcTaxInclusiveAmount(taxInclusiveUnitPrice: unknown, quantity:
 }
 
 /**
- * 不含税金额 = 含税金额 / (1 + 税率)（保留 4 位）
- * @param taxRate 税率(%)，如 13 表示 13%；0 合法
- * 含税金额或税率为空 → ""
+ * 不含税金额 = 含税金额 / (1 + 税率)（保留 4 位）。
+ *
+ * @param taxInclusiveAmount 含税金额
+ * @param taxRate 税率百分数，如 13 表示 13%；0 合法
+ * @returns 格式化后的不含税金额；含税金额或税率为空时返回 ""
  */
 export function calcTaxExclusiveAmount(taxInclusiveAmount: unknown, taxRate: unknown) {
   if (isEmpty(taxInclusiveAmount) || isEmpty(taxRate)) return "";
@@ -67,8 +72,11 @@ export function calcTaxExclusiveAmount(taxInclusiveAmount: unknown, taxRate: unk
 }
 
 /**
- * 不含税单价 = 不含税金额 / 数量（保留 2 位）
- * 不含税金额或数量为空 → ""
+ * 不含税单价 = 不含税金额 / 数量（保留 2 位）。
+ *
+ * @param taxExclusiveAmount 不含税金额
+ * @param quantity 数量
+ * @returns 格式化后的不含税单价；任一算子为空时返回 ""
  */
 export function calcTaxExclusiveUnitPrice(taxExclusiveAmount: unknown, quantity: unknown) {
   if (isEmpty(taxExclusiveAmount) || isEmpty(quantity)) return "";
@@ -76,8 +84,11 @@ export function calcTaxExclusiveUnitPrice(taxExclusiveAmount: unknown, quantity:
 }
 
 /**
- * 税额 = 含税金额 - 不含税金额（保留 4 位）
- * 含税金额或不含税金额为空 → ""
+ * 税额 = 含税金额 - 不含税金额（保留 4 位）。
+ *
+ * @param taxInclusiveAmount 含税金额
+ * @param taxExclusiveAmount 不含税金额
+ * @returns 格式化后的税额；任一为空时返回 ""
  */
 export function calcTaxAmount(taxInclusiveAmount: unknown, taxExclusiveAmount: unknown) {
   if (isEmpty(taxInclusiveAmount) || isEmpty(taxExclusiveAmount)) return "";
@@ -85,15 +96,12 @@ export function calcTaxAmount(taxInclusiveAmount: unknown, taxExclusiveAmount: u
 }
 
 /**
- * 按公式推导明细计价字段：
- * 1. 含税单价 × 数量 = 含税金额
- * 2. 含税金额 / (1 + 税率) = 不含税金额
- * 3. 不含税金额 / 数量 = 不含税单价
- * 4. 含税金额 - 不含税金额 = 税额
+ * 按链式公式推导含税价相关字段（含税金额、不含税金额、不含税单价、税额）。
  *
- * - 数量或含税单价为空 → 四个结果全部为 ""
- * - 仅缺税率 → 只出含税金额，其余为 ""
- * - 三者齐全 → 四个结果全部算出
+ * @param taxInclusiveUnitPrice 含税单价
+ * @param quantity 数量
+ * @param taxRate 税率百分数；缺省时只计算含税金额，其余为空
+ * @returns 四个计价字段的对象；单价或数量为空时全部为空串
  */
 export function calcTaxInclusivePriceFields(
   taxInclusiveUnitPrice: unknown,

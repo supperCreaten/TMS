@@ -8,6 +8,12 @@ import { DEFAULT_COLLAPSED_VISIBLE, DEFAULT_FIELDS_PER_ROW } from "./constants"
 
 export type { SearchBoxProps, SearchBoxRef } from "@/interface"
 
+/**
+ * 在执行任务前后切换 loading 状态，确保 finally 中恢复。
+ *
+ * @param setLoading 设置 loading 的 state 更新函数
+ * @param task 查询或重置等同步/异步任务
+ */
 async function withLoading(setLoading: (v: boolean) => void, task: () => void | Promise<void>) {
   setLoading(true)
   try {
@@ -17,6 +23,13 @@ async function withLoading(setLoading: (v: boolean) => void, task: () => void | 
   }
 }
 
+/**
+ * 列表页搜索区：基于 BasicForm 渲染可展开/收起的筛选项，并提供查询与重置。
+ *
+ * @param props 表单配置、查询回调与工具栏扩展等
+ * @param ref 转发底层 Form 实例，便于外部取值或校验
+ * @returns 搜索表单与操作按钮区域
+ */
 const SearchBox = forwardRef<SearchBoxRef, SearchBoxProps>(function SearchBox(
   {
     formConfig,
@@ -37,11 +50,11 @@ const SearchBox = forwardRef<SearchBoxRef, SearchBoxProps>(function SearchBox(
 
   const expandable = formConfig.length > collapsedVisibleCount
   const collapsedLayout = !expandable || collapsed
-  /** TDesign Row/Col 为 12 栅格 */
   const span = Math.max(1, Math.floor(12 / Math.max(1, fieldsPerRow)))
 
   const { className, labelWidth = 80, labelAlign = "right", ...restFormProps } = formProps ?? {}
 
+  /** 按每行字段数计算 Col span，并在收起时隐藏超出项 */
   const searchFormConfig = useMemo<FormConfig[]>(
     () =>
       formConfig.map((item, index) => ({

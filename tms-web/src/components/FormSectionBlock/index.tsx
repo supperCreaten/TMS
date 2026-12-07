@@ -7,7 +7,12 @@ type FormSectionBlockProps = {
   className?: string;
 };
 
-/** 表单分区标题块（替代已删除的 logistics/FormSectionBlock） */
+/**
+ * 表单分区标题块：展示分区标题并包裹表单子内容。
+ *
+ * @param props 分区标题、子内容与可选 className
+ * @returns 分区标题与内容布局
+ */
 export default function FormSectionBlock({ title, children, className }: FormSectionBlockProps) {
   return (
     <div className={className ? `form-section-block ${className}` : "form-section-block"}>

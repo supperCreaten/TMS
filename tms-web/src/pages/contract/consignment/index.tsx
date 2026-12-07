@@ -22,10 +22,19 @@ const statusThemeMap: Record<string, "default" | "warning" | "success" | "primar
   "4": "danger",
 }
 
+/**
+ * 托运合同列表（查询与跳转）
+ */
 export default function consignmentContract() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<ConsignmentRow>>(null)
   const navigate = useNavigate()
+
+  /**
+   * 搜索区表单项配置
+   *
+   * @returns 查询表单字段列表
+   */
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -72,6 +81,12 @@ export default function consignmentContract() {
     ],
     [],
   )
+
+  /**
+   * 列表表格列配置
+   *
+   * @returns 表格 columns
+   */
 
   const columns = useMemo<TableProps<ConsignmentRow>["columns"]>(
     () => [
@@ -147,9 +162,19 @@ export default function consignmentContract() {
     [navigate],
   )
 
+  /**
+   * 触发列表重新查询（重置到第一页）
+   */
+
   const handleSearch = () => {
     tableRef.current?.refresh({ resetCurrent: true })
   }
+
+  /**
+   * 从搜索表单组装分页查询参数
+   *
+   * @returns 接口查询参数
+   */
 
   const buildSearchParams = () => {
     const raw = searchRef.current?.getFieldsValue(true) ?? {}

@@ -4,8 +4,10 @@ import { createIconifyIcon } from "@/icons";
 import type { MenuInfo, MenuItemType } from "@/interface";
 
 /**
- * 是否为目录菜单。
- * 目录只负责分组展开子项，路由生成时不注册自身 path（避免出现无页面的 `/system`）。
+ * 是否为目录菜单（仅分组，路由生成时不单独注册无页面 path）。
+ *
+ * @param menuType 后端菜单类型枚举值
+ * @returns 目录类型时为 true
  */
 export function isDirectoryMenu(menuType?: number) {
   return menuType === MENU_TYPE.DIRECTORY;
@@ -173,6 +175,12 @@ export function findRootMenuByPath(
     rootMenuPath,
   };
 }
+/**
+ * 为未隐藏菜单项注入 Iconify 图标，并递归处理子菜单。
+ *
+ * @param data 菜单树
+ * @returns 带 icon 的菜单树；无可见项时返回 undefined
+ */
 export function addMenuIcon(data: MenuItemType[]): MenuItemType[] | undefined {
   const menuList = data?.filter((v) => !v.hidden) || [];
   if (!menuList?.length) return;
@@ -185,6 +193,13 @@ export function addMenuIcon(data: MenuItemType[]): MenuItemType[] | undefined {
     return temp;
   });
 }
+/**
+ * 在菜单树中按 key 匹配路径，返回对应菜单标题 label。
+ *
+ * @param menuList 菜单树
+ * @param url 菜单 key（完整路径）
+ * @returns 匹配项的 label；未找到时可能为 undefined
+ */
 export function getPathToMenuTitle(menuList: MenuItemType[], url: string): string | undefined {
   if (!menuList.length) return;
   return menuList.reduce((pre, cur) => {

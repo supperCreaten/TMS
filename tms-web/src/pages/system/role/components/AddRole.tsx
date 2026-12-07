@@ -18,7 +18,15 @@ function toMenuIds(keys: Array<string | number>): string[] {
   return keys.map((k) => String(k)).filter(Boolean)
 }
 
-/** 收集勾选项的全部祖先 menuId，用于展开父级以便回显 */
+/**
+ * 收集勾选项的全部祖先 menuId，用于菜单树展开回显。
+ *
+ * @param nodes 菜单树节点
+ * @param checked 已勾选 menuId 集合
+ * @param parentIds 当前路径祖先 ID
+ * @param result 累计需展开的 ID 集合
+ * @returns 需展开的 menuId 集合
+ */
 function collectExpandKeys(
   nodes: MenuTreeNode[] = [],
   checked: Set<string>,
@@ -64,6 +72,12 @@ function addRoleReducer(state: AddRoleState, patch: Partial<AddRoleState>): AddR
   return { ...state, ...patch }
 }
 
+/**
+ * 角色新增 / 修改弹窗（含菜单权限树）。
+ *
+ * @param props 弹窗参数与 roleId
+ * @returns 角色表单弹窗 JSX
+ */
 export default function AddRole(props: AddRoleProps) {
   const { visible, title, roleId, onClose } = props
   const [form] = Form.useForm()
@@ -77,6 +91,11 @@ export default function AddRole(props: AddRoleProps) {
   const loadedOrgType = useRef("platform")
   const prevOrgType = useRef(companyType)
 
+  /**
+   * 角色基本信息表单配置。
+   *
+   * @returns BasicForm formConfig
+   */
   const formConfig = useMemo(
     (): FormConfig[] => [
       ...(platform
@@ -152,6 +171,11 @@ export default function AddRole(props: AddRoleProps) {
     [form, isEdit, companyType, platform, showCompany],
   )
 
+  /**
+   * 编辑时加载角色已勾选菜单并计算展开键。
+   *
+   * @param tree 完整菜单树
+   */
   const loadMenuConfig = useCallback(async (tree: MenuTreeNode[]) => {
     if (!roleId) return
     try {
@@ -215,6 +239,9 @@ export default function AddRole(props: AddRoleProps) {
     form.setFieldsValue({ companyId: undefined })
   }, [visible, platform, isEdit, companyType, form])
 
+  /**
+   * 校验表单与菜单勾选后提交角色数据。
+   */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return

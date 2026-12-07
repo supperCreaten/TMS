@@ -68,7 +68,11 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 查询系统菜单列表
+     * 根据用户查询系统菜单列表
+     *
+     * @param query  菜单查询条件
+     * @param userId 用户ID
+     * @return 菜单列表
      */
     @Override
     public List<SysMenuVo> selectMenuList(SysMenuQuery query, Long userId) {
@@ -84,7 +88,11 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 菜单管理列表
+     * 菜单管理列表（懒加载返回直属子级，否则返回树）
+     *
+     * @param query  菜单查询条件
+     * @param userId 用户ID
+     * @return 菜单树或子级
      */
     @Override
     public List<SysMenuVo> selectMenuManageList(SysMenuQuery query, Long userId) {
@@ -103,7 +111,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 查询所有菜单列表
+     * 查询全部系统菜单列表
      *
      * @return 菜单列表
      */
@@ -114,9 +122,12 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 角色授权菜单树。
-     * <p>规则：当前用户（及编辑角色）没有任何权限的模块不展示；
-     * 只要在某「目录/菜单」下有任意按钮/页面/菜单权限，则展示该节点下全部子项，便于勾选与回显。</p>
+     * 角色授权菜单树
+     * <p>无权限的模块不展示；若某菜单下仅有按钮/页面/菜单任一权限，则展开该菜单下全部子节点。</p>
+     *
+     * @param userId 当前用户ID
+     * @param roleId 编辑中的角色ID，新增时传 null
+     * @return 授权菜单树
      */
     @Override
     public List<SysMenuVo> selectRoleGrantMenuTree(Long userId, Long roleId) {
@@ -291,9 +302,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 根据用户ID查询菜单
+     * 根据用户ID查询菜单树信息
      *
-     * @param userId 用户名称
+     * @param userId 用户ID
      * @return 菜单列表
      */
     @Override
@@ -372,7 +383,12 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 只有平台内部管理员拿全部菜单。客户、承运商的 admin 角色按本公司角色菜单返回。
+     * 是否授予全部菜单
+     * <p>平台内部的超级管理员（用户 ID 为 1，或平台内部且角色权限字符为 admin）返回全部菜单；
+     * 客户、承运商里权限字符同为 admin 的角色不走这条，只按本公司角色菜单返回。</p>
+     *
+     * @param userId 用户ID
+     * @return 是否授予全部菜单
      */
     @Override
     public boolean grantsAllMenus(Long userId) {
@@ -408,7 +424,10 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 构建授权路由。只做 VO 转换；同级顺序沿用入参树（由 {@link #buildMenuTreeByParentId} 按 order_num 排好）。
+     * 构建授权路由（对齐 server /api/authRoutes 返回结构）
+     *
+     * @param menus 菜单树
+     * @return 前端 MenuInfo 结构
      */
     @Override
     public List<AuthMenuVo> buildAuthRoutes(List<SysMenuVo> menus) {
@@ -539,6 +558,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
 
     /**
      * 菜单详情
+     *
+     * @param menuId 菜单ID
+     * @return 菜单详情
      */
     @Override
     public SysMenuVo selectMenuVoById(Long menuId) {
@@ -549,7 +571,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
      * 是否存在菜单子节点
      *
      * @param menuId 菜单ID
-     * @return 结果
+     * @return 结果 true 存在 false 不存在
      */
     @Override
     public boolean hasChildByMenuId(Long menuId) {
@@ -558,10 +580,10 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 查询菜单使用数量
+     * 查询菜单是否存在角色
      *
      * @param menuId 菜单ID
-     * @return 结果
+     * @return 结果 true 存在 false 不存在
      */
     @Override
     public boolean checkMenuExistRole(Long menuId) {
@@ -609,6 +631,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
 
     /**
      * 修改保存菜单信息
+     *
+     * @param menu 菜单保存参数
+     * @return 结果
      */
     @Override
     public int updateMenu(SysMenuSaveReq menu) {
@@ -672,6 +697,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
 
     /**
      * 校验菜单名称是否唯一
+     *
+     * @param menu 菜单保存参数
+     * @return 结果
      */
     @Override
     public boolean checkMenuNameUnique(SysMenuSaveReq menu) {
@@ -684,7 +712,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
     }
 
     /**
-     * 校验路由名称是否唯一
+     * 校验路由组合是否唯一
      *
      * @param menu 菜单信息
      * @return 结果
@@ -717,6 +745,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
 
     /**
      * 校验路由组合是否唯一
+     *
+     * @param menu 菜单保存参数
+     * @return 结果
      */
     @Override
     public boolean checkRouteConfigUnique(SysMenuSaveReq menu) {

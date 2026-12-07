@@ -52,8 +52,10 @@ public class OrgAccessService {
     private TmsCarrierMapper carrierMapper;
 
     /**
-     * 当前登录用户。
+     * 获取当前登录用户
      * <p>优先用登录缓存，避免在 PageHelper.startPage 之后再查库把分页 ThreadLocal 消耗掉。</p>
+     *
+     * @return 当前登录用户信息
      */
     public SysUserVo currentUser() {
         try {
@@ -74,13 +76,21 @@ public class OrgAccessService {
         return user;
     }
 
+    /**
+     * 判断当前用户是否可查看全部组织数据
+     *
+     * @param user 用户信息
+     * @return 为 true 表示超管或平台账号，不做公司隔离
+     */
     public boolean seesAll(SysUserVo user) {
         return user != null && (user.isAdmin() || OrgType.isPlatform(user.getCompanyType()));
     }
 
     /**
-     * 非平台账号查询时注入 companyType / companyId；平台与超管不过滤。
-     * 各列表 Query 实现 {@link OrgScopedQuery} 后统一调用本方法即可。
+     * 为组织范围查询注入公司过滤条件
+     * <p>非平台账号注入 companyType / companyId；平台与超管不过滤。各列表 Query 实现 {@link OrgScopedQuery} 后统一调用本方法即可。</p>
+     *
+     * @param query 组织范围查询条件
      */
     public void applyQuery(OrgScopedQuery query) {
         if (query == null) {
@@ -95,7 +105,10 @@ public class OrgAccessService {
     }
 
     /**
-     * 订单/合同列表：平台查全量；客户按 customerId；承运商按 carrierId。
+     * 为订单或合同列表注入客户或承运商范围
+     * <p>平台查全量；客户按 customerId；承运商按 carrierId。</p>
+     *
+     * @param query 客户承运商范围查询条件
      */
     public void applyCustomerCarrierScope(CustomerCarrierScoped query) {
         if (query == null) {
@@ -118,6 +131,12 @@ public class OrgAccessService {
         query.setCarrierId(-1L);
     }
 
+    /**
+     * 校验当前账号是否有权访问指定公司数据
+     *
+     * @param companyType 公司类型
+     * @param companyId 公司ID
+     */
     public void assertRecord(String companyType, Long companyId) {
         SysUserVo operator = currentUser();
         if (seesAll(operator)) {
@@ -129,7 +148,11 @@ public class OrgAccessService {
     }
 
     /**
-     * 部门归属公司。平台可指定客户或承运商；平台内部公司 ID 固定为 0。修改时不改变所属公司。
+     * 准备部门保存请求的公司归属
+     * <p>平台可指定客户或承运商；平台内部公司 ID 固定为 0。修改时不改变所属公司。</p>
+     *
+     * @param dept 部门保存请求
+     * @param update 是否为修改
      */
     public void prepareDept(SysDeptSaveReq dept, boolean update) {
         SysUserVo operator = currentUser();
@@ -162,7 +185,11 @@ public class OrgAccessService {
     }
 
     /**
-     * 角色归属公司。平台内部 company_id 固定为 0；客户、承运商写入对应公司。修改时不改变所属公司。
+     * 准备角色保存请求的公司归属
+     * <p>平台内部 company_id 固定为 0；客户、承运商写入对应公司。修改时不改变所属公司。</p>
+     *
+     * @param role 角色保存请求
+     * @param update 是否为修改
      */
     public void prepareRole(SysRoleSaveReq role, boolean update) {
         SysUserVo operator = currentUser();
@@ -190,7 +217,11 @@ public class OrgAccessService {
     }
 
     /**
-     * 岗位跟随所属部门的公司。客户、承运商只能维护本公司岗位。
+     * 准备岗位保存请求的公司归属
+     * <p>岗位跟随所属部门的公司；客户、承运商只能维护本公司岗位。</p>
+     *
+     * @param post 岗位保存请求
+     * @param update 是否为修改
      */
     public void preparePost(SysPostSaveReq post, boolean update) {
         SysUserVo operator = currentUser();
@@ -227,6 +258,13 @@ public class OrgAccessService {
         post.setCompanyId(OrgType.PLATFORM_ORG_ID);
     }
 
+    /**
+     * 校验用户列表均属于指定公司
+     *
+     * @param userIds 用户ID数组
+     * @param companyType 公司类型
+     * @param companyId 公司ID
+     */
     public void assertUsersInOrg(Long[] userIds, String companyType, Long companyId) {
         if (userIds == null) {
             return;
@@ -242,6 +280,14 @@ public class OrgAccessService {
         }
     }
 
+    /**
+     * 校验部门与岗位存在且属于指定公司
+     *
+     * @param deptId 部门ID
+     * @param postId 岗位ID
+     * @param companyType 公司类型
+     * @param companyId 公司ID
+     */
     public void assertDeptAndPost(String deptId, String postId, String companyType, Long companyId) {
         if (StringUtils.isEmpty(deptId) || StringUtils.isEmpty(postId)) {
             throw new ServiceException(StringUtils.isEmpty(deptId) ? "请选择归属部门" : "请选择岗位");
@@ -258,6 +304,13 @@ public class OrgAccessService {
         }
     }
 
+    /**
+     * 校验上级部门与指定公司归属一致
+     *
+     * @param parentId 上级部门ID
+     * @param companyType 公司类型
+     * @param companyId 公司ID
+     */
     private void assertParentSameOrg(Long parentId, String companyType, Long companyId) {
         if (parentId == null || parentId == 0L) {
             return;
@@ -272,11 +325,24 @@ public class OrgAccessService {
         }
     }
 
-    /** 平台内部公司 ID 固定为 0；客户、承运商必须是启用中的主数据。 */
+    /**
+     * 解析并规范化公司类型
+     * <p>平台内部公司 ID 固定为 0；客户、承运商必须是启用中的主数据。</p>
+     *
+     * @param companyType 公司类型
+     * @return 规范化后的公司类型
+     */
     private String chosenType(String companyType) {
         return OrgType.isCustomer(companyType) || OrgType.isCarrier(companyType) ? companyType : OrgType.PLATFORM.getCode();
     }
 
+    /**
+     * 解析并校验公司ID
+     *
+     * @param companyType 公司类型
+     * @param companyId 公司ID
+     * @return 校验通过的公司ID
+     */
     private Long chosenId(String companyType, Long companyId) {
         if (OrgType.isPlatform(companyType)) {
             return OrgType.PLATFORM_ORG_ID;
@@ -304,6 +370,13 @@ public class OrgAccessService {
         return companyId;
     }
 
+    /**
+     * 将字符串解析为 Long 类型ID
+     *
+     * @param value 待解析字符串
+     * @param message 解析失败时的异常提示
+     * @return 解析得到的ID
+     */
     private Long parseId(String value, String message) {
         try {
             return Long.valueOf(value);

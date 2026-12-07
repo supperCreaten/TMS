@@ -21,6 +21,12 @@ type VehicleAssignCellProps = {
   onCommit: (rowId: string | number, patch: Partial<DispatchCargoRow>) => void
 }
 
+/**
+ * 清空指派行的车辆与司机字段
+ *
+ * @returns 待合并的清空 patch
+ */
+
 function clearTripPatch(): Partial<DispatchCargoRow> {
   return {
     vehicleId: undefined,
@@ -33,6 +39,13 @@ function clearTripPatch(): Partial<DispatchCargoRow> {
     driverPhone: undefined,
   }
 }
+
+/**
+ * 根据选中车辆生成指派行 patch
+ *
+ * @param meta 车辆级联叶子元数据
+ * @returns 车辆/司机展示与 id 字段
+ */
 
 function patchFromVehicle(meta: VehicleCascadeMeta): Partial<DispatchCargoRow> {
   const { vehicle, boundDriverFree } = meta
@@ -54,11 +67,21 @@ function patchFromVehicle(meta: VehicleCascadeMeta): Partial<DispatchCargoRow> {
   }
 }
 
-/** 指派：车型 → 车长 → 司机名称；选项由父级一次加载后下发 */
+/**
+ * 指派模式：车型 → 车长 → 车辆/司机级联单元格
+ *
+ * @param props 行数据、级联选项与提交回调
+ */
 export const VehicleAssignCell = memo(function VehicleAssignCell(props: VehicleAssignCellProps) {
   const { rowId, row, options, metaByVehicleId, driverLocked, sharedTip, onCommit } = props
   const onCommitRef = useRef(onCommit)
   onCommitRef.current = onCommit
+
+  /**
+   * 指派级联当前选中路径
+   *
+   * @returns 车型/车长/车辆 id 数组
+   */
 
   const cascadeValue = useMemo(() => {
     if (!row.vehicleId || !row.vehicleType || !row.vehicleLength) return undefined
@@ -116,7 +139,11 @@ type GrabVehicleCascaderProps = {
 
 const GRAB_OPTIONS = buildGrabCascadeOptions()
 
-/** 社会抢单：车型 → 车长 */
+/**
+ * 社会抢单：车型 → 车长级联选择
+ *
+ * @param props 行 id 与当前车型车长
+ */
 export const GrabVehicleCascader = memo(function GrabVehicleCascader(props: GrabVehicleCascaderProps) {
   const { rowId, vehicleType, vehicleLength, onCommit } = props
   const onCommitRef = useRef(onCommit)
@@ -157,7 +184,11 @@ type TripDriverCellProps = {
   onCommit: (rowId: string | number, patch: Partial<DispatchCargoRow>) => void
 }
 
-/** 本趟司机：仅绑定司机不可用时出现；展开时才请求 */
+/**
+ * 本趟司机分页选择（绑定司机不可用时展示）
+ *
+ * @param props 当前司机值与提交回调
+ */
 export const TripDriverCell = memo(function TripDriverCell(props: TripDriverCellProps) {
   const { rowId, value, fallbackLabel, disabled, placeholder = "请选择本趟司机", selectProps, onCommit } = props
   const onCommitRef = useRef(onCommit)

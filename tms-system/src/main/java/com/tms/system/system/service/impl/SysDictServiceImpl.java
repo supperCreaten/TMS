@@ -38,7 +38,10 @@ public class SysDictServiceImpl implements SysDictService {
     }
 
     /**
-     * 查询字典类型列表
+     * 查询系统字典列表
+     *
+     * @param query 查询条件
+     * @return 字典列表
      */
     @Override
     public List<SysDictVo> selectDictList(SysDictQuery query) {
@@ -46,7 +49,9 @@ public class SysDictServiceImpl implements SysDictService {
     }
 
     /**
-     * 新增字典类型
+     * 新增保存字典
+     *
+     * @param dict 字典信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -65,7 +70,9 @@ public class SysDictServiceImpl implements SysDictService {
     }
 
     /**
-     * 修改字典类型
+     * 修改保存字典
+     *
+     * @param dict 字典信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -83,7 +90,10 @@ public class SysDictServiceImpl implements SysDictService {
     }
 
     /**
-     * 根据ID查询字典类型
+     * 根据主键id查询字典
+     *
+     * @param id 主键ID
+     * @return 字典详情
      */
     @Override
     public SysDictVo selectDictByDictId(Long id) {
@@ -94,7 +104,10 @@ public class SysDictServiceImpl implements SysDictService {
     }
 
     /**
-     * 按编码查询字典项
+     * 根据字典编码查询字典项
+     *
+     * @param dictCode 字典编码
+     * @return 字典项列表
      */
     @Override
     public List<SysDictDataVo> selectDictDataByCode(String dictCode) {
@@ -106,7 +119,9 @@ public class SysDictServiceImpl implements SysDictService {
     }
 
     /**
-     * 批量删除字典类型
+     * 根据主键id删除字典
+     *
+     * @param ids 主键ID集合
      */
     @Override
     public void deleteDictById(List<Long> ids) {

@@ -35,10 +35,13 @@ public class TmsVehicleController extends BaseController {
     @Autowired
     private ITmsVehicleService vehicleService;
 
-    /**
-     * 车辆分页列表
-     */
 //    @PreAuthorize("@ss.hasPermi('resource:vehicle:list')")
+    /**
+     * 根据条件分页查询车辆列表
+     *
+     * @param query 车辆查询条件
+     * @return 分页数据
+     */
     @Operation(summary = "车辆分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsVehicleQuery query) {
@@ -50,6 +53,9 @@ public class TmsVehicleController extends BaseController {
 
     /**
      * 新增车辆
+     *
+     * @param req 车辆保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:vehicle:add')")
     @Log(title = "车辆管理", businessType = BusinessType.INSERT)
@@ -64,6 +70,9 @@ public class TmsVehicleController extends BaseController {
 
     /**
      * 修改车辆
+     *
+     * @param req 车辆保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:vehicle:edit')")
     @Log(title = "车辆管理", businessType = BusinessType.UPDATE, bizId = "#req.vehicleId")
@@ -80,7 +89,10 @@ public class TmsVehicleController extends BaseController {
     }
 
     /**
-     * 车辆详情
+     * 根据车辆编号查询车辆详情
+     *
+     * @param id 车辆编号
+     * @return 车辆详情信息
      */
     @PreAuthorize("@ss.hasAnyPermi('resource:vehicle:detail')")
     @Operation(summary = "车辆详情")
@@ -90,7 +102,10 @@ public class TmsVehicleController extends BaseController {
     }
 
     /**
-     * 删除车辆
+     * 批量删除车辆
+     *
+     * @param ids 车辆编号数组
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:vehicle:delete')")
     @Log(title = "车辆管理", businessType = BusinessType.DELETE)
@@ -101,7 +116,10 @@ public class TmsVehicleController extends BaseController {
     }
 
     /**
-     * 导出车辆
+     * 按查询条件导出车辆 Excel
+     *
+     * @param response HTTP 响应
+     * @param query 车辆查询条件
      */
     @PreAuthorize("@ss.hasPermi('resource:vehicle:export')")
     @Log(title = "车辆管理", businessType = BusinessType.EXPORT)
@@ -114,7 +132,9 @@ public class TmsVehicleController extends BaseController {
     }
 
     /**
-     * 下载导入模板
+     * 下载车辆数据导入模板
+     *
+     * @param response HTTP 响应
      */
     @PreAuthorize("@ss.hasPermi('resource:vehicle:import')")
     @Operation(summary = "导入模板")
@@ -125,7 +145,11 @@ public class TmsVehicleController extends BaseController {
     }
 
     /**
-     * 导入车辆
+     * 从 Excel 导入车辆数据
+     *
+     * @param file 导入文件
+     * @param partialCommit 是否部分提交（校验通过行仍入库）
+     * @return 导入结果
      */
     @PreAuthorize("@ss.hasPermi('resource:vehicle:import')")
     @Log(title = "车辆管理", businessType = BusinessType.IMPORT)

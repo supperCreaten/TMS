@@ -24,7 +24,7 @@ export default {
       headers: { "Content-Type": "multipart/form-data" },
       ...config,
     }),
-  /** 下载导入模板 */
+  /** 下载司机导入模板 */
   downloadDriverImportTemplate: () =>
     request.post<Blob>("/api/driver/importTemplate", {}, { responseType: "blob" }),
   /** 导出司机 */

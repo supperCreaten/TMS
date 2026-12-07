@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 
 const PROFILE_PATH = "/personal-center/my-profile";
 
+/** 从用户信息字段中选取首选展示名 */
 function pickDisplayName(userInfo: Record<string, unknown>) {
   const candidates = [userInfo.nickName, userInfo.userName, userInfo.realName, userInfo.name];
   for (const value of candidates) {
@@ -18,12 +19,18 @@ function pickDisplayName(userInfo: Record<string, unknown>) {
   return "用户";
 }
 
+/**
+ * 顶栏用户头像下拉：个人中心跳转与退出登录确认。
+ *
+ * @returns JSX
+ */
 export default function UserDropdown() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   const fallbackAvatar = useSelector((state: RootState) => state.user.avatar);
 
+  /** 顶栏展示的用户名 */
   const displayName = useMemo(() => pickDisplayName(userInfo), [userInfo]);
   const avatarUrl =
     resolvePublicUrl(userInfo.avatar) || resolvePublicUrl(fallbackAvatar) || fallbackAvatar;
@@ -46,6 +53,7 @@ export default function UserDropdown() {
     [],
   );
 
+  /** 弹出确认框后派发登出并关闭对话框 */
   const handleLogout = () => {
     const dialog = DialogPlugin.confirm({
       header: "退出登录",
@@ -70,6 +78,7 @@ export default function UserDropdown() {
     });
   };
 
+  /** 下拉项：个人中心导航或触发登出 */
   const onClick: DropdownProps["onClick"] = (dropdownItem) => {
     if (dropdownItem.value === "profile") {
       navigate(PROFILE_PATH);

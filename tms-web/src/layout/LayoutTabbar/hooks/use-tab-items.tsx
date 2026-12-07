@@ -6,7 +6,10 @@ export type TabRenderItem = TabStateType & {
 };
 
 /**
- * 将 openTabs 转为标签栏渲染数据
+ * 将 openTabs 转为标签栏渲染数据。
+ *
+ * @param openTabs 已打开标签 Map
+ * @returns 带展示标题与图标的标签项数组
  */
 export function useTabItems(openTabs: Map<string, TabStateType>) {
   return useMemo(

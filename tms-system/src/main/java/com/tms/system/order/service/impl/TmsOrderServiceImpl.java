@@ -79,6 +79,12 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     @Autowired
     private ITmsTabulationService tabulationService;
 
+    /**
+     * 根据订单构建托运合同保存参数
+     *
+     * @param tmsOrderVo 订单信息
+     * @return 合同保存参数
+     */
     private static @NonNull TmsCsgnContractSaveDTO createTmsCsgnContractSaveDTO(TmsOrderVo tmsOrderVo) {
         TmsCsgnContractSaveDTO tmsCsgnContractSaveDTO = new TmsCsgnContractSaveDTO();
         tmsCsgnContractSaveDTO.setOrderId(tmsOrderVo.getOrderId());
@@ -99,7 +105,10 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 生成订单编号：YWDD + yyyyMMdd + 四位自增
+     * 生成订单编号
+     * <p>规则：YWDD + yyyyMMdd + 四位自增序号</p>
+     *
+     * @return 订单编号
      */
     private String generateOrderNo() {
         String prefix = ORDERKEY + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
@@ -116,8 +125,10 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 分页查询订单列表。
-     * 客户：仅本公司订单；承运商：本公司已接单 + 未接单池；平台：全量。
+     * 分页查询订单列表
+     *
+     * @param orderQuery 查询条件
+     * @return 订单列表
      */
     @Override
     public List<TmsOrderVo> selectPageQuery(TmsOrderQuery orderQuery) {
@@ -132,7 +143,10 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 详情已有货物明细时，内存汇总件数/重量
+     * 根据货物明细汇总订单件数、重量与货物类型
+     *
+     * @param order 订单详情
+     * @param cargoList 货物明细列表
      */
     private void fillTotalsFromCargoList(TmsOrderVo order, List<TmsOrderCargoVo> cargoList) {
         BigDecimal totalQuantity = BigDecimal.ZERO;
@@ -160,7 +174,9 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 分页后按本页 orderId 批量回填货物汇总，避免列表 SQL 全表聚合
+     * 为订单列表批量回填货物汇总信息
+     *
+     * @param list 订单列表
      */
     private void fillCargoAgg(List<TmsOrderVo> list) {
         if (list == null || list.isEmpty()) {
@@ -192,7 +208,10 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 新增订单：生成单号、写主表、批量写货物
+     * 新增订单及货物明细
+     * <p>订单编号规则：YWDD + yyyyMMdd + 四位自增序号</p>
+     *
+     * @param tmsOrderSaveReq 订单及货物
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -217,7 +236,9 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 修改订单：更新主表、批量更新货物
+     * 修改订单及货物明细
+     *
+     * @param tmsOrderSaveReq 订单及货物（须含 orderId）
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -240,7 +261,10 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 根据主键id获取订单详情
+     * 按主键查询订单及货物明细
+     *
+     * @param orderId 订单主键ID
+     * @return 订单详情
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -260,6 +284,11 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
 
     }
 
+    /**
+     * 批量删除订单
+     *
+     * @param orderIds 订单主键id集合
+     */
     @Override
     public void deleteBatchById(List<Long> orderIds) {
         if (orderIds == null || orderIds.isEmpty()) {
@@ -269,6 +298,12 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         tmsOrderCargoMapper.deleteCargoByOrderIds(orderIds);
     }
 
+    /**
+     * 接单后创建或恢复托运合同
+     *
+     * @param tmsOrderVo 订单信息
+     * @param tmsCsgnContractVO 已存在的合同（可空）
+     */
     private void insertCsgnContract(TmsOrderVo tmsOrderVo, TmsCsgnContractVO tmsCsgnContractVO) {
         if (tmsCsgnContractVO == null) {
             contractService.insertCsgnContract(createTmsCsgnContractSaveDTO(tmsOrderVo));
@@ -277,6 +312,11 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         csgnContractMapper.restoreCsgnContractById(tmsCsgnContractVO.getId());
     }
 
+    /**
+     * 取消接单时软删关联合同
+     *
+     * @param tmsCsgnContractVO 合同信息
+     */
     private void deleteCsgnContract(TmsCsgnContractVO tmsCsgnContractVO) {
         if (tmsCsgnContractVO == null || tmsCsgnContractVO.getId() == null) {
             return;
@@ -286,7 +326,11 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
 
     /**
      * 接单 / 取消接单。
-     * <p>接单：跳过已接单；仅对待接单更新状态、写入当前公司为承运商并创建/恢复合同；不强制校验承运商主数据。</p>
+     * <p>接单时跳过已接单订单，仅对待接单更新状态并创建合同，返回处理结果供前端提示。</p>
+     *
+     * @param type     take=接单，cancel=取消接单
+     * @param orderIds 订单id集合
+     * @return 成功/已接单/跳过明细与汇总文案
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -393,6 +437,13 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         return result;
     }
 
+    /**
+     * 组装接单/取消接单结果提示文案
+     *
+     * @param isTake 是否为接单
+     * @param result 处理结果
+     * @return 提示文案
+     */
     private String buildTakeMessage(boolean isTake, TmsOrderTakeResultVo result) {
         StringBuilder sb = new StringBuilder();
         if (isTake) {
@@ -437,11 +488,23 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         }
         return sb.toString();
     }
+    /**
+     * 查询已被待发车、运输中运单占用的司机ID列表
+     *
+     * @return 司机ID列表
+     */
     @Override
     public List<Long> selectOccupiedDriverIds() {
         return tabulationService.selectOccupiedDriverIds();
     }
 
+    /**
+     * 查询调度可选司机
+     * <p>启用状态，且没有待发车或运输中的运单。</p>
+     *
+     * @param query 司机查询条件
+     * @return 可选司机列表
+     */
     @Override
     public List<TmsDriverVo> selectAvailableDrivers(TmsDriverQuery query) {
         TmsDriverQuery safeQuery = query == null ? new TmsDriverQuery() : query;
@@ -451,8 +514,9 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 派车：一辆车一名司机生成一张运单。多件货物选了同一辆车，就装在这张运单上。
-     * 只把实际司机写到运单上，不改车辆档案的绑定司机。
+     * 调度本公司车辆
+     *
+     * @param dispatchVehiclesReq 调度相关
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -530,6 +594,13 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         tmsOrderMapper.updateOrder(orderSaveReq);
     }
 
+    /**
+     * 校验并解析单条货物的派车分配（车辆与司机）
+     *
+     * @param cargo 货物派车参数
+     * @param orderCargoIds 订单下合法货物ID集合
+     * @return 派车分配信息
+     */
     private DispatchAssignment resolveAssignment(TmsOrderCargoSaveReq cargo, Set<Long> orderCargoIds) {
         if (cargo.getCargoId() == null || !orderCargoIds.contains(cargo.getCargoId())) {
             throw new ServiceException("货物不属于该订单");
@@ -567,6 +638,12 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         return new DispatchAssignment(cargo, vehicle, driver);
     }
 
+    /**
+     * 获取车辆展示用车牌号
+     *
+     * @param vehicle 车辆信息
+     * @return 车牌号或车辆ID字符串
+     */
     private static String plateOf(TmsVehicleVo vehicle) {
         return StringUtils.isNotEmpty(vehicle.getPlateNo()) ? vehicle.getPlateNo() : String.valueOf(vehicle.getVehicleId());
     }

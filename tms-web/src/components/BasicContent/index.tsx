@@ -6,11 +6,12 @@ interface Props {
   children: React.ReactNode
 }
 /**
- * 1. 当 children 的高度过高，设置了 p-4 样式，就不能设置了 h-full，防止底部的 padding-bottom 不出现。
- * 请参考 src/pages/about/index.tsx
+ * 页面主内容 flex 容器：默认 h-full 纵向布局。
  *
- * 2. 如果需要 children 的高度小于等于 basic-content 请使用 h-full
- * 请参考 src/pages/system/role/index.tsx
+ * children 过高且需要底部 padding 可见时勿再套 h-full；需要内容区撑满高度时可对子级使用 h-full。
+ *
+ * @param props 子内容与样式 className
+ * @returns 带 id basic-content 的根容器
  */
 export function BasicContent(props: Props) {
   const { children, className, style } = props

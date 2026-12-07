@@ -79,8 +79,8 @@ public class SysUserServiceImpl implements ISysUserService {
     /**
      * 根据条件分页查询用户列表
      *
-     * @param user 用户信息
-     * @return 用户信息集合信息
+     * @param query 用户查询条件
+     * @return 用户分页列表
      */
     @Override
     public List<SysUserPageVo> selectUserList(SysUserQuery query) {
@@ -93,8 +93,8 @@ public class SysUserServiceImpl implements ISysUserService {
     /**
      * 根据条件分页查询已分配用户角色列表
      *
-     * @param user 用户信息
-     * @return 用户信息集合信息
+     * @param query 用户查询条件
+     * @return 用户分页列表
      */
     @Override
     public List<SysUserPageVo> selectAllocatedList(SysUserQuery query) {
@@ -107,8 +107,8 @@ public class SysUserServiceImpl implements ISysUserService {
     /**
      * 根据条件分页查询未分配用户角色列表
      *
-     * @param user 用户信息
-     * @return 用户信息集合信息
+     * @param query 用户查询条件
+     * @return 用户分页列表
      */
     @Override
     public List<SysUserPageVo> selectUnallocatedList(SysUserQuery query) {
@@ -141,7 +141,10 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 用户详情
+     * 用户详情（管理端出参）
+     *
+     * @param userId 用户ID
+     * @return 用户详情
      */
     @Override
     public SysUserVo selectUserVoById(Long userId) {
@@ -156,7 +159,7 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 查询用户所属角色组
+     * 根据用户ID查询用户所属角色组
      *
      * @param userName 用户名
      * @return 结果
@@ -188,6 +191,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 校验用户名称是否唯一
+     *
+     * @param user 用户保存参数
+     * @return 结果
      */
     @Override
     public boolean checkUserNameUnique(SysUserSaveReq user) {
@@ -203,7 +209,7 @@ public class SysUserServiceImpl implements ISysUserService {
      * 校验手机号码是否唯一
      *
      * @param user 用户信息
-     * @return
+     * @return 结果
      */
     @Override
     public boolean checkPhoneUnique(SysUserVo user) {
@@ -218,6 +224,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 校验手机号码是否唯一
+     *
+     * @param user 用户保存参数
+     * @return 结果
      */
     @Override
     public boolean checkPhoneUnique(SysUserSaveReq user) {
@@ -233,7 +242,7 @@ public class SysUserServiceImpl implements ISysUserService {
      * 校验email是否唯一
      *
      * @param user 用户信息
-     * @return
+     * @return 结果
      */
     @Override
     public boolean checkEmailUnique(SysUserVo user) {
@@ -247,6 +256,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 校验email是否唯一
+     *
+     * @param user 用户保存参数
+     * @return 结果
      */
     @Override
     public boolean checkEmailUnique(SysUserSaveReq user) {
@@ -272,6 +284,8 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 校验用户是否允许操作
+     *
+     * @param userId 用户ID
      */
     @Override
     public void checkUserAllowed(Long userId) {
@@ -402,6 +416,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 修改用户状态
+     *
+     * @param req 状态参数
+     * @return 结果
      */
     @Override
     public int updateUserStatus(SysUserStatusReq req) {
@@ -425,7 +442,12 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 修改用户头像：存 sys_file 地址，不写用户表
+     * 修改用户头像
+     *
+     * @param userId 用户ID
+     * @param avatarFile 头像文件
+     * @param fullFile 原图文件（可空）
+     * @return 主头像访问地址
      */
     @Override
     public String updateUserAvatar(Long userId, org.springframework.web.multipart.MultipartFile avatarFile,
@@ -463,6 +485,9 @@ public class SysUserServiceImpl implements ISysUserService {
 
     /**
      * 重置用户密码
+     *
+     * @param req 重置密码参数
+     * @return 结果
      */
     @Override
     public int resetPwd(SysUserResetPwdReq req) {
@@ -474,7 +499,7 @@ public class SysUserServiceImpl implements ISysUserService {
     /**
      * 重置用户密码
      *
-     * @param userId   用户ID
+     * @param userId 用户ID
      * @param password 密码
      * @return 结果
      */
@@ -712,9 +737,9 @@ public class SysUserServiceImpl implements ISysUserService {
     /**
      * 导入用户数据
      *
-     * @param userList        用户数据列表
+     * @param userList 用户数据列表
      * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
-     * @param operName        操作用户
+     * @param operName 操作用户
      * @return 结果
      */
     @Override

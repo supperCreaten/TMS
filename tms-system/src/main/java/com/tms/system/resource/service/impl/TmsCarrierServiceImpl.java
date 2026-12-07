@@ -34,6 +34,9 @@ public class TmsCarrierServiceImpl implements ITmsCarrierService {
 
     /**
      * 查询承运商列表
+     *
+     * @param query 查询条件
+     * @return 承运商列表
      */
     @Override
     public List<TmsCarrierVo> selectCarrierList(TmsCarrierQuery query) {
@@ -41,7 +44,10 @@ public class TmsCarrierServiceImpl implements ITmsCarrierService {
     }
 
     /**
-     * 根据ID查询承运商
+     * 按主键查询承运商
+     *
+     * @param carrierId 承运商ID
+     * @return 承运商信息
      */
     @Override
     public TmsCarrierVo selectCarrierById(Long carrierId) {
@@ -49,7 +55,10 @@ public class TmsCarrierServiceImpl implements ITmsCarrierService {
     }
 
     /**
-     * 校验承运商名称唯一
+     * 校验承运商名称是否唯一
+     *
+     * @param req 承运商参数
+     * @return true=唯一
      */
     @Override
     public boolean checkCarrierNameUnique(TmsCarrierSaveReq req) {
@@ -60,6 +69,9 @@ public class TmsCarrierServiceImpl implements ITmsCarrierService {
 
     /**
      * 新增承运商
+     *
+     * @param req 承运商参数
+     * @return 影响行数
      */
     @Override
     public int insertCarrier(TmsCarrierSaveReq req) {
@@ -75,6 +87,9 @@ public class TmsCarrierServiceImpl implements ITmsCarrierService {
 
     /**
      * 修改承运商
+     *
+     * @param req 承运商参数
+     * @return 影响行数
      */
     @Override
     public int updateCarrier(TmsCarrierSaveReq req) {
@@ -83,6 +98,9 @@ public class TmsCarrierServiceImpl implements ITmsCarrierService {
 
     /**
      * 批量删除承运商
+     *
+     * @param carrierIds 承运商ID数组
+     * @return 影响行数
      */
     @Override
     public int deleteCarrierByIds(Long[] carrierIds) {

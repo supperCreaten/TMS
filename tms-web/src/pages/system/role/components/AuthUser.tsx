@@ -11,6 +11,12 @@ import InputText from "@/components/InputText"
 
 export type { AuthUserProps } from "@/interface"
 
+/**
+ * 为角色批量分配用户的弹窗。
+ *
+ * @param props 角色 ID、名称与关闭回调
+ * @returns 分配用户弹窗 JSX
+ */
 export default function AuthUser(props: AuthUserProps) {
   const { visible, roleId, roleName, onClose } = props
   const searchRef = useRef<SearchBoxRef>(null)
@@ -19,6 +25,11 @@ export default function AuthUser(props: AuthUserProps) {
   const [saving, setSaving] = useState(false)
   const [orgQuery, setOrgQuery] = useState<Record<string, unknown> | null>(null)
 
+  /**
+   * 弹窗内用户搜索表单配置。
+   *
+   * @returns 搜索 formConfig
+   */
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -35,6 +46,11 @@ export default function AuthUser(props: AuthUserProps) {
     [],
   )
 
+  /**
+   * 可分配用户列表列定义。
+   *
+   * @returns 表格 columns
+   */
   const columns = useMemo<TableProps<RoleUserRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 48 },
@@ -44,6 +60,9 @@ export default function AuthUser(props: AuthUserProps) {
     [],
   )
 
+  /**
+   * 加载角色已关联用户并回填表格多选。
+   */
   const loadSelectedUsers = useCallback(async () => {
     if (!roleId) return
     try {
@@ -77,6 +96,9 @@ export default function AuthUser(props: AuthUserProps) {
     }
   }, [visible, roleId, loadSelectedUsers])
 
+  /**
+   * 保存角色与用户的多选绑定关系。
+   */
   const handleSave = async () => {
     if (!selectedKeys.length) {
       showMessage("请选择用户", "warning")
@@ -95,10 +117,20 @@ export default function AuthUser(props: AuthUserProps) {
     }
   }
 
+  /**
+   * 同步表格多选 userId 列表。
+   *
+   * @param keys 选中行主键
+   */
   const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
     setSelectedKeys(keys as Array<string | number>)
   }, [])
 
+  /**
+   * 用户选择表格受控多选 props。
+   *
+   * @returns tableProps 片段
+   */
   const tableProps = useMemo(
     () => ({
       size: "small" as const,

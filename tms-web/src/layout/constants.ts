@@ -1,26 +1,14 @@
-/**
- * Layout Header Height
- */
+/** 顶栏固定高度（px） */
 export const headerHeight = 48;
 
-/**
- * Sidebar Title Height
- */
+/** 双列导航第二列标题区高度（px） */
 export const sidebarTitleHeight = 52;
 
-/**
- * Sider Trigger Height
- */
+/** 侧栏底部折叠触发条高度（px） */
 export const siderTriggerHeight = 40;
 
-/**
- * @zh 默认命名空间
- * @en Default namespace
- */
+/** 应用默认命名空间，用于生成全局 DOM 标识 */
 export const DEFAULT_NAMESPACE = "react-antd-admin";
 
-/**
- * @zh 主内容区域的元素 ID
- * @en Main content element ID
- */
+/** 主内容区域 `<main>` 的 DOM 元素 ID，供滚动定位等使用 */
 export const ELEMENT_ID_MAIN_CONTENT = `__${DEFAULT_NAMESPACE}_main_content`;

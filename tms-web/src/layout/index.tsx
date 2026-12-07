@@ -16,6 +16,11 @@ import LayoutMixedSidebar from "./layoutMixedSidebar";
 import LayoutMobileMenu from "./layoutMobileMenu";
 import { BackTop, Watermark } from "tdesign-react";
 
+/**
+ * 应用主布局：按导航模式组合侧栏、顶栏、标签栏与内容区，并支持水印与返回顶部。
+ *
+ * @returns JSX
+ */
 export default function LayoutContainer() {
   const { topNavItems, sideNavItems, wholeMenus, sideNavMenuKeyInSplitMode, handleMenuSelect } =
     useMenu();
@@ -35,6 +40,7 @@ export default function LayoutContainer() {
   const enableBackTop = usePreference("enableBackTop");
   const { isDark } = usePreferenceTheme();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  /** 水印文案优先取账号、用户名、昵称，均无则回退为固定标识 */
   const watermarkText = useMemo(() => {
     const candidates = [userInfo.account, userInfo.userName, userInfo.nickName];
     for (const value of candidates) {
@@ -42,6 +48,7 @@ export default function LayoutContainer() {
     }
     return "tms";
   }, [userInfo]);
+  /** 按深浅色主题生成水印样式配置 */
   const watermarkContent = useMemo(
     () => ({
       text: watermarkText,
@@ -50,7 +57,9 @@ export default function LayoutContainer() {
     }),
     [watermarkText, isDark],
   );
+  /** 顶栏导航模式下不展示左侧边栏 */
   const sidebarEnableState = useMemo(() => !isTopNav && sidebarEnable, [isTopNav, sidebarEnable]);
+  /** 综合折叠态、双列首列宽度与移动端，计算主内容区左侧留白 */
   const computedSidebarWidth = useMemo(() => {
     if (isMobile) {
       return 0;

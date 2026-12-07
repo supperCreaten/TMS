@@ -8,7 +8,12 @@ type TableLinkProps = {
   title?: string
 }
 
-/** 表格内编号跳转：主题色文字，不用 Button */
+/**
+ * 表格内链接样式操作（如编号跳转）：主题色文字链，不使用 Button。
+ *
+ * @param props 展示文案与点击回调
+ * @returns 阻止默认导航的锚点元素
+ */
 export default function TableLink(props: TableLinkProps) {
   const { children, onClick, className, title } = props
   return (

@@ -11,6 +11,10 @@ const VARIANT_META: Record<PartyVariant, { title: string; hint: string }> = {
   receiver: { title: "收货人信息", hint: "收货方" },
 }
 
+/**
+ * 寄方 / 收方信息卡片
+ *
+ */
 export function PartyInfoCard(props: PartyInfoCardProps) {
   const { variant, formConfig, className, form } = props
   const meta = VARIANT_META[variant]
@@ -40,7 +44,10 @@ type PartyInfoPairProps = {
   className?: string
 }
 
-/** 寄/收成对展示 */
+/**
+ * 寄/收成对展示
+ *
+ */
 export function PartyInfoPair(props: PartyInfoPairProps) {
   const { sender, receiver, className } = props
   return (

@@ -28,7 +28,10 @@ public class SysDictController extends BaseController {
     private SysDictService dictService;
 
     /**
-     * 字典列表
+     * 根据条件分页查询字典列表
+     *
+     * @param query 字典查询条件
+     * @return 分页数据
      */
     @Operation(summary = "字典列表")
     @PostMapping("/pageQuery")
@@ -39,7 +42,10 @@ public class SysDictController extends BaseController {
     }
 
     /**
-     * 按编码查询字典项
+     * 按字典编码查询字典项列表
+     *
+     * @param query 字典查询条件（含 dictCode）
+     * @return 字典项集合
      */
     @Operation(summary = "按编码查询字典项")
     @PostMapping("/allDict")
@@ -51,6 +57,9 @@ public class SysDictController extends BaseController {
 
     /**
      * 新增字典
+     *
+     * @param req 字典保存信息
+     * @return 操作结果
      */
     @Log(title = "字典管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增字典")
@@ -66,6 +75,9 @@ public class SysDictController extends BaseController {
 
     /**
      * 更新字典
+     *
+     * @param req 字典保存信息
+     * @return 操作结果
      */
     @Log(title = "字典管理", businessType = BusinessType.UPDATE, bizId = "#req.dictId")
     @Operation(summary = "更新字典")
@@ -80,7 +92,10 @@ public class SysDictController extends BaseController {
     }
 
     /**
-     * 字典详情
+     * 根据字典编号查询字典详情
+     *
+     * @param id 字典编号
+     * @return 字典详情信息
      */
     @Operation(summary = "字典详情")
     @PostMapping("/queryById/{id}")
@@ -90,7 +105,10 @@ public class SysDictController extends BaseController {
     }
 
     /**
-     * 删除字典
+     * 批量删除字典
+     *
+     * @param ids 字典编号集合
+     * @return 操作结果
      */
     @Log(title = "字典管理", businessType = BusinessType.DELETE, bizId = "#dictId")
     @Operation(summary = "删除字典")

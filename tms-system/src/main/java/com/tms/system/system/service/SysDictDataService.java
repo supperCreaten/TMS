@@ -10,24 +10,24 @@ import java.util.List;
  */
 public interface SysDictDataService {
     /**
-     * 新增保存菜单信息
+     * 批量新增字典数据
      *
-     * @param dictData 字典信息
+     * @param dictData 字典数据列表
      */
     void insertDictData(List<SysDictDataSaveReq> dictData);
 
     /**
-     * 新增保存菜单信息
+     * 批量修改字典数据
      *
-     * @param dictData 字典信息
+     * @param dictData 字典数据列表
      */
     void updateDictData(List<SysDictDataSaveReq> dictData);
 
     /**
-     * 根据主键id查询字典列表
+     * 根据字典类型主键查询字典数据列表
      *
-     * @param id 主表id
-     * @return 字典列表
+     * @param id 字典类型主键ID
+     * @return 字典数据列表
      */
     List<SysDictDataVo> selectDictDataByDictId(Long id);
 

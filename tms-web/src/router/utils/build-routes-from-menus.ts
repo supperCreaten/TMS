@@ -101,6 +101,9 @@ export function buildRoutesFromMenus(menus: Array<MenuItemType>): AppRouteRecord
 
   /**
    * 单个菜单节点 → 路由记录（可含 children，稍后统一展平）。
+   *
+   * @param menuItem 菜单树节点
+   * @returns 含懒加载 element 的路由记录
    */
   const transformRoute = (menuItem: MenuItemType): AppRouteRecordRaw => {
     const { meta, path, children, component, menuType } = menuItem;

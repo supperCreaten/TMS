@@ -4,9 +4,12 @@ import { Tooltip } from "tdesign-react"
 type TooltipProps = ComponentProps<typeof Tooltip>
 
 /**
- * Drawer/CSSTransition 过程中直接挂载 TDesign Tooltip/Popup，
- * 可能在组件尚未 mount 完成时异步 setState。
- * 挂载完成后再渲染 Tooltip，避免 React 19 告警。
+ * 延迟一帧再挂载 Tooltip，避免 Drawer/过渡动画期间 Popup 在未 mount 完成时 setState。
+ *
+ * 用于规避 React 19 相关告警。
+ *
+ * @param props TDesign Tooltip 属性及 children、fallback
+ * @returns 就绪前的占位或 Tooltip 包裹的 children
  */
 export function DelayedTooltip({
   children,

@@ -26,6 +26,13 @@ type CarrierTableRow = CarrierRow & {
   vehicleCount?: number
 }
 
+/**
+ * 触发浏览器下载 Blob 文件
+ *
+ * @param blob 文件内容
+ * @param filename 保存文件名
+ */
+
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
@@ -35,6 +42,9 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
+/**
+ * 承运商管理列表（增删改查、导入导出）
+ */
 export default function ResourceCarrier() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<CarrierTableRow>>(null)
@@ -42,6 +52,12 @@ export default function ResourceCarrier() {
   const [dialog, setDialog] = useState<CarrierDialogState>({ visible: false, title: "" })
   const [importVisible, setImportVisible] = useState(false)
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
+
+  /**
+   * 搜索区表单项配置
+   *
+   * @returns 查询表单字段列表
+   */
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -78,6 +94,12 @@ export default function ResourceCarrier() {
     ],
     [],
   )
+
+  /**
+   * 列表表格列配置
+   *
+   * @returns 表格 columns
+   */
 
   const columns = useMemo<TableProps<CarrierTableRow>["columns"]>(
     () => [
@@ -167,6 +189,12 @@ export default function ResourceCarrier() {
     [permissions],
   )
 
+  /**
+   * 从搜索表单组装分页查询参数
+   *
+   * @returns 接口查询参数
+   */
+
   const buildSearchParams = () => {
     const raw = searchRef.current?.getFieldsValue(true) ?? {}
     const { createTimeRange, ...rest } = raw as Record<string, unknown>
@@ -178,9 +206,20 @@ export default function ResourceCarrier() {
     return params
   }
 
+  /**
+   * 触发列表重新查询（重置到第一页）
+   */
+
   const handleSearch = () => {
     void tableRef.current?.refresh({ resetCurrent: true })
   }
+
+  /**
+   * 确认后删除一条或多条记录并刷新列表
+   *
+   * @param ids 主键列表
+   * @param name 单条删除时的展示名称
+   */
 
   const handleDelete = (ids: Array<string | number>, name?: string) => {
     const dialogInstance = DialogPlugin.confirm({
@@ -201,6 +240,10 @@ export default function ResourceCarrier() {
     })
   }
 
+  /**
+   * 按当前筛选条件导出 Excel
+   */
+
   const handleExport = async () => {
     try {
       const blob = await api.exportCarrier(buildSearchParams())
@@ -211,9 +254,21 @@ export default function ResourceCarrier() {
     }
   }
 
+  /**
+   * 表格多选变更
+   *
+   * @param keys 选中行主键
+   */
+
   const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
     setSelectedKeys(keys as Array<string | number>)
   }, [])
+
+  /**
+   * 表格扩展属性（布局、多选）
+   *
+   * @returns 传给 BasicTable 的 tableProps
+   */
 
   const tableProps = useMemo(
     () => ({

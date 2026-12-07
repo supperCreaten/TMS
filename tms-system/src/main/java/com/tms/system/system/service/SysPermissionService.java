@@ -14,7 +14,7 @@ import com.tms.system.system.domain.vo.SysUserVo;
 import com.tms.common.utils.StringUtils;
 
 /**
- * User permission handler
+ * 用户权限处理
  *
  * @author tms
  */
@@ -27,7 +27,10 @@ public class SysPermissionService {
     private ISysMenuService menuService;
 
     /**
-     * 获取角色权限
+     * 获取用户角色权限标识集合
+     *
+     * @param user 用户信息
+     * @return 角色权限标识集合
      */
     public Set<String> getRolePermission(SysUserVo user) {
         Set<String> roles = new HashSet<String>();
@@ -40,7 +43,10 @@ public class SysPermissionService {
     }
 
     /**
-     * 获取菜单权限
+     * 获取用户菜单权限标识集合
+     *
+     * @param user 用户信息
+     * @return 菜单权限标识集合
      */
     public Set<String> getMenuPermission(SysUserVo user) {
         Set<String> perms = new HashSet<String>();

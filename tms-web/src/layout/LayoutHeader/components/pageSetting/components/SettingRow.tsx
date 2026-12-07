@@ -2,6 +2,12 @@ import { Icon } from "@iconify/react"
 import type { ReactNode } from "react"
 import { DelayedTooltip } from "@/components/DelayedTooltip"
 
+/**
+ * 设置行标签旁的帮助提示图标。
+ *
+ * @param props.tip 提示文案
+ * @returns JSX
+ */
 function TipIcon({ tip }: { tip: string }) {
   const trigger = (
     <span
@@ -19,6 +25,14 @@ function TipIcon({ tip }: { tip: string }) {
   )
 }
 
+/**
+ * 设置面板单行：左侧标签（可选说明）+ 右侧控件。
+ *
+ * @param props.label 设置项名称
+ * @param props.tip 可选帮助提示
+ * @param props.children 右侧控件
+ * @returns JSX
+ */
 export function SettingRow({
   label,
   tip,

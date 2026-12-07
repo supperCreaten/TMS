@@ -12,6 +12,12 @@ import { useSidebarResize } from "./use-sidebar-resize";
 
 export type { LayoutSidebarProps } from "@/interface";
 
+/**
+ * 左侧固定侧栏容器，连接偏好设置与可拖拽调宽逻辑。
+ *
+ * @param props 组件入参
+ * @returns JSX
+ */
 export default function LayoutSidebar({ children, computedSidebarWidth }: LayoutSidebarProps) {
   const sidebarCollapsed = usePreference("sidebarCollapsed");
   const { isMenuDark, isDark } = usePreferenceTheme();
@@ -28,6 +34,16 @@ export default function LayoutSidebar({ children, computedSidebarWidth }: Layout
   );
 }
 
+/**
+ * 侧栏实际 DOM：Logo、菜单滚动区、折叠触发与拖拽手柄。
+ *
+ * @param props.children 侧栏菜单内容
+ * @param props.computedSidebarWidth 当前侧栏总宽度
+ * @param props.isMenuDark 菜单区是否深色
+ * @param props.isDark 全局是否深色主题
+ * @param props.sidebarCollapsed 是否折叠
+ * @returns JSX
+ */
 function LayoutSidebarContent({
   children,
   computedSidebarWidth,

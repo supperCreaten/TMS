@@ -12,7 +12,11 @@ type DispatchMethodProps = {
   onConfirm: (schedulingMethod: SchedulingMethod) => void
 }
 
-/** 选择调度方式 */
+/**
+ * 调度第一步：选择指派或社会抢单
+ *
+ * @param props 弹窗显隐与确认回调
+ */
 export default function DispatchMethod(props: DispatchMethodProps) {
   const { visible, onCancel, onConfirm } = props
   const [schedulingMethod, setSchedulingMethod] = useState<SchedulingMethod | "">("")
@@ -20,6 +24,10 @@ export default function DispatchMethod(props: DispatchMethodProps) {
   useEffect(() => {
     if (visible) setSchedulingMethod("")
   }, [visible])
+
+  /**
+   * 确认所选调度方式并进入下一步
+   */
 
   const handleConfirm = useCallback(() => {
     if (!schedulingMethod) {

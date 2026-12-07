@@ -33,7 +33,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     private OrgAccessService orgAccessService;
 
     /**
-     * 查询部门列表
+     * 查询部门管理数据
+     *
+     * @param query 部门查询条件
+     * @return 部门列表
      */
     @Override
     public List<SysDeptVo> selectDeptList(SysDeptQuery query) {
@@ -43,7 +46,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 构建部门树
+     * 查询部门树结构信息
+     *
+     * @param depts 部门列表
+     * @return 部门树结构列表
      */
     @Override
     public List<SysDeptVo> buildDeptTree(List<SysDeptVo> depts) {
@@ -62,7 +68,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 构建部门下拉树
+     * 构建前端所需要下拉树结构
+     *
+     * @param depts 部门列表
+     * @return 下拉树结构列表
      */
     @Override
     public List<TreeSelect> buildDeptTreeSelect(List<SysDeptVo> depts) {
@@ -71,7 +80,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 根据ID查询部门
+     * 根据部门ID查询信息
+     *
+     * @param deptId 部门ID
+     * @return 部门信息
      */
     @Override
     public SysDeptVo selectDeptById(Long deptId) {
@@ -83,7 +95,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 是否存在子部门
+     * 是否存在部门子节点
+     *
+     * @param deptId 部门ID
+     * @return 结果 true 存在 false 不存在
      */
     @Override
     public boolean hasChildByDeptId(Long deptId) {
@@ -91,7 +106,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 校验部门名称唯一
+     * 校验部门名称是否唯一
+     *
+     * @param dept 部门保存参数
+     * @return 结果
      */
     @Override
     public boolean checkDeptNameUnique(SysDeptSaveReq dept) {
@@ -105,7 +123,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 新增部门
+     * 新增保存部门信息
+     *
+     * @param dept 部门保存参数
+     * @return 结果
      */
     @Override
     public int insertDept(SysDeptSaveReq dept) {
@@ -132,7 +153,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 修改部门
+     * 修改保存部门信息
+     *
+     * @param dept 部门保存参数
+     * @return 结果
      */
     @Override
     public int updateDept(SysDeptSaveReq dept) {
@@ -191,7 +215,10 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 
     /**
-     * 删除部门
+     * 删除部门管理信息
+     *
+     * @param deptId 部门ID
+     * @return 结果
      */
     @Override
     public int deleteDeptById(Long deptId) {

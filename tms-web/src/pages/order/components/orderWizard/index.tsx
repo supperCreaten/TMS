@@ -32,9 +32,22 @@ import useDict from "@/hooks/use-dict"
 import { useSearchParams } from "react-router-dom"
 import { useSelector } from "react-redux"
 import { resetForms, setFormsValues } from "@/utils/form"
+/**
+ * 订单向导局部状态合并
+ *
+ * @param state 当前状态
+ * @param patch 待合并字段
+ * @returns 新状态
+ */
+
 function orderWizardReducer(state: OrderWizardState, patch: Partial<OrderWizardState>): OrderWizardState {
   return { ...state, ...patch }
 }
+/**
+ * 订单新建 / 编辑向导（基础信息、收发货、货物表）
+ *
+ * @param props 页面模式 create | edit
+ */
 export default function OrderWizard(props: { mode: PageType }) {
   const { mode } = props
   const tableRef = useRef<BasicTableRef<CargoRow>>(null)
@@ -52,10 +65,21 @@ export default function OrderWizard(props: { mode: PageType }) {
   const cargoTypeOptions = dict[ORDER_DICT.cargoType] ?? []
   const cargoUnitOptions = dict[ORDER_DICT.cargoUnit] ?? []
   const totalsTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  /**
+   * 根据表格数据重算货物数量与重量合计
+   */
+
   const refreshCargoTotals = useCallback(() => {
     const rows = tableRef.current?.getDataSource() ?? []
     dispatch({ cargoTotals: calcCargoTotals(rows) })
   }, [])
+  /**
+   * 更新单行货物并防抖刷新合计
+   *
+   * @param rowId 行主键
+   * @param patch 单元格变更字段
+   */
+
   const commitCargoPatch = useCallback(
     (rowId: string | number, patch: Partial<CargoRow>) => {
       tableRef.current?.updateRowByKey(rowId, patch)
@@ -88,7 +112,12 @@ export default function OrderWizard(props: { mode: PageType }) {
     }
     orderId && getOrderDetail(orderId)
   }, [])
-  // 基础信息
+  /**
+   * 基础信息表单字段配置
+   *
+   * @returns 基础信息表单项
+   */
+
   const basicFormConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -168,7 +197,12 @@ export default function OrderWizard(props: { mode: PageType }) {
     ],
     [mode, orderSourceOptions, transportTypeOptions],
   )
-  // 发货人信息
+  /**
+   * 发货人信息表单字段配置
+   *
+   * @returns 发货方表单项
+   */
+
   const senderFormConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -215,7 +249,12 @@ export default function OrderWizard(props: { mode: PageType }) {
     ],
     [],
   )
-  // 收货人信息
+  /**
+   * 收货人信息表单字段配置
+   *
+   * @returns 收货方表单项
+   */
+
   const receiverFormConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -262,6 +301,12 @@ export default function OrderWizard(props: { mode: PageType }) {
     ],
     [],
   )
+
+  /**
+   * 列表表格列配置
+   *
+   * @returns 表格 columns
+   */
 
   const columns = useMemo<TableProps<CargoRow>["columns"]>(
     () => [
@@ -375,9 +420,9 @@ export default function OrderWizard(props: { mode: PageType }) {
     [commitCargoPatch, refreshCargoTotals, cargoTypeOptions, cargoUnitOptions],
   )
   /**
-   * 订单信息
-   * @param orderId 订单ID
-   * @returns 订单信息
+   * 拉取订单详情并回填表单与货物表
+   *
+   * @param orderId 订单 id
    */
   const getOrderDetail = useCallback(
     async (orderId: string) => {
@@ -405,8 +450,7 @@ export default function OrderWizard(props: { mode: PageType }) {
     [baseInfoForm, senderForm, receiverForm, refreshCargoTotals],
   )
   /**
-   * 提交表单
-   * @param values  表单数据
+   * 校验基础信息、收发货与货物表后新增或更新订单
    */
   const handleSubmit = useCallback(async () => {
     await Promise.all([baseInfoForm.validate(), senderForm.validate(), receiverForm.validate()])

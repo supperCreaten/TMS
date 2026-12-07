@@ -11,6 +11,12 @@ const LEVEL_META: Record<
   strong: { label: "强", percent: 100 },
 };
 
+/**
+ * 根据长度与字符种类计算密码强度等级与改进建议。
+ *
+ * @param password 待评估密码
+ * @returns 等级、得分、进度百分比、标签与未满足项提示
+ */
 export function getPasswordStrength(password: string): PasswordStrengthResult {
   const value = password ?? "";
   if (!value) {

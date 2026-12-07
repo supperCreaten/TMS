@@ -33,8 +33,12 @@ const LEVEL_COLOR: Record<Exclude<PasswordStrengthLevel, "empty">, string> = {
 
 export type { PasswordStrengthProps } from "@/interface"
 
-/** 密码强度三段指示条（输入后显示） */
-
+/**
+ * 密码强度三段指示条与文案提示（有输入后显示，为空不渲染）。
+ *
+ * @param props 当前密码与容器 className
+ * @returns 强度条与建议文案，或 null
+ */
 export default function PasswordStrength(props: PasswordStrengthProps) {
 
   const { password = "", className } = props

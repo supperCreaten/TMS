@@ -12,12 +12,22 @@ import { VEHICLE_LENGTH_OPTIONS, VEHICLE_TYPE_OPTIONS } from "../../constants"
 
 export type { VehicleDetailDialogProps } from "@/interface"
 
-/** 车辆详情弹窗（只读） */
+/**
+ * 车辆详情弹窗（只读）
+ *
+ * @param props 车辆 id 与显隐
+ */
 export default function VehicleDetailDialog(props: VehicleDetailDialogProps) {
   const { visible, vehicleId, onClose } = props
   const [baseInfoForm] = Form.useForm()
   const [otherForm] = Form.useForm()
   const [loading, setLoading] = useState(false)
+
+  /**
+   * 基础信息表单字段配置
+   *
+   * @returns 基础信息表单项
+   */
 
   const basicFormConfig = useMemo(
     (): FormConfig[] => [
@@ -51,6 +61,12 @@ export default function VehicleDetailDialog(props: VehicleDetailDialogProps) {
     ],
     [],
   )
+
+  /**
+   * 其他信息表单字段配置
+   *
+   * @returns 补充表单项
+   */
 
   const otherFormConfig = useMemo(
     (): FormConfig[] => [

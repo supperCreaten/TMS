@@ -1,4 +1,10 @@
-/** 将后端 hasChildren 标记转为 TDesign 树/树表可识别的 children: true */
+/**
+ * 将后端 hasChildren 转为 TDesign 懒加载树的 children: true，并规范化 id 为字符串。
+ *
+ * @param list 节点列表
+ * @param options idKey、hasChildrenKey、childrenKey 字段名
+ * @returns 处理后的同级节点数组
+ */
 export function markLazyChildren<T extends Record<string, unknown>>(
   list: T[] = [],
   options: {

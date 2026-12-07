@@ -21,6 +21,10 @@ interface AuthRouteGuardProps {
 /**
  * 路由鉴权：登录态校验、用户信息/菜单拉取、白名单放行。
  * 判断顺序很重要，不要随意调整。
+ *
+ * @param props 组件入参
+ * @param props.children 鉴权通过后渲染的子树
+ * @returns JSX
  */
 export default function AuthRouteGuard({ children }: AuthRouteGuardProps) {
   const { pathname } = useLocation();
@@ -33,6 +37,7 @@ export default function AuthRouteGuard({ children }: AuthRouteGuardProps) {
   useEffect(() => {
     let cancelled = false;
 
+    /** 拉取用户信息、授权菜单并预取 Layout 模块，写入 Redux */
     async function fetchUserInfoAndRoutes() {
       let userInfoRes: Awaited<ReturnType<typeof api.getUserInfo>> | undefined;
       try {

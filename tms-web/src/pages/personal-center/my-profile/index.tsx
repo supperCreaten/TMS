@@ -29,10 +29,22 @@ import "./index.css"
 const { FormItem } = Form
 const { TabPanel } = Tabs
 
+/**
+ * 将未知类型转为去首尾空白的展示字符串。
+ *
+ * @param value 原始值
+ * @returns 文本；null/undefined 为空串
+ */
 function asText(value: unknown) {
   return typeof value === "string" ? value.trim() : value == null ? "" : String(value).trim()
 }
 
+/**
+ * 格式化接口时间为 `yyyy-MM-dd HH:mm:ss`。
+ *
+ * @param value 时间字符串或可被 Date 解析的值
+ * @returns 格式化结果；无效时回退原字符串
+ */
 function formatDateTime(value: unknown) {
   const text = asText(value)
   if (!text) return ""
@@ -42,6 +54,12 @@ function formatDateTime(value: unknown) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
+/**
+ * 按中英文逗号拆分角色名称。
+ *
+ * @param roleName 接口返回的角色名字符串
+ * @returns 非空角色名数组
+ */
 function splitRoles(roleName: unknown) {
   return asText(roleName)
     .split(/[,，]/)
@@ -59,10 +77,22 @@ const initialProfileUiState: ProfileUiState = {
   uploadingAvatar: false,
 }
 
+/**
+ * 个人资料页 UI 状态合并 reducer。
+ *
+ * @param state 当前 UI 状态
+ * @param patch 待合并片段
+ * @returns 新状态
+ */
 function profileUiReducer(state: ProfileUiState, patch: Partial<ProfileUiState>): ProfileUiState {
   return { ...state, ...patch }
 }
 
+/**
+ * 个人中心「我的资料」：侧栏信息、基本资料与改密。
+ *
+ * @returns 个人资料页 JSX
+ */
 export default function MyProfilePage() {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
@@ -83,6 +113,11 @@ export default function MyProfilePage() {
   const deptName = asText(userInfo.deptName)
   const postName = asText(userInfo.postName)
   const createTime = formatDateTime(userInfo.createTime)
+  /**
+   * 将角色名称拆为标签列表。
+   *
+   * @returns 角色名数组
+   */
   const roles = useMemo(() => splitRoles(userInfo.roleName), [userInfo.roleName])
   const avatarUrl =
     resolvePublicUrl(userInfo.avatar) ||
@@ -103,6 +138,9 @@ export default function MyProfilePage() {
     })
   }, [profileForm, userInfo])
 
+  /**
+   * 拉取最新用户信息并写入 Redux。
+   */
   const refreshUserInfo = async () => {
     const next = (await api.getUserInfo()) || {}
     dispatch(setUserInfo(next))
@@ -139,6 +177,11 @@ export default function MyProfilePage() {
     ],
   }
 
+  /**
+   * 保存基本资料并刷新全局用户信息。
+   *
+   * @param context 表单提交上下文
+   */
   const handleSaveProfile: TdFormProps["onSubmit"] = async (context: SubmitContext) => {
     if (context.validateResult !== true) return
     const values = profileForm.getFieldsValue(true) as ProfileFormValues
@@ -159,6 +202,11 @@ export default function MyProfilePage() {
     }
   }
 
+  /**
+   * 提交旧密码与新密码修改请求。
+   *
+   * @param context 表单提交上下文
+   */
   const handleSavePassword: TdFormProps["onSubmit"] = async (context: SubmitContext) => {
     if (context.validateResult !== true) return
     const values = passwordForm.getFieldsValue(true) as PasswordFormValues
@@ -180,6 +228,11 @@ export default function MyProfilePage() {
   const fullAvatarUrl = resolvePublicUrl(userInfo.fullAvatar)
   const storedAvatarUrl = resolvePublicUrl(userInfo.avatar)
 
+  /**
+   * 上传裁剪后的头像文件并关闭裁剪弹窗。
+   *
+   * @param result 裁剪产物（缩略图与原图文件）
+   */
   const handleCropConfirm = async (result: AvatarCropResult) => {
     setUi({ uploadingAvatar: true })
     try {

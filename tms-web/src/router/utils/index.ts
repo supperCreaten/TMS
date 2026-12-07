@@ -6,6 +6,8 @@ import { buildRoutesFromMenus } from "@/router/utils/build-routes-from-menus";
 /**
  * 根据 store 中的菜单树动态生成前端路由。
  * 菜单未就绪时返回空数组，避免鉴权完成前注册无效路由。
+ *
+ * @returns 展平后的应用路由配置
  */
 export const useDynamicRoutes = () => {
   const { wholeMenus } = useSelector(

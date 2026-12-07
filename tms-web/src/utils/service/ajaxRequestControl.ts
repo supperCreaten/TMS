@@ -11,6 +11,12 @@ function parseMaxConcurrent() {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_MAX_CONCURRENT;
 }
 
+/**
+ * 判断错误是否为 axios 取消/中止（含 ERR_CANCELED）。
+ *
+ * @param error 捕获的错误对象
+ * @returns 已取消时为 true
+ */
 export function isCanceledError(error: unknown) {
   return (
     axios.isCancel(error) ||
@@ -19,12 +25,24 @@ export function isCanceledError(error: unknown) {
   );
 }
 
+/**
+ * 判断请求是否不参与路由切换时的批量取消。
+ *
+ * @param config axios 请求配置
+ * @returns skipRouteCancel 或 refresh 接口时为 true
+ */
 export function shouldSkipRouteCancel(config: InternalAxiosRequestConfig) {
   if (config.skipRouteCancel) return true;
   const url = config.url ?? "";
   return url.includes(REFRESH_URL);
 }
 
+/**
+ * 判断请求是否不受全局并发限制。
+ *
+ * @param config axios 请求配置
+ * @returns skipConcurrency 或 refresh 接口时为 true
+ */
 export function shouldSkipConcurrency(config: InternalAxiosRequestConfig) {
   if (config.skipConcurrency) return true;
   const url = config.url ?? "";
@@ -124,6 +142,11 @@ function mergeAbortSignal(config: InternalAxiosRequestConfig, controller: AbortC
   config.signal = controller.signal;
 }
 
+/**
+ * 请求发出前：注册 AbortController、可选并发排队、合并 signal。
+ *
+ * @param config 当前 axios 请求配置（会被原地附加控制字段）
+ */
 export async function prepareRequestControl(config: InternalAxiosRequestConfig) {
   const controller = new AbortController();
   config._abortController = controller;
@@ -140,6 +163,11 @@ export async function prepareRequestControl(config: InternalAxiosRequestConfig) 
   }
 }
 
+/**
+ * 请求结束时释放并发槽位并从待取消集合移除 Controller。
+ *
+ * @param config 对应请求的 axios 配置
+ */
 export function finalizeRequestControl(config?: InternalAxiosRequestConfig) {
   if (!config) return;
   config._concurrencyRelease?.();
@@ -151,7 +179,9 @@ export function finalizeRequestControl(config?: InternalAxiosRequestConfig) {
   }
 }
 
-/** 路由切换时取消尚未完成的业务请求 */
+/**
+ * 路由切换时 abort 所有已登记且未 skip 的在途业务请求。
+ */
 export function cancelPendingRequestsOnRouteChange() {
   for (const controller of pendingControllers) {
     controller.abort();

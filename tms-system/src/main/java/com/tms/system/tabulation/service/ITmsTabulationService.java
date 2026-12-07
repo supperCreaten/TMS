@@ -10,37 +10,57 @@ import com.tms.system.tabulation.domain.vo.TmsTabulationVo;
  */
 public interface ITmsTabulationService {
     /**
-     * 查询运单列表
+     * 根据条件查询运单列表
+     *
+     * @param query 运单查询条件
+     * @return 运单列表
      */
     List<TmsTabulationVo> selectTabulationList(TmsTabulationQuery query);
 
     /**
      * 按主键查询运单
+     *
+     * @param waybillId 运单ID
+     * @return 运单信息
      */
     TmsTabulationVo selectTabulationById(Long waybillId);
 
     /**
      * 新增运单
+     *
+     * @param waybill 运单保存参数
+     * @return 结果
      */
     int insertTabulation(TmsTabulationSaveReq waybill);
 
     /**
      * 修改运单
+     *
+     * @param waybill 运单保存参数
+     * @return 结果
      */
     int updateTabulation(TmsTabulationSaveReq waybill);
 
     /**
      * 批量删除运单
+     *
+     * @param waybillIds 运单ID数组
+     * @return 结果
      */
     int deleteTabulationByIds(Long[] waybillIds);
 
     /**
-     * 司机是否已有待发车或运输中的运单
+     * 统计司机是否已有待发车或运输中的运单
+     *
+     * @param driverId 司机ID
+     * @return 占用运单数量
      */
     int countOccupiedByDriverId(Long driverId);
 
     /**
-     * 当前被待发车、运输中运单占用的司机
+     * 查询当前被待发车、运输中运单占用的司机ID列表
+     *
+     * @return 司机ID列表
      */
     List<Long> selectOccupiedDriverIds();
 }

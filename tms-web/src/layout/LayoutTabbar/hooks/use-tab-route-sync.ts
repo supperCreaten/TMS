@@ -10,7 +10,7 @@ import { TABBAR_HOME_PATH } from "../constants";
 import { buildTabLocationPath, extractRouteLabel } from "../utils/route-label";
 
 /**
- * 标签页与路由双向同步
+ * 标签页与路由双向同步。
  *
  * - 路由变化（菜单、链接、浏览器前进后退）→ 更新 activeKey 并注册/更新标签
  * - 点击标签 → 立即更新 activeKey → navigate
@@ -19,6 +19,8 @@ import { buildTabLocationPath, extractRouteLabel } from "../utils/route-label";
  * alignedActiveKeyRef 仅在 pathname === activeKey 时更新，用于区分：
  * - location 先变（点标签 / 菜单）：ref 仍指向旧 activeKey，第二个 effect 不反写 navigate
  * - activeKey 先变（关标签）：ref !== 新 activeKey，第二个 effect 将 URL 对齐到新标签
+ *
+ * @returns 标签切换方法与当前 activeKey
  */
 export function useTabRouteSync() {
   const navigate = useNavigate();
@@ -36,6 +38,7 @@ export function useTabRouteSync() {
   const activeKeyRef = useRef(activeKey);
   activeKeyRef.current = activeKey;
 
+  /** 根据标签 key 与历史 state 拼出完整跳转路径 */
   const getTabLocationPath = useCallback(
     (key: string) => buildTabLocationPath(key, openTabs.get(key)?.historyState),
     [openTabs],
@@ -91,6 +94,7 @@ export function useTabRouteSync() {
     navigate(getTabLocationPath(activeKey));
   }, [activeKey, location.pathname, navigate, getTabLocationPath]);
 
+  /** 点击标签：先更新 Redux 高亮再导航到对应完整路径 */
   const handleTabChange = useCallback(
     (key: string) => {
       pendingTabKeyRef.current = key;

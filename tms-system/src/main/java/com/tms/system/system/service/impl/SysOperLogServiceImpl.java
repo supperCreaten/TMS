@@ -20,6 +20,8 @@ public class SysOperLogServiceImpl implements ISysOperLogService {
 
     /**
      * 新增操作日志
+     *
+     * @param operLog 操作日志
      */
     @Override
     public void insertOperlog(SysOperLogSaveReq operLog) {
@@ -28,6 +30,9 @@ public class SysOperLogServiceImpl implements ISysOperLogService {
 
     /**
      * 查询操作日志列表
+     *
+     * @param query 查询条件
+     * @return 操作日志列表
      */
     @Override
     public List<SysOperLogVo> selectOperLogList(SysOperLogQuery query) {
@@ -36,6 +41,9 @@ public class SysOperLogServiceImpl implements ISysOperLogService {
 
     /**
      * 按主键查询操作日志
+     *
+     * @param operId 日志ID
+     * @return 操作日志
      */
     @Override
     public SysOperLogVo selectOperLogById(Long operId) {
@@ -44,6 +52,9 @@ public class SysOperLogServiceImpl implements ISysOperLogService {
 
     /**
      * 批量删除操作日志
+     *
+     * @param operIds 日志ID数组
+     * @return 影响行数
      */
     @Override
     public int deleteOperLogByIds(Long[] operIds) {
@@ -60,6 +71,8 @@ public class SysOperLogServiceImpl implements ISysOperLogService {
 
     /**
      * 清理指定天数之前的操作日志
+     *
+     * @param days 保留天数
      */
     @Override
     public void cleanOperLogByDays(int days) {

@@ -9,8 +9,10 @@ import { headerHeight } from "../../constants";
 export type { LogoProps } from "@/interface";
 
 /**
- * @zh 高度 48px
- * @en The height is 48px
+ * 布局主 Logo 区（内联 SVG），点击回到首页；折叠时可隐藏标题文字。
+ *
+ * @param props 组件入参
+ * @returns JSX
  */
 export function Logo({ sidebarCollapsed, className }: LogoProps) {
   const navigate = useNavigate();

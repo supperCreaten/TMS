@@ -44,7 +44,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
     /**
      * 根据条件分页查询角色数据
      *
-     * @param role 角色信息
+     * @param query 角色查询条件
      * @return 角色数据集合信息
      */
     @Override
@@ -58,6 +58,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 角色分页列表
+     *
+     * @param query 角色查询条件
+     * @return 角色列表
      */
     @Override
     public List<SysRoleVo> selectRoleVoList(SysRoleQuery query) {
@@ -65,7 +68,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
     }
 
     /**
-     * 根据用户ID查询角色
+     * 根据用户ID查询角色列表
      *
      * @param userId 用户ID
      * @return 角色列表
@@ -86,7 +89,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
     }
 
     /**
-     * 根据用户ID查询权限
+     * 根据用户ID查询角色权限
      *
      * @param userId 用户ID
      * @return 权限列表
@@ -137,6 +140,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 角色详情
+     *
+     * @param roleId 角色ID
+     * @return 角色详情
      */
     @Override
     public SysRoleVo selectRoleVoById(Long roleId) {
@@ -165,6 +171,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 校验角色名称是否唯一
+     *
+     * @param role 角色保存参数
+     * @return 结果
      */
     @Override
     public boolean checkRoleNameUnique(SysRoleSaveReq role) {
@@ -178,7 +187,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
     }
 
     /**
-     * 校验角色权限是否唯一
+     * 校验权限字符是否唯一
      *
      * @param role 角色信息
      * @return 结果
@@ -199,6 +208,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 校验权限字符是否唯一
+     *
+     * @param role 角色保存参数
+     * @return 结果
      */
     @Override
     public boolean checkRoleKeyUnique(SysRoleSaveReq role) {
@@ -216,7 +228,10 @@ public class SysRoleServiceImpl implements ISysRoleService {
     }
 
     /**
-     * 校验角色编码唯一
+     * 校验角色编码是否唯一
+     *
+     * @param role 角色信息
+     * @return 结果
      */
     @Override
     public boolean checkRoleCodeUnique(SysRoleVo role) {
@@ -234,7 +249,10 @@ public class SysRoleServiceImpl implements ISysRoleService {
     }
 
     /**
-     * 校验角色编码唯一
+     * 校验角色编码是否唯一
+     *
+     * @param role 角色保存参数
+     * @return 结果
      */
     @Override
     public boolean checkRoleCodeUnique(SysRoleSaveReq role) {
@@ -400,6 +418,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
 
     /**
      * 修改角色状态
+     *
+     * @param req 状态参数
+     * @return 结果
      */
     @Override
     public int updateRoleStatus(SysRoleStatusReq req) {
@@ -507,7 +528,7 @@ public class SysRoleServiceImpl implements ISysRoleService {
      * 批量选择授权用户角色
      *
      * @param roleId  角色ID
-     * @param userIds 需要授权的用户数据ID
+     * @param userIds 需要删除的用户数据ID
      * @return 结果
      */
     @Override

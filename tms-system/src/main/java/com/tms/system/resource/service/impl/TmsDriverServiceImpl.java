@@ -39,6 +39,9 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
 
     /**
      * 查询司机列表
+     *
+     * @param query 查询条件
+     * @return 司机列表
      */
     @Override
     public List<TmsDriverVo> selectDriverList(TmsDriverQuery query) {
@@ -46,7 +49,10 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
     }
 
     /**
-     * 根据ID查询司机
+     * 按主键查询司机
+     *
+     * @param driverId 司机ID
+     * @return 司机信息
      */
     @Override
     public TmsDriverVo selectDriverById(Long driverId) {
@@ -55,6 +61,9 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
 
     /**
      * 校验手机号唯一
+     *
+     * @param req 司机参数
+     * @return true=唯一
      */
     @Override
     public boolean checkPhoneUnique(TmsDriverSaveReq req) {
@@ -65,6 +74,9 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
 
     /**
      * 校验身份证号唯一
+     *
+     * @param req 司机参数
+     * @return true=唯一
      */
     @Override
     public boolean checkIdCardUnique(TmsDriverSaveReq req) {
@@ -75,6 +87,9 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
 
     /**
      * 新增司机
+     *
+     * @param req 司机参数
+     * @return 影响行数
      */
     @Override
     public int insertDriver(TmsDriverSaveReq req) {
@@ -86,6 +101,9 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
 
     /**
      * 修改司机
+     *
+     * @param req 司机参数
+     * @return 影响行数
      */
     @Override
     public int updateDriver(TmsDriverSaveReq req) {
@@ -129,6 +147,9 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
 
     /**
      * 批量删除司机
+     *
+     * @param driverIds 司机ID数组
+     * @return 影响行数
      */
     @Override
     public int deleteDriverByIds(Long[] driverIds) {
@@ -140,6 +161,11 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
 
     /**
      * 导入司机
+     *
+     * @param file 导入文件
+     * @param partialCommit true=部分校验通过入库；false=全部通过才入库
+     * @param operName 操作人
+     * @return 导入结果
      */
     @Override
     @Transactional(rollbackFor = Exception.class)

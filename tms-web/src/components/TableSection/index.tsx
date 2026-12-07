@@ -7,6 +7,12 @@ export type { TableSectionProps } from "@/interface"
 
 type SlotProps = { children?: ReactNode }
 
+/**
+ * 创建仅透传 children 的具名插槽组件。
+ *
+ * @param displayName 用于 parse 时识别的 displayName
+ * @returns 插槽组件
+ */
 function createSlot(displayName: string) {
   function Slot({ children }: SlotProps) {
     return <>{children}</>
@@ -21,16 +27,35 @@ const TableSectionToolbarRight = createSlot("TableSection.ToolbarRight")
 const TableSectionContent = createSlot("TableSection.Content")
 const TableSectionFooter = createSlot("TableSection.Footer")
 
+/**
+ * 读取 React 元素的 displayName。
+ *
+ * @param node 子节点
+ * @returns displayName 或 undefined
+ */
 function getSlotName(node: ReactNode) {
   if (!isValidElement(node)) return undefined
   return (node.type as { displayName?: string }).displayName
 }
 
+/**
+ * 读取插槽组件的 children。
+ *
+ * @param node 插槽元素
+ * @returns children 或 null
+ */
 function getSlotChildren(node: ReactNode) {
   return isValidElement<SlotProps>(node) ? node.props.children : null
 }
 
-/** 解析顶层插槽；Toolbar 也可嵌在 Content 内 */
+/**
+ * 解析 TableSection 子树中的 Header、Footer、Toolbar 与 Content 节点。
+ *
+ * Toolbar 也可嵌套在 Content 内。
+ *
+ * @param children TableSection 的 children
+ * @returns 各插槽解析结果
+ */
 function parseTableSectionSlots(children: ReactNode) {
   let header: ReactNode = null
   let footer: ReactNode = null
@@ -75,6 +100,12 @@ function parseTableSectionSlots(children: ReactNode) {
   return { header, footer, toolbarLeft, toolbarRight, content: contentNodes }
 }
 
+/**
+ * 列表页标准布局：头、工具栏、主内容区与底部分区插槽，主区默认 Card 包裹。
+ *
+ * @param props 子插槽、是否 Card 包裹内容区及 className
+ * @returns 纵向 flex 布局容器
+ */
 function TableSection(props: TableSectionProps) {
   const { children, isContentFullCard = true, className } = props
   const { header, footer, toolbarLeft, toolbarRight, content } = parseTableSectionSlots(children)

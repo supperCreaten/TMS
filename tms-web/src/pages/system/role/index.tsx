@@ -22,6 +22,11 @@ type RoleTableRow = RoleRow & {
   createBy?: string
 }
 
+/**
+ * 角色管理分页列表页。
+ *
+ * @returns 角色管理页 JSX
+ */
 export default function RolePage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<RoleTableRow>>(null)
@@ -31,6 +36,11 @@ export default function RolePage() {
   const platform = isPlatformOperator(companyType)
   const orgSearch = useOrgTypeSearch(platform, companyId, searchRef)
 
+  /**
+   * 角色搜索表单配置。
+   *
+   * @returns 搜索 formConfig
+   */
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -62,6 +72,11 @@ export default function RolePage() {
     [orgSearch.fields],
   )
 
+  /**
+   * 角色列表列（含状态开关与分配用户）。
+   *
+   * @returns 表格 columns
+   */
   const columns = useMemo<TableProps<RoleTableRow>["columns"]>(
     () => [
       {
@@ -177,10 +192,18 @@ export default function RolePage() {
     [permissions, platform],
   )
 
+  /**
+   * 刷新角色列表。
+   */
   const handleSearch = () => {
     void tableRef.current?.refresh({ resetCurrent: true })
   }
 
+  /**
+   * 确认后删除角色。
+   *
+   * @param row 待删除角色行
+   */
   const handleDelete = (row: RoleTableRow) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",

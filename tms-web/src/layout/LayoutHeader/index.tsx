@@ -13,6 +13,12 @@ import UserDropdown from "./components/user-dropdown"
 
 export type { LayoutHeaderProps } from "@/interface"
 
+/**
+ * 顶栏：承载导航插槽、页面设置与用户下拉，移动端提供侧栏开关。
+ *
+ * @param props 组件入参
+ * @returns JSX
+ */
 export default function LayoutHeader({ className, children }: LayoutHeaderProps) {
   const sidebarCollapsed = usePreference("sidebarCollapsed")
   const { isMenuDark, isDark } = usePreferenceTheme()

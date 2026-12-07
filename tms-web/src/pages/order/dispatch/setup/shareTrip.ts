@@ -1,9 +1,24 @@
 import type { DispatchCargoRow } from "../constants"
 
+/**
+ * 判断两个 id 是否相同（忽略空值）
+ *
+ * @param left 左值
+ * @param right 右值
+ * @returns 是否同一 id
+ */
+
 function sameId(left?: string | number, right?: string | number) {
   if (left == null || left === "" || right == null || right === "") return false
   return String(left) === String(right)
 }
+
+/**
+ * 调度行是否已绑定司机
+ *
+ * @param row 货物行
+ * @returns 是否有 driverId
+ */
 
 function hasDriver(row: DispatchCargoRow) {
   return row.driverId != null && row.driverId !== ""
@@ -43,13 +58,26 @@ export function applySharedTrip(
   )
 }
 
-/** 同一辆车里，第一行可以改司机，其余行锁定为这名司机 */
+/**
+ * 同一辆车里，第一行可以改司机，其余行锁定为这名司机
+ *
+ * @param rows 全部货物行
+ * @param row 当前行
+ * @returns 是否锁定为同车司机
+ */
 export function isSharedDriverLocked(rows: DispatchCargoRow[], row: DispatchCargoRow) {
   if (!row.vehicleId) return false
   const group = rows.filter((item) => sameId(item.vehicleId, row.vehicleId))
   return group.length > 1 && group[0]?.id !== row.id
 }
 
+/**
+ * 当前行所选车辆是否被多条货物共用
+ *
+ * @param rows 全部货物行
+ * @param row 当前行
+ * @returns 是否多货同车
+ */
 export function isSharedVehicle(rows: DispatchCargoRow[], row: DispatchCargoRow) {
   if (!row.vehicleId) return false
   return rows.filter((item) => sameId(item.vehicleId, row.vehicleId)).length > 1

@@ -30,7 +30,10 @@ public class SysOperLogController extends BaseController
     private ISysOperLogService operLogService;
 
     /**
-     * 分页查询
+     * 根据条件分页查询操作日志
+     *
+     * @param query 操作日志查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasPermi('system:operLog:list')")
     @Operation(summary = "操作日志分页")
@@ -42,7 +45,10 @@ public class SysOperLogController extends BaseController
     }
 
     /**
-     * 查询详情
+     * 根据日志编号查询操作日志详情
+     *
+     * @param operId 日志编号
+     * @return 操作日志详情信息
      */
     @PreAuthorize("@ss.hasPermi('system:operLog:detail')")
     @Operation(summary = "操作日志详情")
@@ -53,7 +59,10 @@ public class SysOperLogController extends BaseController
     }
 
     /**
-     * 删除
+     * 批量删除操作日志
+     *
+     * @param body 请求体，含 operIds 编号集合
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:operLog:remove')")
     @Log(title = "操作日志", businessType = BusinessType.DELETE, bizId = "#body['operIds']")
@@ -71,7 +80,10 @@ public class SysOperLogController extends BaseController
     }
 
     /**
-     * 清空
+     * 清空操作日志；若传入 days 则仅清理指定天数之前的记录
+     *
+     * @param body 请求体，可选 days 保留最近天数
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:operLog:remove')")
     @Log(title = "操作日志", businessType = BusinessType.CLEAN)
@@ -95,4 +107,3 @@ public class SysOperLogController extends BaseController
         return success();
     }
 }
-

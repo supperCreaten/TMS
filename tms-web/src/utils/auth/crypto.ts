@@ -1,6 +1,11 @@
 import crypto from "crypto-js";
 
-/** AES 加密（登录账号/密码等） */
+/**
+ * 使用固定密钥与 IV 的 AES-CBC 加密字符串（登录账号/密码等）。
+ *
+ * @param str 明文
+ * @returns Base64 密文；空串时返回 undefined
+ */
 export function aesEncrypt(str: string) {
   if (!str) return;
   const key = crypto.enc.Utf8.parse("mm7h3ck87ugk9l4a"); // 128位密钥

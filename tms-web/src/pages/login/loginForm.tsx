@@ -22,11 +22,20 @@ const rules: FormRules<LoginFormValues> = {
   ],
 }
 
+/**
+ * 登录表单：账号密码加密提交并写入访问令牌。
+ *
+ * @param props.onForgotPassword 点击「忘记密码」时切换到改密视图
+ * @returns 登录表单 JSX
+ */
 export default function LoginForm({ onForgotPassword }: LoginFormProps) {
   const navigate = useNavigate()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
 
+  /**
+   * 登录表单项配置（账号、密码、忘记密码、提交按钮）。
+   */
   const formConfig: FormConfig[] = [
     {
       label: "账号",
@@ -91,6 +100,11 @@ export default function LoginForm({ onForgotPassword }: LoginFormProps) {
     },
   ]
 
+  /**
+   * 校验通过后 AES 加密凭证并请求登录，成功后跳转首页。
+   *
+   * @param context TDesign 表单提交上下文
+   */
   const handleSubmit: TdFormProps["onSubmit"] = async (context: SubmitContext) => {
     if (context.validateResult !== true) return
 

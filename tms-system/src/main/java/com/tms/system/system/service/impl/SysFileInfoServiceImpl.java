@@ -30,7 +30,12 @@ public class SysFileInfoServiceImpl implements ISysFileInfoService {
     private SysFileInfoMapper fileInfoMapper;
 
     /**
-     * 保存上传文件
+     * 保存上传文件元数据
+     *
+     * @param file 原始上传文件
+     * @param storedPath 存储路径（/profile/upload/...）
+     * @param url 完整访问 URL
+     * @return 已落库记录（含 fileId）
      */
     @Override
     public SysFileInfoVo saveUploadFile(MultipartFile file, String storedPath, String url) {
@@ -38,7 +43,12 @@ public class SysFileInfoServiceImpl implements ISysFileInfoService {
     }
 
     /**
-     * 用户头像：落盘 + sys_file 存地址；同类型旧记录软删
+     * 保存用户头像到磁盘并写入 sys_file（仅存地址，不写用户表）
+     *
+     * @param userId 用户ID
+     * @param file 头像文件
+     * @param full 是否原图（false=缩略/主头像，true=原图）
+     * @return 访问地址
      */
     @Override
     public String saveUserAvatar(Long userId, MultipartFile file, boolean full) throws Exception {
@@ -61,6 +71,12 @@ public class SysFileInfoServiceImpl implements ISysFileInfoService {
         return saved.getUrl();
     }
 
+    /**
+     * 查询用户头像访问地址
+     *
+     * @param userId 用户ID
+     * @return 头像访问地址
+     */
     @Override
     public String selectUserAvatarUrl(Long userId) {
         if (userId == null) {
@@ -69,6 +85,12 @@ public class SysFileInfoServiceImpl implements ISysFileInfoService {
         return fileInfoMapper.selectLatestUrlByRemark(avatarRemark(userId, false));
     }
 
+        /**
+     * 查询用户原图头像访问地址
+     *
+     * @param userId 用户ID
+     * @return 原图头像访问地址
+     */
     @Override
     public String selectUserFullAvatarUrl(Long userId) {
         if (userId == null) {
@@ -78,13 +100,25 @@ public class SysFileInfoServiceImpl implements ISysFileInfoService {
     }
 
     /**
-     * 根据ID查询文件
+     * 按主键查询文件信息
+     *
+     * @param fileId 文件ID
+     * @return 文件元数据
      */
     @Override
     public SysFileInfoVo selectFileById(Long fileId) {
         return fileInfoMapper.selectFileById(fileId);
     }
 
+    /**
+     * 持久化上传文件元数据
+     *
+     * @param file 上传文件
+     * @param storedPath 存储路径
+     * @param url 访问地址
+     * @param remark 备注（头像等场景）
+     * @return 已保存的文件信息
+     */
     private SysFileInfoVo persist(MultipartFile file, String storedPath, String url, String remark) {
         SysFileInfoSaveReq info = new SysFileInfoSaveReq();
         info.setOriginalFilename(file.getOriginalFilename());
@@ -114,6 +148,13 @@ public class SysFileInfoServiceImpl implements ISysFileInfoService {
         return saved;
     }
 
+    /**
+     * 生成用户头像在 sys_file 中的备注键
+     *
+     * @param userId 用户ID
+     * @param full 是否原图
+     * @return 备注字符串
+     */
     private static String avatarRemark(Long userId, boolean full) {
         return (full ? REMARK_AVATAR_FULL : REMARK_AVATAR) + userId;
     }

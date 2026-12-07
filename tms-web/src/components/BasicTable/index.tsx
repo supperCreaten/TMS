@@ -15,9 +15,13 @@ const DEFAULT_LOADING_PROPS = {
 }
 
 /**
- * 通用业务表格：固定表头 + flex 撑满高度 + 内置分页数据逻辑。
- * - 传 `request`：远程分页
- * - 不传 `request`：本地模式，通过 ref.setTableData / addRow 维护数据
+ * 通用业务表格内部实现：固定表头、flex 撑满高度，并内置分页数据逻辑。
+ *
+ * 传入 `request` 时走远程分页；不传时为本地模式，通过 ref 的 setTableData / addRow 等维护数据。
+ *
+ * @param props 表格列、数据源请求及展示相关配置
+ * @param ref 暴露刷新、行增删改与底层 EnhancedTable 引用
+ * @returns 带虚拟滚动的增强表格
  */
 function BasicTableInner<T extends TableRowData>(props: BasicTableProps<T>, ref: React.ForwardedRef<BasicTableRef<T>>) {
   const {
@@ -91,6 +95,9 @@ function BasicTableInner<T extends TableRowData>(props: BasicTableProps<T>, ref:
   )
 }
 
+/**
+ * 支持泛型行数据与 ref 转发的业务表格组件。
+ */
 const BasicTable = forwardRef(BasicTableInner) as <T extends TableRowData>(
   props: BasicTableProps<T> & { ref?: React.ForwardedRef<BasicTableRef<T>> },
 ) => React.ReactElement

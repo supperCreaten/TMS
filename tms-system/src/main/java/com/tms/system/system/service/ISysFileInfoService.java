@@ -31,16 +31,25 @@ public interface ISysFileInfoService {
 
     /**
      * 查询用户头像访问地址
+     *
+     * @param userId 用户ID
+     * @return 头像访问地址
      */
     String selectUserAvatarUrl(Long userId);
 
     /**
      * 查询用户原图头像访问地址
+     *
+     * @param userId 用户ID
+     * @return 原图头像访问地址
      */
     String selectUserFullAvatarUrl(Long userId);
 
     /**
-     * 按主键查询
+     * 按主键查询文件信息
+     *
+     * @param fileId 文件ID
+     * @return 文件元数据
      */
     SysFileInfoVo selectFileById(Long fileId);
 }

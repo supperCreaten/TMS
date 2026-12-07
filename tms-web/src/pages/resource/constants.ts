@@ -9,7 +9,12 @@ export const MOBILE_RULES = [
   { pattern: /^1\d{10}$/, message: "请输入正确的手机号" },
 ]
 
-/** 触发浏览器下载 Blob */
+/**
+ * 触发浏览器下载 Blob
+ *
+ * @param blob 文件内容
+ * @param filename 保存文件名
+ */
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
@@ -19,7 +24,12 @@ export function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-/** 列表查询：把创建日期范围拆成 begin/end */
+/**
+ * 列表查询：把创建日期范围拆成 begin/end
+ *
+ * @param raw 搜索表单原始值
+ * @returns 带 begin/end 的查询参数
+ */
 export function buildCreateTimeSearchParams(raw: Record<string, unknown> = {}) {
   const { createTimeRange, ...rest } = raw
   const params = getParams(rest)
@@ -30,7 +40,12 @@ export function buildCreateTimeSearchParams(raw: Record<string, unknown> = {}) {
   return params
 }
 
-/** 司机分页行 → Select options */
+/**
+ * 司机分页行 → Select options
+ *
+ * @param rows 司机分页行
+ * @returns Select 选项
+ */
 export function toDriverOptions(
   rows?: Array<{ driverId: string | number; driverName?: string; phone?: string }>,
 ): ResourceSelectOption[] {
@@ -40,8 +55,11 @@ export function toDriverOptions(
   }))
 }
 /**
- * 公司字段提交：承运商场景下 companyId = carrierId
- * companyName 由表单选择时写入，后端仍会按 carrier 再校验回填
+ * 公司字段提交：承运商场景下 companyId 与 carrierId 一致
+ *
+ * @param companyId 公司 id
+ * @param companyName 公司名称（表单写入，后端仍会校验）
+ * @returns 提交用的公司与承运商字段
  */
 export function resolveCompanyFields(
   companyId: string | number | undefined | null,
@@ -63,6 +81,12 @@ export const DRIVER_STATUS_OPTIONS = [
   { label: "停用", value: "4" },
 ]
 
+/**
+ * 按司机状态返回 Tag 主题色
+ *
+ * @param status 司机状态
+ * @returns Tag theme
+ */
 export function getDriverStatusTagTheme(status?: string | number) {
   switch (String(status ?? "")) {
     case "0":
@@ -195,6 +219,13 @@ export const VEHICLE_LENGTH_OPTIONS = [
   { label: "17.5米", value: "17.5米" },
 ]
 
+/**
+ * 按选项 value 取 label，找不到则回退原值
+ *
+ * @param options 选项列表
+ * @param value 当前值
+ * @returns 对应 label 或原值
+ */
 export function labelOf(options: Array<{ label: string; value: string }>, value?: string) {
   if (value == null || value === "") return "-"
   return options.find((o) => o.value === value)?.label ?? value

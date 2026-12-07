@@ -17,7 +17,9 @@ import { TabActionKeys, type TabMenuItem } from "./tab-actions";
 const homePath = TABBAR_HOME_PATH;
 
 /**
- * 自定义钩子，用于处理标签页的下拉菜单
+ * 标签页右键/关闭菜单：按当前 openTabs 生成菜单项并派发 Redux 动作。
+ *
+ * @returns [根据 tabKey 生成菜单项, 菜单点击处理] 元组
  */
 export function useDropdownMenu() {
   const { openTabs, activeKey } = useSelector(
@@ -25,6 +27,7 @@ export function useDropdownMenu() {
   );
   const dispatch = useAppDispatch();
 
+  /** 根据标签位置与首页规则计算各菜单项禁用态 */
   const items = useCallback(
     (tabKey: string): TabMenuItem[] => {
       const keys = Array.from(openTabs.keys());
@@ -69,6 +72,7 @@ export function useDropdownMenu() {
     [activeKey, openTabs],
   );
 
+  /** 标签菜单各 action key 对应的 Redux 派发实现 */
   const actions = useMemo(
     () => ({
       [TabActionKeys.REFRESH]: () => {
@@ -94,6 +98,7 @@ export function useDropdownMenu() {
     [dispatch],
   );
 
+  /** 将菜单 key 映射到对应的标签操作 */
   const onClickMenu = useCallback(
     (menuKey: string, nodeKey: string) => {
       const action = actions[menuKey as keyof typeof actions];

@@ -24,7 +24,12 @@ type MenuTableRow = MenuRow & {
   hasChildren?: boolean
 }
 
-/** 就地规范化，避免搜索结果整树深拷贝 */
+/**
+ * 搜索场景下就地规范化菜单树 menuId 与 children。
+ *
+ * @param list 接口菜单树
+ * @returns 规范化后的树行
+ */
 function normalizeMenuTree(list: MenuTableRow[] = []): MenuTableRow[] {
   for (const item of list) {
     item.menuId = String(item.menuId) as MenuTableRow["menuId"]
@@ -37,16 +42,33 @@ function normalizeMenuTree(list: MenuTableRow[] = []): MenuTableRow[] {
   return list
 }
 
+/**
+ * 菜单表格懒加载行转换。
+ *
+ * @param list 接口菜单列表
+ * @returns 懒加载表格行
+ */
 function toLazyMenuRows(list: MenuTableRow[] = []): MenuTableRow[] {
   return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "menuId" }) as unknown as MenuTableRow[]
 }
 
+/**
+ * 菜单管理树形列表页。
+ *
+ * @returns 菜单管理页 JSX
+ */
 export default function MenuPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<MenuTableRow>>(null)
   const loadingChildrenRef = useRef<Set<string>>(new Set())
   const [dialog, setDialog] = useState<MenuDialogState>({ visible: false, title: "" })
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
+
+  /**
+   * 菜单搜索区表单配置（名称、状态）。
+   *
+   * @returns 搜索 formConfig
+   */
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -72,6 +94,11 @@ export default function MenuPage() {
     [],
   )
 
+  /**
+   * 菜单树表列定义与行内操作。
+   *
+   * @returns 表格 columns
+   */
   const columns = useMemo<TableProps<MenuTableRow>["columns"]>(
     () => [
       {
@@ -167,11 +194,19 @@ export default function MenuPage() {
     [permissions],
   )
 
+  /**
+   * 按搜索条件刷新菜单树表。
+   */
   const handleSearch = () => {
     loadingChildrenRef.current.clear()
     void tableRef.current?.refresh({ resetCurrent: true })
   }
 
+  /**
+   * 确认后删除菜单节点。
+   *
+   * @param row 待删除菜单行
+   */
   const handleDelete = (row: MenuTableRow) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
@@ -191,6 +226,11 @@ export default function MenuPage() {
     })
   }
 
+  /**
+   * 展开行时懒加载子菜单。
+   *
+   * @param row 当前展开行
+   */
   const loadChildMenus = useCallback(async (row: MenuTableRow) => {
     const key = String(row.menuId)
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
@@ -209,6 +249,11 @@ export default function MenuPage() {
     }
   }, [])
 
+  /**
+   * 菜单表格树展示配置。
+   *
+   * @returns Table tree 配置
+   */
   const menuTreeConfig = useMemo(
     () => ({
       childrenKey: "children",
@@ -220,6 +265,11 @@ export default function MenuPage() {
     [],
   )
 
+  /**
+   * 菜单表格 props（树与展开加载）。
+   *
+   * @returns tableProps
+   */
   const tableProps = useMemo(
     () => ({
       tableLayout: "auto" as const,

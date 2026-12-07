@@ -21,6 +21,12 @@ const ACTIVE_COLOR = "var(--td-brand-color)";
 const ACTIVE_BG = "var(--td-brand-color-light)";
 const ACTIVE_BORDER = "var(--td-brand-color-3, var(--app-primary-border))";
 
+/**
+ * 双列导航左侧首列：图标 + 文案的一级模块切换。
+ *
+ * @param props 组件入参
+ * @returns JSX
+ */
 export default function FirstColumnMenu({
   handleMenuSelect,
   menus = emptyArray,

@@ -1,6 +1,12 @@
 import type { PasswordStrengthHintProps } from "@/interface";
 import { getPasswordStrength } from "./passwordStrength";
 
+/**
+ * 登录/改密表单的密码强度进度条与文案提示。
+ *
+ * @param props.password 当前输入的密码
+ * @returns 强度 UI；密码为空时不渲染
+ */
 export default function PasswordStrengthHint({ password = "" }: PasswordStrengthHintProps) {
   const strength = getPasswordStrength(password);
   if (strength.level === "empty") return null;

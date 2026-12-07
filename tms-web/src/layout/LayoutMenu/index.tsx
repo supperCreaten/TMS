@@ -15,6 +15,7 @@ const { HeadMenu } = Menu
 const emptyArray: MenuItemType[] = []
 const SCROLL_STEP = 220
 
+/** 递归收集菜单树中所有 key，用于高亮匹配 */
 function collectMenuKeys(items: MenuItemType[], keySet: Set<string>) {
   for (const item of items) {
     keySet.add(item.key)
@@ -22,7 +23,14 @@ function collectMenuKeys(items: MenuItemType[], keySet: Set<string>) {
   }
 }
 
-/** 将路由选中链路解析为当前菜单树中真实存在的 value */
+/**
+ * 将路由选中链路解析为当前菜单树中真实存在的 value。
+ *
+ * @param menus 当前展示的菜单树
+ * @param selectedKeys 路由解析出的选中 key 链（子到父）
+ * @param pathname 当前路径
+ * @returns 用于 Menu `value` 的 key，无匹配时 undefined
+ */
 function resolveActiveMenuValue(menus: MenuItemType[], selectedKeys: string[], pathname: string): string | undefined {
   const keySet = new Set<string>()
   collectMenuKeys(menus, keySet)
@@ -40,6 +48,12 @@ function resolveActiveMenuValue(menus: MenuItemType[], selectedKeys: string[], p
   return best
 }
 
+/**
+ * 根据横向菜单容器的滚动位置计算左右滚动按钮是否可用。
+ *
+ * @param el 横向滚动视口元素
+ * @returns 是否溢出及可否向左/右滚动
+ */
 function syncScrollState(el: HTMLElement | null) {
   if (!el) {
     return { overflow: false, canLeft: false, canRight: false }
@@ -53,6 +67,12 @@ function syncScrollState(el: HTMLElement | null) {
   }
 }
 
+/**
+ * 布局菜单：纵向侧栏或横向顶栏，支持折叠、横向溢出滚动与菜单预选。
+ *
+ * @param props 组件入参
+ * @returns JSX
+ */
 export default function LayoutMenu({ mode = "vertical", handleMenuSelect, menus = emptyArray }: LayoutMenuProps) {
   const classes = useStyles()
   const { pathname } = useLocation()
@@ -68,11 +88,13 @@ export default function LayoutMenu({ mode = "vertical", handleMenuSelect, menus 
 
   const isVerticalCollapsed = mode !== "horizontal" && !isMobile && sidebarCollapsed
 
+  /** 当前菜单树中与路由匹配的高亮 value */
   const activeValue = useMemo(
     () => resolveActiveMenuValue(menus, getSelectedKeys, pathname) ?? "__none__",
     [menus, getSelectedKeys, pathname],
   )
-  
+
+  /** 刷新横向菜单滚动按钮状态 */
   const updateScrollState = useCallback(() => {
     setScrollState(syncScrollState(scrollRef.current))
   }, [])
@@ -87,6 +109,7 @@ export default function LayoutMenu({ mode = "vertical", handleMenuSelect, menus 
     if (slashIndex < 0) return
   }, [])
 
+  /** TDesign Menu 选中变化时转发到布局级菜单导航 */
   const onMenuChange = useCallback(
     (value: string | number) => {
       handleMenuSelect?.(String(value), mode as MenuMode)
@@ -102,6 +125,7 @@ export default function LayoutMenu({ mode = "vertical", handleMenuSelect, menus 
     [handleMenuSelect, mode],
   )
 
+  /** 横向顶栏菜单按方向平滑滚动一段距离 */
   const scrollByDir = useCallback(
     (dir: -1 | 1) => {
       const el = scrollRef.current

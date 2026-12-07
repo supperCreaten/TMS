@@ -8,12 +8,20 @@ import type { LoginView } from "@/interface";
 
 const FEATURES = ["运单追踪", "智能调度", "车队管理", "司机协同", "轨迹回放", "运费结算"] as const;
 
+/**
+ * 登录页：账号登录与忘记密码改密卡片翻转切换。
+ *
+ * @returns 登录页 JSX
+ */
 export default function LoginPage() {
   const [view, setView] = useState<LoginView>("login");
   const [loginFormKey, setLoginFormKey] = useState(0);
   const [changePasswordFormKey, setChangePasswordFormKey] = useState(0);
   const isFlipped = view === "changePassword";
 
+  /**
+   * 从改密视图返回登录并重挂载登录表单。
+   */
   const backToLogin = () => {
     setLoginFormKey((key) => key + 1);
     setView("login");

@@ -1,4 +1,4 @@
-﻿import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Button,
   DatePicker,
@@ -52,6 +52,14 @@ const INPUT_NUMBER_STYLE = { width: 280 }
 const TABLE_PROPS = { size: "small" as const, maxHeight: 260 }
 const EMPTY_OCCUPIED_DRIVERS = new Set<string>()
 
+/**
+ * 订单货物项转为调度表格行
+ *
+ * @param item 订单货物
+ * @param index 行序号
+ * @returns 调度编辑行
+ */
+
 function toDispatchCargoRow(item: OrderCargoItem, index: number): DispatchCargoRow {
   return {
     id: String(item.cargoId ?? item.id ?? `cargo-${index}`),
@@ -66,6 +74,11 @@ function toDispatchCargoRow(item: OrderCargoItem, index: number): DispatchCargoR
   }
 }
 
+/**
+ * 调度摘要区单行展示
+ *
+ * @param props 标签与取值
+ */
 const SummaryItem = memo(function SummaryItem(props: { label: string; value?: string | number | null }) {
   const { label, value } = props
   return (
@@ -76,7 +89,11 @@ const SummaryItem = memo(function SummaryItem(props: { label: string; value?: st
   )
 })
 
-/** 调度设置（指派本公司司机 / 发布社会抢单） */
+/**
+ * 调度第二步：指派本公司司机或发布社会抢单
+ *
+ * @param props 订单、调度方式与弹窗回调
+ */
 export default function DispatchSetup(props: DispatchSetupProps) {
   const { visible, orderId, schedulingMethod, title, onCancel, onBack, onSuccess } = props
   const isAssign = schedulingMethod === SCHEDULING_METHOD.assign
@@ -138,6 +155,12 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     }
   }, [visible, orderId, form, isAssign])
 
+  /**
+   * 指派模式车辆级联选项
+   *
+   * @returns 级联树与车辆元数据
+   */
+
   const assignCascade = useMemo(
     () => buildAssignCascadeOptions(idleVehicles, occupiedDriverIds),
     [idleVehicles, occupiedDriverIds],
@@ -148,13 +171,33 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     tableRef.current?.setTableData(cargoRows)
   }, [visible, loading, cargoRows])
 
+  /**
+   * 更新单行货物并防抖刷新合计
+   *
+   * @param rowId 行主键
+   * @param patch 单元格变更字段
+   */
+
   const commitCargoPatch = useCallback((rowId: string | number, patch: Record<string, string>) => {
     setCargoRows((prev) => prev.map((row) => (row.id === String(rowId) ? { ...row, ...patch } : row)))
   }, [])
 
+  /**
+   * 更新指派行并同步同车货物司机
+   *
+   * @param rowId 货物行 id
+   * @param patch 车辆/司机变更
+   */
+
   const commitAssignPatch = useCallback((rowId: string | number, patch: Partial<DispatchCargoRow>) => {
     setCargoRows((prev) => applySharedTrip(prev, String(rowId), patch))
   }, [])
+
+  /**
+   * 列表表格列配置
+   *
+   * @returns 表格 columns
+   */
 
   const columns = useMemo<TableProps<DispatchCargoRow>["columns"]>(() => {
     const base: TableProps<DispatchCargoRow>["columns"] = [
@@ -231,6 +274,12 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     return base
   }, [isAssign])
 
+  /**
+   * 校验调度货物行是否已选车/司机
+   *
+   * @returns 是否通过校验
+   */
+
   const validateCargoRows = useCallback(() => {
     const rows = cargoRows
     if (!rows.length) {
@@ -251,6 +300,10 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     }
     return true
   }, [cargoRows, isAssign])
+
+  /**
+   * 校验装货表单与货物行后提交指派或发布抢单
+   */
 
   const handleSubmit = useCallback(async () => {
     const values = await form.validate()
@@ -276,18 +329,54 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     }
   }, [cargoRows, form, isAssign, onSuccess, orderId, validateCargoRows])
 
+  /**
+   * 订单联系人展示文案
+   *
+   * @returns 姓名与脱敏电话
+   */
+
   const contactText = useMemo(() => {
     if (!detail) return "-"
     return [detail.senderName, maskPhone(String(detail.senderPhone ?? ""))].filter(Boolean).join(" ") || "-"
   }, [detail])
 
+  /**
+   * 起运地展示文案
+   *
+   * @returns 格式化后的地区
+   */
+
   const originText = useMemo(() => formatRegionText(detail?.originText), [detail?.originText])
+  /**
+   * 目的地展示文案
+   *
+   * @returns 格式化后的地区
+   */
+
   const destinationText = useMemo(() => formatRegionText(detail?.destinationText), [detail?.destinationText])
+  /**
+   * 总重量展示文案
+   *
+   * @returns 带单位的重量或占位
+   */
+
   const totalWeightText = useMemo(() => {
     if (detail?.totalWeight == null || detail.totalWeight === "") return "-"
     return `${detail.totalWeight} kg`
   }, [detail?.totalWeight])
+  /**
+   * 订单状态 Tag 主题
+   *
+   * @returns Tag theme
+   */
+
   const statusTheme = useMemo(() => getOrderStatusTagTheme(String(detail?.orderStatus ?? "")), [detail?.orderStatus])
+
+  /**
+   * 弹窗底部操作按钮
+   *
+   * @returns 底部按钮区
+   */
 
   const footer = useMemo(
     () => (

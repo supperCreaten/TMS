@@ -22,16 +22,37 @@ const initialValues: CarrierFormModel = {
   contractSigned: true,
 }
 
+/**
+ * 逗号分隔字符串或数组统一为字符串数组
+ *
+ * @param value 后端字段或表单值
+ * @returns 拆分后的数组
+ */
+
 function splitCsv(value?: string | string[]) {
   if (Array.isArray(value)) return value
   if (!value) return undefined
   return value.split(",").filter(Boolean)
 }
 
+/**
+ * 字符串数组转为逗号分隔提交值
+ *
+ * @param value 标签等多选值
+ * @returns 逗号拼接字符串
+ */
+
 function joinCsv(value?: string[]) {
   if (!value?.length) return undefined
   return value.join(",")
 }
+
+/**
+ * 详情接口数据映射为表单初始值
+ *
+ * @param data 详情接口返回
+ * @returns 表单模型
+ */
 
 function mapDetailToForm(data?: CarrierDetail): CarrierFormModel {
   return {
@@ -45,6 +66,11 @@ function mapDetailToForm(data?: CarrierDetail): CarrierFormModel {
 
 export type { AddCarrierProps } from "@/interface"
 
+/**
+ * 承运商新增 / 修改弹窗
+ *
+ * @param props 弹窗标题、承运商 id 与关闭回调
+ */
 export default function AddCarrier(props: AddCarrierProps) {
   const { visible, title, carrierId, onClose } = props
   const [baseInfoForm] = Form.useForm()
@@ -54,6 +80,12 @@ export default function AddCarrier(props: AddCarrierProps) {
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = Boolean(carrierId) && title.includes("修改")
+
+  /**
+   * 基础信息表单字段配置
+   *
+   * @returns 基础信息表单项
+   */
 
   const basicFormConfig = useMemo(
     (): FormConfig[] => [
@@ -146,6 +178,12 @@ export default function AddCarrier(props: AddCarrierProps) {
     [],
   )
 
+  /**
+   * 联系人信息表单字段配置
+   *
+   * @returns 联系人表单项
+   */
+
   const contactFormConfig = useMemo(
     (): FormConfig[] => [
       {
@@ -187,6 +225,12 @@ export default function AddCarrier(props: AddCarrierProps) {
     [],
   )
 
+  /**
+   * 结算与财务表单字段配置
+   *
+   * @returns 财务相关表单项
+   */
+
   const financeFormConfig = useMemo(
     (): FormConfig[] => [
       {
@@ -224,6 +268,12 @@ export default function AddCarrier(props: AddCarrierProps) {
     ],
     [],
   )
+
+  /**
+   * 合同信息表单字段配置
+   *
+   * @returns 合同相关表单项
+   */
 
   const contractFormConfig = useMemo(
     (): FormConfig[] => [
@@ -279,6 +329,10 @@ export default function AddCarrier(props: AddCarrierProps) {
     }
     void init()
   }, [visible, carrierId, isEdit, contractForm, baseInfoForm, contactForm, financeForm])
+
+  /**
+   * 校验表单并提交保存
+   */
 
   const handleSubmit = async () => {
     const validate = await Promise.all(

@@ -59,7 +59,12 @@ public class SysRoleController extends BaseController
     @Autowired
     private SysPermissionService permissionService;
 
-    /** 角色分页列表 */
+    /**
+     * 根据条件分页查询角色数据
+     *
+     * @param query 角色查询条件
+     * @return 分页数据
+     */
     @PreAuthorize("@ss.hasAnyPermi('system:role:list,system:user:add,system:user:edit,system:user:authRole')")
     @Operation(summary = "角色分页列表")
     @PostMapping("/pageQuery")
@@ -70,7 +75,12 @@ public class SysRoleController extends BaseController
         return getDataTable(list);
     }
 
-    /** 新增角色 */
+    /**
+     * 新增角色
+     *
+     * @param role 角色保存信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:role:add')")
     @Log(title = "角色管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增角色")
@@ -92,7 +102,12 @@ public class SysRoleController extends BaseController
         return toAjax(roleService.insertRole(role));
     }
 
-    /** 编辑角色 */
+    /**
+     * 编辑角色
+     *
+     * @param role 角色保存信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE, bizId = "#role.roleId")
     @Operation(summary = "编辑角色")
@@ -119,7 +134,12 @@ public class SysRoleController extends BaseController
         return error("修改角色失败");
     }
 
-    /** 角色详情 */
+    /**
+     * 根据角色编号查询角色详情
+     *
+     * @param roleId 角色编号
+     * @return 角色详情信息
+     */
     @PreAuthorize("@ss.hasPermi('system:role:detail')")
     @Operation(summary = "角色详情")
     @GetMapping("/detail")
@@ -128,7 +148,12 @@ public class SysRoleController extends BaseController
         return success(roleService.selectRoleVoById(roleId));
     }
 
-    /** 更新角色状态 */
+    /**
+     * 更新角色状态
+     *
+     * @param role 角色状态信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE, bizId = "#role.roleId")
     @Operation(summary = "更新角色状态")
@@ -139,7 +164,10 @@ public class SysRoleController extends BaseController
     }
 
     /**
-     * 角色授权菜单树：无权限模块不展示；有任一子权限则展示该菜单下全部按钮/页面/菜单
+     * 查询角色授权菜单树：无权限模块不展示；有任一子权限则展示该菜单下全部按钮/页面/菜单
+     *
+     * @param roleId 角色编号（可选，用于回显已选菜单）
+     * @return 菜单树数据
      */
     @PreAuthorize("@ss.hasAnyPermi('system:role:add,system:role:edit')")
     @Operation(summary = "角色授权菜单树")
@@ -149,7 +177,12 @@ public class SysRoleController extends BaseController
         return success(menuService.selectRoleGrantMenuTree(getUserId(), roleId));
     }
 
-    /** 角色已分配菜单 */
+    /**
+     * 查询角色已分配的菜单及授权菜单树
+     *
+     * @param roleId 角色编号
+     * @return 已选菜单编号与菜单树数据
+     */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Operation(summary = "查询角色菜单")
     @GetMapping("/roleToMenu")
@@ -161,7 +194,12 @@ public class SysRoleController extends BaseController
         return success(data);
     }
 
-    /** 保存角色菜单 */
+    /**
+     * 保存角色与菜单的授权关系
+     *
+     * @param role 角色菜单授权信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT, bizId = "#role.roleId")
     @Operation(summary = "保存角色菜单")
@@ -171,7 +209,12 @@ public class SysRoleController extends BaseController
         return toAjax(roleService.saveRoleMenu(role));
     }
 
-    /** 角色已分配用户 */
+    /**
+     * 分页查询角色已分配的用户列表
+     *
+     * @param roleId 角色编号
+     * @return 分页数据
+     */
     @PreAuthorize("@ss.hasPermi('system:role:authUser')")
     @Operation(summary = "查询角色用户")
     @GetMapping("/roleToUser")
@@ -184,7 +227,12 @@ public class SysRoleController extends BaseController
         return getDataTable(list);
     }
 
-    /** 保存角色用户 */
+    /**
+     * 为角色批量授权用户
+     *
+     * @param req 角色与用户关联信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:role:authUser')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT, bizId = "#body['roleId']")
     @Operation(summary = "保存角色用户")
@@ -194,7 +242,12 @@ public class SysRoleController extends BaseController
         return toAjax(roleService.insertAuthUsers(req.getRoleId(), req.toUserIdArray()));
     }
 
-    /** 取消角色用户授权 */
+    /**
+     * 取消角色与用户的授权关系
+     *
+     * @param req 角色与用户关联信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:role:authUser')")
     @Log(title = "角色管理", businessType = BusinessType.GRANT, bizId = "#body['roleId']")
     @Operation(summary = "取消角色用户")
@@ -204,7 +257,12 @@ public class SysRoleController extends BaseController
         return toAjax(roleService.deleteAuthUsers(req.getRoleId(), req.toUserIdArray()));
     }
 
-    /** 删除角色 */
+    /**
+     * 根据角色编号删除角色
+     *
+     * @param roleId 角色编号
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:role:delete')")
     @Log(title = "角色管理", businessType = BusinessType.DELETE, bizId = "#roleId")
     @Operation(summary = "删除角色")

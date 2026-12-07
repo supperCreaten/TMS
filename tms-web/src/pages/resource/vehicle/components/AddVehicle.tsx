@@ -15,7 +15,11 @@ import { mergeFormValues, resetForms, setFormsValues } from "@/utils/form"
 
 export type { AddVehicleProps } from "@/interface"
 
-/** 车辆新增 / 修改弹窗（共用） */
+/**
+ * 车辆新增 / 修改弹窗
+ *
+ * @param props 弹窗标题、车辆 id 与关闭回调
+ */
 export default function AddVehicle(props: AddVehicleProps) {
   const { visible, title, vehicleId, onClose } = props
   const [baseInfoForm] = Form.useForm()
@@ -23,6 +27,12 @@ export default function AddVehicle(props: AddVehicleProps) {
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = Boolean(vehicleId)
+
+  /**
+   * 基础信息表单字段配置
+   *
+   * @returns 基础信息表单项
+   */
 
   const basicFormConfig = useMemo(
     (): FormConfig[] => [
@@ -114,6 +124,12 @@ export default function AddVehicle(props: AddVehicleProps) {
     [baseInfoForm],
   )
 
+  /**
+   * 其他信息表单字段配置
+   *
+   * @returns 补充表单项
+   */
+
   const otherFormConfig = useMemo(
     (): FormConfig[] => [
       {
@@ -142,6 +158,10 @@ export default function AddVehicle(props: AddVehicleProps) {
     }
     void init()
   }, [])
+
+  /**
+   * 校验表单并提交保存
+   */
 
   const handleSubmit = async () => {
     const results = await Promise.all([baseInfoForm.validate(), otherForm.validate()])

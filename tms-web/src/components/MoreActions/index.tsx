@@ -6,6 +6,12 @@ import { clsx } from "clsx"
 
 export type { MoreActionItem, MoreActionsProps } from "@/interface"
 
+/**
+ * 将行内操作项主题映射为 Dropdown 选项主题。
+ *
+ * @param theme 操作项主题
+ * @returns Dropdown 可用的 theme
+ */
 function mapDropdownTheme(
   theme?: MoreActionItem["theme"],
 ): "default" | "success" | "warning" | "error" | undefined {
@@ -14,6 +20,12 @@ function mapDropdownTheme(
   return theme
 }
 
+/**
+ * 将操作项主题映射为行内 Button 的 theme。
+ *
+ * @param theme 操作项主题
+ * @returns Button theme
+ */
 function toButtonTheme(theme?: MoreActionItem["theme"]): ButtonProps["theme"] {
   if (theme === "danger" || theme === "error") return "danger"
   if (theme === "warning") return "warning"
@@ -21,6 +33,12 @@ function toButtonTheme(theme?: MoreActionItem["theme"]): ButtonProps["theme"] {
   return "primary"
 }
 
+/**
+ * 表格行操作区：前 N 项平铺展示，其余收入「更多」下拉。
+ *
+ * @param props 操作项列表、可见数量与按钮样式透传
+ * @returns 行内按钮组或 null（无可见项时）
+ */
 function MoreActions(props: MoreActionsProps) {
   const {
     items,
@@ -32,11 +50,13 @@ function MoreActions(props: MoreActionsProps) {
     dropdownProps,
   } = props
 
+  /** 过滤 visible 为 false 的操作项 */
   const visibleItems = useMemo(
     () => items.filter((item) => item.visible !== false),
     [items],
   )
 
+  /** 按 maxVisible 拆分为行内展示与「更多」菜单项 */
   const { inlineItems, moreItems } = useMemo(() => {
     const limit = Number.isFinite(maxVisible) ? Math.max(0, maxVisible) : visibleItems.length
     if (limit >= visibleItems.length) {
@@ -48,6 +68,7 @@ function MoreActions(props: MoreActionsProps) {
     }
   }, [maxVisible, visibleItems])
 
+  /** 将「更多」中的项转为 Dropdown options */
   const options = useMemo<NonNullable<DropdownProps["options"]>>(
     () =>
       moreItems.map((item) => ({
@@ -61,6 +82,7 @@ function MoreActions(props: MoreActionsProps) {
     [moreItems],
   )
 
+  /** 点击下拉项时触发对应操作的 onClick */
   const handleDropdownClick: DropdownProps["onClick"] = (dropdownItem) => {
     const target = moreItems.find((item) => item.key === dropdownItem.value)
     target?.onClick?.()

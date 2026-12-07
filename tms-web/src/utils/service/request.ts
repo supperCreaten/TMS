@@ -80,8 +80,10 @@ async function refreshAccessToken() {
 let restoreSessionPromise: Promise<boolean> | null = null;
 
 /**
- * 冷启动恢复会话：仅依赖 httpOnly refreshToken Cookie。
- * 使用独立请求，失败时不走 logout，避免未登录进页时误清状态。
+ * 冷启动恢复会话：无 accessToken 时用 refreshToken Cookie 换票。
+ * 使用独立 axios 请求，失败时不触发 logout。
+ *
+ * @returns 已有或成功恢复 accessToken 时为 true
  */
 export async function tryRestoreSession(): Promise<boolean> {
   if (getAccessToken()) return true;

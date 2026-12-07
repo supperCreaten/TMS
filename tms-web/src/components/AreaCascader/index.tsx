@@ -9,6 +9,11 @@ type RegionOptions = NonNullable<CascaderProps["options"]>
 let regionDataCache: RegionOptions | null = null
 let regionDataPending: Promise<RegionOptions> | null = null
 
+/**
+ * 懒加载全国省市区数据，模块级缓存避免重复请求与并发重复 import。
+ *
+ * @returns 级联 options 的 Promise
+ */
 function loadRegionData() {
   if (regionDataCache) return Promise.resolve(regionDataCache)
   if (regionDataPending) return regionDataPending
@@ -23,7 +28,12 @@ function loadRegionData() {
   return regionDataPending
 }
 
-/** 省 / 市 / 区县 级联；区划数据异步加载，避免首包同步打入全国数据 */
+/**
+ * 省市区县级联选择；区划数据异步加载，避免首包同步打入全国数据。
+ *
+ * @param props 可覆盖 options，其余透传 Cascader
+ * @returns TDesign Cascader
+ */
 export default function AreaCascader(props: AreaCascaderProps) {
   const {
     options: optionsProp,

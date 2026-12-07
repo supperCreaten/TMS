@@ -74,7 +74,12 @@ function mapDetailToForm(data?: UserDetail): UserFormValues {
   }
 }
 
-/** 密码强度提示独立组件，避免 password watch 重建整份 formConfig */
+/**
+ * 密码强度提示独立子组件，避免 password watch 重建整份 formConfig。
+ *
+ * @param props.form 用户表单实例
+ * @returns 密码强度条；密码为空时不渲染
+ */
 function PasswordStrengthTips({ form }: { form: ReturnType<typeof Form.useForm>[0] }) {
   const password = (Form.useWatch("password", form) as string) || ""
   if (!password) return null
@@ -83,6 +88,12 @@ function PasswordStrengthTips({ form }: { form: ReturnType<typeof Form.useForm>[
 
 export type { AddUserProps } from "@/interface"
 
+/**
+ * 用户新增 / 修改弹窗（共用）。
+ *
+ * @param props 弹窗参数与默认部门
+ * @returns 用户表单弹窗 JSX
+ */
 export default function AddUser(props: AddUserProps) {
   const { visible, title, userId, defaultDeptId, defaultDeptName, onClose } = props
   const [form] = Form.useForm()
@@ -99,6 +110,11 @@ export default function AddUser(props: AddUserProps) {
   const prevOrgId = useRef<string | undefined>(undefined)
   const loadedOrgType = useRef("platform")
 
+  /**
+   * 新增/编辑场景下的密码校验规则。
+   *
+   * @returns Form 校验规则数组
+   */
   const passwordRules = useMemo(
     () =>
       isEdit
@@ -123,6 +139,11 @@ export default function AddUser(props: AddUserProps) {
     [isEdit],
   )
 
+  /**
+   * 用户表单字段配置（组织、部门、岗位、角色等）。
+   *
+   * @returns BasicForm formConfig
+   */
   const formConfig = useMemo(
     (): FormConfig[] => [
       {
@@ -293,6 +314,9 @@ export default function AddUser(props: AddUserProps) {
     prevOrgId.current = current
   }, [visible, isEdit, selectedOrgId, form])
 
+  /**
+   * 校验并提交用户新增或更新。
+   */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return

@@ -12,12 +12,22 @@ import { DRIVER_STATUS_OPTIONS, GENDER_OPTIONS, LICENSE_TYPE_OPTIONS } from "../
 
 export type { DriverDetailDialogProps } from "@/interface"
 
-/** 司机详情弹窗（只读） */
+/**
+ * 司机详情弹窗（只读）
+ *
+ * @param props 司机 id 与显隐
+ */
 export default function DriverDetailDialog(props: DriverDetailDialogProps) {
   const { visible, driverId, onClose } = props
   const [baseInfoForm] = Form.useForm()
   const [credentialForm] = Form.useForm()
   const [loading, setLoading] = useState(false)
+
+  /**
+   * 基础信息表单字段配置
+   *
+   * @returns 基础信息表单项
+   */
 
   const basicFormConfig = useMemo(
     (): FormConfig[] => [
@@ -43,6 +53,12 @@ export default function DriverDetailDialog(props: DriverDetailDialogProps) {
     ],
     [],
   )
+
+  /**
+   * 证件影像表单字段配置
+   *
+   * @returns 证件上传表单项
+   */
 
   const credentialFormConfig = useMemo(
     (): FormConfig[] => [

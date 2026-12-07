@@ -65,6 +65,7 @@ public interface ITmsVehicleService {
      * @param file 导入文件
      * @param partialCommit true=部分校验通过入库；false=全部通过才入库
      * @param operName 操作人
+     * @return 导入结果
      */
     ExcelImportCommitResult importVehicle(MultipartFile file, boolean partialCommit, String operName);
 }

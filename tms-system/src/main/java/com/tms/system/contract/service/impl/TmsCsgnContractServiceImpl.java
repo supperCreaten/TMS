@@ -30,6 +30,12 @@ public class TmsCsgnContractServiceImpl implements TmsCsgnContractService {
     @Autowired
     private OrgAccessService orgAccessService;
 
+        /**
+     * 根据条件查询托运合同列表
+     *
+     * @param query 托运合同查询条件
+     * @return 托运合同列表
+     */
     @Override
     public List<TmsCsgnContractVO> selectCsgnContractList(TmsCsgnContractQueryDTO query) {
         TmsCsgnContractQueryDTO safeQuery = query == null ? new TmsCsgnContractQueryDTO() : query;
@@ -37,11 +43,23 @@ public class TmsCsgnContractServiceImpl implements TmsCsgnContractService {
         return csgnContractMapper.selectCsgnContractList(safeQuery);
     }
 
+        /**
+     * 按主键查询托运合同
+     *
+     * @param id 合同ID
+     * @return 托运合同信息
+     */
     @Override
     public TmsCsgnContractVO selectCsgnContractById(Long id) {
         return csgnContractMapper.selectCsgnContractById(id);
     }
 
+        /**
+     * 新增托运合同
+     *
+     * @param contract 托运合同保存参数
+     * @return 结果
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int insertCsgnContract(TmsCsgnContractSaveDTO contract) {
@@ -51,12 +69,24 @@ public class TmsCsgnContractServiceImpl implements TmsCsgnContractService {
         return csgnContractMapper.insertCsgnContract(contract);
     }
 
+        /**
+     * 修改托运合同
+     *
+     * @param contract 托运合同保存参数
+     * @return 结果
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateCsgnContract(TmsCsgnContractSaveDTO contract) {
         return csgnContractMapper.updateCsgnContract(contract);
     }
 
+        /**
+     * 批量删除托运合同
+     *
+     * @param ids 合同ID数组
+     * @return 结果
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int deleteCsgnContractByIds(Long[] ids) {

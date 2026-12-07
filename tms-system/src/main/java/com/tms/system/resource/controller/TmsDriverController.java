@@ -36,7 +36,10 @@ public class TmsDriverController extends BaseController {
     private ITmsDriverService driverService;
 
     /**
-     * 司机分页列表
+     * 根据条件分页查询司机列表
+     *
+     * @param query 司机查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasAnyPermi('resource:driver:list')")
     @Operation(summary = "司机分页列表")
@@ -50,6 +53,9 @@ public class TmsDriverController extends BaseController {
 
     /**
      * 新增司机
+     *
+     * @param req 司机保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:driver:add')")
     @Log(title = "司机管理", businessType = BusinessType.INSERT)
@@ -67,6 +73,9 @@ public class TmsDriverController extends BaseController {
 
     /**
      * 修改司机
+     *
+     * @param req 司机保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:driver:edit')")
     @Log(title = "司机管理", businessType = BusinessType.UPDATE, bizId = "#req.driverId")
@@ -86,7 +95,10 @@ public class TmsDriverController extends BaseController {
     }
 
     /**
-     * 司机详情
+     * 根据司机编号查询司机详情
+     *
+     * @param id 司机编号
+     * @return 司机详情信息
      */
     @PreAuthorize("@ss.hasAnyPermi('resource:driver:detail')")
     @Operation(summary = "司机详情")
@@ -96,7 +108,10 @@ public class TmsDriverController extends BaseController {
     }
 
     /**
-     * 删除司机
+     * 批量删除司机
+     *
+     * @param ids 司机编号数组
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:driver:delete')")
     @Log(title = "司机管理", businessType = BusinessType.DELETE)
@@ -107,7 +122,10 @@ public class TmsDriverController extends BaseController {
     }
 
     /**
-     * 导出司机
+     * 按查询条件导出司机 Excel
+     *
+     * @param response HTTP 响应
+     * @param query 司机查询条件
      */
     @PreAuthorize("@ss.hasPermi('resource:driver:export')")
     @Log(title = "司机管理", businessType = BusinessType.EXPORT)
@@ -120,7 +138,9 @@ public class TmsDriverController extends BaseController {
     }
 
     /**
-     * 下载导入模板
+     * 下载司机数据导入模板
+     *
+     * @param response HTTP 响应
      */
     @PreAuthorize("@ss.hasPermi('resource:driver:import')")
     @Operation(summary = "导入模板")
@@ -131,7 +151,11 @@ public class TmsDriverController extends BaseController {
     }
 
     /**
-     * 导入司机
+     * 从 Excel 导入司机数据
+     *
+     * @param file 导入文件
+     * @param partialCommit 是否部分提交（校验通过行仍入库）
+     * @return 导入结果
      */
     @PreAuthorize("@ss.hasPermi('resource:driver:import')")
     @Log(title = "司机管理", businessType = BusinessType.IMPORT)

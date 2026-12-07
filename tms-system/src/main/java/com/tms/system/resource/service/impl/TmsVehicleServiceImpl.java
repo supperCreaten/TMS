@@ -38,6 +38,9 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
 
     /**
      * 查询车辆列表
+     *
+     * @param query 查询条件
+     * @return 车辆列表
      */
     @Override
     public List<TmsVehicleVo> selectVehicleList(TmsVehicleQuery query) {
@@ -45,7 +48,10 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
     }
 
     /**
-     * 根据ID查询车辆
+     * 按主键查询车辆
+     *
+     * @param vehicleId 车辆ID
+     * @return 车辆信息
      */
     @Override
     public TmsVehicleVo selectVehicleById(Long vehicleId) {
@@ -54,6 +60,9 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
 
     /**
      * 校验车牌号唯一
+     *
+     * @param req 车辆参数
+     * @return true=唯一
      */
     @Override
     public boolean checkPlateNoUnique(TmsVehicleSaveReq req) {
@@ -64,6 +73,9 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
 
     /**
      * 新增车辆
+     *
+     * @param req 车辆参数
+     * @return 影响行数
      */
     @Override
     public int insertVehicle(TmsVehicleSaveReq req) {
@@ -77,6 +89,9 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
 
     /**
      * 修改车辆
+     *
+     * @param req 车辆参数
+     * @return 影响行数
      */
     @Override
     public int updateVehicle(TmsVehicleSaveReq req) {
@@ -106,6 +121,9 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
 
     /**
      * 批量删除车辆
+     *
+     * @param vehicleIds 车辆ID数组
+     * @return 影响行数
      */
     @Override
     public int deleteVehicleByIds(Long[] vehicleIds) {
@@ -117,6 +135,11 @@ public class TmsVehicleServiceImpl implements ITmsVehicleService {
 
     /**
      * 导入车辆
+     *
+     * @param file 导入文件
+     * @param partialCommit true=部分校验通过入库；false=全部通过才入库
+     * @param operName 操作人
+     * @return 导入结果
      */
     @Override
     @Transactional(rollbackFor = Exception.class)

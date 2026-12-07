@@ -34,8 +34,10 @@ public class SysDeptController extends BaseController {
     private ISysDeptService deptService;
 
     /**
-     * 部门列表。
-     * lazy=true：按 parentId 返回直属子级（未传 parentId 则返回根节点）；否则返回完整树。
+     * 查询部门列表；lazy 为 true 时按 parentId 返回直属子级（未传 parentId 则返回根节点），否则返回完整树
+     *
+     * @param query 部门查询条件
+     * @return 部门列表或部门树数据
      */
     @PreAuthorize("@ss.hasAnyPermi('system:dept:list,system:user:list,system:user:add,system:user:edit,system:post:add,system:post:edit')")
     @Operation(summary = "部门列表")
@@ -55,6 +57,9 @@ public class SysDeptController extends BaseController {
 
     /**
      * 新增部门
+     *
+     * @param req 部门保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:dept:add')")
     @Log(title = "部门管理", businessType = BusinessType.INSERT)
@@ -69,6 +74,9 @@ public class SysDeptController extends BaseController {
 
     /**
      * 修改部门
+     *
+     * @param req 部门保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:dept:edit')")
     @Log(title = "部门管理", businessType = BusinessType.UPDATE, bizId = "#req.deptId")
@@ -86,7 +94,10 @@ public class SysDeptController extends BaseController {
     }
 
     /**
-     * 部门详情
+     * 根据部门编号查询部门详情
+     *
+     * @param deptId 部门编号
+     * @return 部门详情信息
      */
     @PreAuthorize("@ss.hasPermi('system:dept:detail')")
     @Operation(summary = "部门详情")
@@ -96,7 +107,10 @@ public class SysDeptController extends BaseController {
     }
 
     /**
-     * 删除部门
+     * 根据部门编号删除部门
+     *
+     * @param deptId 部门编号
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:dept:delete')")
     @Log(title = "部门管理", businessType = BusinessType.DELETE, bizId = "#deptId")

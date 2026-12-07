@@ -29,6 +29,9 @@ public interface ISysLogininforService {
 
     /**
      * 查询登录日志详情
+     *
+     * @param infoId 登录日志ID
+     * @return 登录日志详情
      */
     SysLogininforVo selectLogininforById(Long infoId);
 
@@ -47,6 +50,8 @@ public interface ISysLogininforService {
 
     /**
      * 按天数清理登录日志
+     *
+     * @param days 保留天数
      */
     void cleanLogininforByDays(int days);
 }

@@ -57,7 +57,10 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
     }
 
     /**
-     * 查询运单列表
+     * 根据条件查询运单列表
+     *
+     * @param query 运单查询条件
+     * @return 运单列表
      */
     @Override
     public List<TmsTabulationVo> selectTabulationList(TmsTabulationQuery query) {
@@ -69,6 +72,9 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
 
     /**
      * 按主键查询运单
+     *
+     * @param waybillId 运单ID
+     * @return 运单信息
      */
     @Override
     public TmsTabulationVo selectTabulationById(Long waybillId) {
@@ -81,7 +87,10 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
     }
 
     /**
-     * 新增运单（暂未实现）
+     * 新增运单
+     *
+     * @param waybill 运单保存参数
+     * @return 结果
      */
     @Override
     public int insertTabulation(TmsTabulationSaveReq waybill) {
@@ -90,7 +99,10 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
     }
 
     /**
-     * 修改运单（暂未实现）
+     * 修改运单
+     *
+     * @param waybill 运单保存参数
+     * @return 结果
      */
     @Override
     public int updateTabulation(TmsTabulationSaveReq waybill) {
@@ -100,6 +112,9 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
 
     /**
      * 批量删除运单
+     *
+     * @param waybillIds 运单ID数组
+     * @return 结果
      */
     @Override
     public int deleteTabulationByIds(Long[] waybillIds) {
@@ -109,6 +124,12 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
         return tabulationMapper.deleteTabulationByIds(waybillIds);
     }
 
+        /**
+     * 统计司机是否已有待发车或运输中的运单
+     *
+     * @param driverId 司机ID
+     * @return 占用运单数量
+     */
     @Override
     public int countOccupiedByDriverId(Long driverId) {
         if (driverId == null) {
@@ -117,6 +138,11 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
         return tabulationMapper.countOccupiedByDriverId(driverId);
     }
 
+        /**
+     * 查询当前被待发车、运输中运单占用的司机ID列表
+     *
+     * @return 司机ID列表
+     */
     @Override
     public List<Long> selectOccupiedDriverIds() {
         List<Long> ids = tabulationMapper.selectOccupiedDriverIds();

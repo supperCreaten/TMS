@@ -21,7 +21,10 @@ const emptyArray: MenuItemType[] = [];
 const zero = 0;
 
 /**
- * 双列布局侧边栏
+ * 双列导航侧栏：首列一级模块 + 第二列子菜单与折叠触发。
+ *
+ * @param props 组件入参
+ * @returns JSX
  */
 export default function LayoutMixedSidebar({
   computedSidebarWidth = zero,

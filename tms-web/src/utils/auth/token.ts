@@ -1,9 +1,13 @@
 import Cookies from "js-cookie";
 
-/** accessToken 写入 Cookie 且值发生变化时触发（含 HTTP 401 刷新、登录等） */
+/**
+ * 自定义事件名：accessToken 写入 Cookie 且值发生变化时触发（含刷新、登录等）。
+ */
 export const ACCESS_TOKEN_CHANGED = "ec:access-token-changed";
 
-/** accessToken 被清除时触发（登出等） */
+/**
+ * 自定义事件名：accessToken 被清除时触发（登出等）。
+ */
 export const ACCESS_TOKEN_CLEARED = "ec:access-token-cleared";
 
 const COOKIE_OPTS = {
@@ -11,6 +15,11 @@ const COOKIE_OPTS = {
   // 不设置 domain：避免 localhost / IP 下会话 Cookie 写入异常
 } as const;
 
+/**
+ * 从 Cookie 读取当前 accessToken。
+ *
+ * @returns token 字符串；不存在时返回空串
+ */
 export function getAccessToken(): string {
   return Cookies.get("accessToken") || "";
 }
@@ -21,6 +30,11 @@ function clearAccessTokenCookies() {
   Cookies.remove("accessToken", { path: "/", domain: window.location.hostname });
 }
 
+/**
+ * 写入会话 accessToken Cookie，并在值变化时分发 ACCESS_TOKEN_CHANGED。
+ *
+ * @param token 新的 accessToken；空串时不写入
+ */
 export function setAccessToken(token: string): void {
   if (!token) return;
   const prev = getAccessToken();
@@ -32,6 +46,10 @@ export function setAccessToken(token: string): void {
   }
 }
 
+/**
+ * 清除本地 accessToken Cookie；若原先存在则分发 ACCESS_TOKEN_CLEARED。
+ * refreshToken 为 httpOnly，需服务端 /api/logout 清除。
+ */
 export function removeToken(): void {
   const hadToken = !!getAccessToken();
   clearAccessTokenCookies();

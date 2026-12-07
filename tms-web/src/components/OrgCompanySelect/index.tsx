@@ -12,7 +12,14 @@ type OrgCompanySelectProps = Omit<SelectProps, "options" | "onChange"> & {
 type CarrierRow = { carrierId: string; carrierName?: string }
 type CustomerRow = { customerId: string; customerName?: string }
 
-/** 组织公司分页下拉（承运商/客户），value 统一为 string，避免系统模块 id 类型不一致 */
+/**
+ * 组织公司分页下拉（承运商/客户），选中后同步写入表单的 companyId / companyName。
+ *
+ * value 统一为 string，避免各模块 id 类型不一致。
+ *
+ * @param props 表单实例、组织类型及 Select 透传属性
+ * @returns 分页 Select
+ */
 export default function OrgCompanySelect({
   form,
   orgType,

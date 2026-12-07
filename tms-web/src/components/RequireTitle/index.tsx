@@ -1,3 +1,9 @@
+/**
+ * 表单项必填标题：在文案前渲染红色星号。
+ *
+ * @param props.title 标题文字
+ * @returns 带必填标记的标题节点
+ */
 export default function RequireTitle(props: { title: string }) {
   const { title } = props
   return (

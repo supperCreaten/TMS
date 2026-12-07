@@ -21,6 +21,8 @@ public interface ITmsCustomerService {
 
     /**
      * 客户下拉/全量轻量列表
+     *
+     * @return 客户选项列表
      */
     List<TmsCustomerVo> selectCustomerOptions();
 
@@ -70,6 +72,7 @@ public interface ITmsCustomerService {
      * @param file 导入文件
      * @param partialCommit true=部分校验通过入库；false=全部通过才入库
      * @param operName 操作人
+     * @return 导入结果
      */
     ExcelImportCommitResult importCustomer(MultipartFile file, boolean partialCommit, String operName);
 }

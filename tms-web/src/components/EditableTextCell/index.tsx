@@ -5,8 +5,12 @@ import type { EditableTextCellProps } from "@/interface"
 export type { EditableTextCellProps, EditableTextCommitFn } from "@/interface"
 
 /**
- * 可编辑文本单元格：输入用本地 state，失焦（单行还可回车）再写回表格。
+ * 可编辑文本单元格：输入使用本地 state，失焦或回车后再写回表格。
+ *
  * 聚焦期间不同步外部 value，避免输入被打断。
+ *
+ * @param props 行标识、字段名、格式化规则与提交回调
+ * @returns 表格内 InputText
  */
 export const EditableTextCell = memo(function EditableTextCell(props: EditableTextCellProps) {
   const {
@@ -34,6 +38,11 @@ export const EditableTextCell = memo(function EditableTextCell(props: EditableTe
     if (!focusedRef.current) setInner(value)
   }, [value])
 
+  /**
+   * 值相对上次提交有变化时通知表格更新行数据。
+   *
+   * @param next 待提交的字段值
+   */
   const commit = (next: string) => {
     if (next === valueRef.current) return
     valueRef.current = next

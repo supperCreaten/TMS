@@ -32,7 +32,10 @@ public class TmsCustomerController extends BaseController {
     private ITmsCustomerService customerService;
 
     /**
-     * 分页查询
+     * 根据条件分页查询客户列表
+     *
+     * @param query 客户查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasPermi('resource:customer:list')")
     @Operation(summary = "客户分页列表")
@@ -45,7 +48,9 @@ public class TmsCustomerController extends BaseController {
     }
 
     /**
-     * 全量列表查询
+     * 查询客户下拉选项全量列表
+     *
+     * @return 客户选项集合
      */
     @PreAuthorize("@ss.hasAnyPermi('resource:customer:list,system:user:add,system:user:edit,system:role:add,system:role:edit,system:dept:add,system:dept:edit,system:post:add,system:post:edit')")
     @Operation(summary = "客户全量列表")
@@ -55,7 +60,10 @@ public class TmsCustomerController extends BaseController {
     }
 
     /**
-     * 新增
+     * 新增客户
+     *
+     * @param req 客户保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:customer:add')")
     @Log(title = "客户管理", businessType = BusinessType.INSERT)
@@ -69,7 +77,10 @@ public class TmsCustomerController extends BaseController {
     }
 
     /**
-     * 修改
+     * 修改客户
+     *
+     * @param req 客户保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:customer:edit')")
     @Log(title = "客户管理", businessType = BusinessType.UPDATE, bizId = "#req.customerId")
@@ -86,7 +97,10 @@ public class TmsCustomerController extends BaseController {
     }
 
     /**
-     * 根据ID查询
+     * 根据客户编号查询客户详情
+     *
+     * @param id 客户编号
+     * @return 客户详情信息
      */
     @PreAuthorize("@ss.hasPermi('resource:customer:detail')")
     @Operation(summary = "客户详情")
@@ -96,7 +110,10 @@ public class TmsCustomerController extends BaseController {
     }
 
     /**
-     * 删除
+     * 批量删除客户
+     *
+     * @param ids 客户编号数组
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('resource:customer:delete')")
     @Log(title = "客户管理", businessType = BusinessType.DELETE)
@@ -107,7 +124,10 @@ public class TmsCustomerController extends BaseController {
     }
 
     /**
-     * 导出
+     * 按查询条件导出客户 Excel
+     *
+     * @param response HTTP 响应
+     * @param query 客户查询条件
      */
     @PreAuthorize("@ss.hasPermi('resource:customer:export')")
     @Log(title = "客户管理", businessType = BusinessType.EXPORT)
@@ -120,7 +140,9 @@ public class TmsCustomerController extends BaseController {
     }
 
     /**
-     * 下载导入模板
+     * 下载客户数据导入模板
+     *
+     * @param response HTTP 响应
      */
     @PreAuthorize("@ss.hasPermi('resource:customer:import')")
     @Operation(summary = "导入模板")
@@ -131,7 +153,11 @@ public class TmsCustomerController extends BaseController {
     }
 
     /**
-     * 导入数据
+     * 从 Excel 导入客户数据
+     *
+     * @param file 导入文件
+     * @param partialCommit 是否部分提交（校验通过行仍入库）
+     * @return 导入结果
      */
     @PreAuthorize("@ss.hasPermi('resource:customer:import')")
     @Log(title = "客户管理", businessType = BusinessType.IMPORT)
@@ -144,4 +170,3 @@ public class TmsCustomerController extends BaseController {
         return success(result);
     }
 }
-

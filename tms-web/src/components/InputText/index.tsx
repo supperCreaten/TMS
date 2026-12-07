@@ -22,11 +22,24 @@ type FormatOptions = {
   inputRule?: InputFilterFn
 }
 
-/** 单行去掉全部空白；多行保留换行，去掉空格/制表等 */
+/**
+ * 按模式去除空白：单行去掉全部空白，多行保留换行并去掉空格与制表符。
+ *
+ * @param raw 原始输入
+ * @param keepNewlines 为 true 时保留换行符
+ * @returns 处理后的字符串
+ */
 function stripSpace(raw: string, keepNewlines: boolean) {
   return keepNewlines ? raw.replace(/[^\S\n]+/g, "") : raw.replace(/\s+/g, "")
 }
 
+/**
+ * 单行输入过滤：先去空格，再按 inputRule 或 decimalPlaces 规则格式化。
+ *
+ * @param raw 原始输入
+ * @param options 空格、小数位与自定义规则配置
+ * @returns 格式化后的值
+ */
 function formatInputValue(raw: string, options: FormatOptions) {
   const { filterSpace = true, decimalPlaces, positive, inputRule } = options
   let next = filterSpace ? stripSpace(raw, false) : raw
@@ -40,10 +53,16 @@ function formatInputValue(raw: string, options: FormatOptions) {
   return next
 }
 
-/** Input / Textarea 二次封装：默认去空格；可自定义 inputRule，否则按 decimalPlaces 走小数过滤 */
+/**
+ * Input / Textarea 二次封装：默认去空格，支持自定义 inputRule 或按小数位过滤。
+ *
+ * @param props 含 textarea 分支及过滤相关扩展属性
+ * @returns TDesign Input 或 Textarea
+ */
 export default function InputText(props: InputTextProps) {
   if (props.textarea) {
     const { textarea: _textarea, filterSpace = true, inputRule, onChange, onBlur, ...rest } = props
+    /** 多行模式下的输入过滤（可保留换行） */
     const filter = (raw: string) => {
       let next = filterSpace ? stripSpace(raw, true) : raw
       if (inputRule) next = inputRule(next)

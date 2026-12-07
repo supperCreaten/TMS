@@ -38,7 +38,11 @@ public class SysLoginController {
     private SysPermissionService permissionService;
 
     /**
-     * 登录
+     * 用户登录（账号与密码为 AES 密文）
+     *
+     * @param loginBody 登录请求体
+     * @param response HTTP 响应（用于写入刷新令牌 Cookie 等）
+     * @return 操作结果，data 为访问令牌
      */
     @Operation(summary = "用户登录")
     @PostMapping("/login")
@@ -55,7 +59,9 @@ public class SysLoginController {
 
 
     /**
-     * 当前登录用户信息（对齐若依 getInfo：data = { permissions, roles, user }）
+     * 获取当前登录用户信息（permissions、roles、user）
+     *
+     * @return 当前用户权限、角色及用户信息
      */
     @Operation(summary = "当前登录用户信息")
     @GetMapping("/userInfo")
@@ -83,4 +89,3 @@ public class SysLoginController {
     }
 
 }
-

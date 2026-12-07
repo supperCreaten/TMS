@@ -13,6 +13,12 @@ export type { ChangePasswordFormProps, ChangePasswordFormValues } from "@/interf
 
 const { FormItem } = Form;
 
+/**
+ * 登录页未登录态下的修改密码表单。
+ *
+ * @param props.onBackToLogin 改密成功或点击返回时回到登录视图
+ * @returns 改密表单 JSX
+ */
 export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordFormProps) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -35,6 +41,11 @@ export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordForm
     ],
   };
 
+  /**
+   * 校验通过后提交新密码并提示成功，可选返回登录。
+   *
+   * @param context TDesign 表单提交上下文
+   */
   const handleSubmit: TdFormProps["onSubmit"] = async (context: SubmitContext) => {
     if (context.validateResult !== true) return;
 

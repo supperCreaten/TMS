@@ -33,7 +33,10 @@ public class TmsCsgnContractController extends BaseController {
     private TmsCsgnContractService csgnContractService;
 
     /**
-     * 分页查询
+     * 根据条件分页查询托运合同
+     *
+     * @param query 托运合同查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasPermi('contract:consignment:list')")
     @Operation(summary = "托运合同分页列表")
@@ -45,7 +48,10 @@ public class TmsCsgnContractController extends BaseController {
     }
 
     /**
-     * 新增
+     * 新增托运合同
+     *
+     * @param req 托运合同保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('contract:consignment:create')")
     @Log(title = "托运合同", businessType = BusinessType.INSERT)
@@ -56,7 +62,10 @@ public class TmsCsgnContractController extends BaseController {
     }
 
     /**
-     * 修改
+     * 修改托运合同
+     *
+     * @param req 托运合同保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('contract:consignment:edit')")
     @Log(title = "托运合同", businessType = BusinessType.UPDATE, bizId = "#req.id")
@@ -70,7 +79,10 @@ public class TmsCsgnContractController extends BaseController {
     }
 
     /**
-     * 根据ID查询
+     * 根据合同编号查询托运合同详情
+     *
+     * @param id 合同编号
+     * @return 托运合同详情信息
      */
     @PreAuthorize("@ss.hasPermi('contract:consignment:detail')")
     @Operation(summary = "托运合同详情")
@@ -80,7 +92,10 @@ public class TmsCsgnContractController extends BaseController {
     }
 
     /**
-     * 删除
+     * 批量删除托运合同
+     *
+     * @param ids 合同编号数组
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('contract:consignment:delete')")
     @Log(title = "托运合同", businessType = BusinessType.DELETE)
@@ -91,7 +106,10 @@ public class TmsCsgnContractController extends BaseController {
     }
 
     /**
-     * 导出
+     * 按查询条件导出托运合同 Excel
+     *
+     * @param response HTTP 响应
+     * @param query 托运合同查询条件
      */
     @PreAuthorize("@ss.hasPermi('contract:consignment:export')")
     @Log(title = "托运合同", businessType = BusinessType.EXPORT)

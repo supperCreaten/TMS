@@ -30,7 +30,10 @@ public class SysLoginLogController extends BaseController
     private ISysLogininforService logininforService;
 
     /**
-     * 分页查询
+     * 根据条件分页查询登录日志
+     *
+     * @param query 登录日志查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasPermi('system:loginLog:list')")
     @Operation(summary = "登录日志分页")
@@ -42,7 +45,10 @@ public class SysLoginLogController extends BaseController
     }
 
     /**
-     * 查询详情
+     * 根据访问编号查询登录日志详情
+     *
+     * @param infoId 访问编号
+     * @return 登录日志详情信息
      */
     @PreAuthorize("@ss.hasPermi('system:loginLog:detail')")
     @Operation(summary = "登录日志详情")
@@ -53,7 +59,10 @@ public class SysLoginLogController extends BaseController
     }
 
     /**
-     * 删除
+     * 批量删除登录日志
+     *
+     * @param body 请求体，含 infoIds 编号集合
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:loginLog:remove')")
     @Log(title = "登录日志", businessType = BusinessType.DELETE, bizId = "#body['infoIds']")
@@ -71,7 +80,10 @@ public class SysLoginLogController extends BaseController
     }
 
     /**
-     * 清空
+     * 清空登录日志；若传入 days 则仅清理指定天数之前的记录
+     *
+     * @param body 请求体，可选 days 保留最近天数
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:loginLog:remove')")
     @Log(title = "登录日志", businessType = BusinessType.CLEAN)
@@ -95,4 +107,3 @@ public class SysLoginLogController extends BaseController
         return success();
     }
 }
-

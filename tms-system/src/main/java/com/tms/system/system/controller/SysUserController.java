@@ -43,7 +43,12 @@ public class SysUserController extends BaseController
     @Autowired
     private ISysUserService userService;
 
-    /** 用户分页列表 */
+    /**
+     * 根据条件分页查询用户数据
+     *
+     * @param query 用户查询条件
+     * @return 分页数据
+     */
     @PreAuthorize("@ss.hasPermi('system:user:list')")
     @Operation(summary = "用户分页列表")
     @PostMapping("/pageQuery")
@@ -54,7 +59,12 @@ public class SysUserController extends BaseController
         return getDataTable(list);
     }
 
-    /** 用户详情 */
+    /**
+     * 根据用户编号查询用户详情
+     *
+     * @param userId 用户编号
+     * @return 用户详情信息
+     */
     @PreAuthorize("@ss.hasAnyPermi('system:user:detail,system:user:edit,system:user:authRole')")
     @Operation(summary = "用户详情")
     @GetMapping("/detail")
@@ -63,7 +73,12 @@ public class SysUserController extends BaseController
         return success(userService.selectUserVoById(userId));
     }
 
-    /** 新增用户 */
+    /**
+     * 新增用户
+     *
+     * @param user 用户保存信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:user:add')")
     @Log(title = "用户管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增用户")
@@ -85,7 +100,12 @@ public class SysUserController extends BaseController
         return toAjax(userService.insertUser(user));
     }
 
-    /** 编辑用户 */
+    /**
+     * 编辑用户
+     *
+     * @param user 用户保存信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:user:edit')")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE, bizId = "#user.userId")
     @Operation(summary = "编辑用户")
@@ -107,7 +127,12 @@ public class SysUserController extends BaseController
         return toAjax(userService.updateUser(user));
     }
 
-    /** 更新状态 */
+    /**
+     * 更新用户状态
+     *
+     * @param user 用户状态信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:user:edit')")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE, bizId = "#user.userId")
     @Operation(summary = "更新用户状态")
@@ -117,7 +142,12 @@ public class SysUserController extends BaseController
         return toAjax(userService.updateUserStatus(user));
     }
 
-    /** 重置密码 */
+    /**
+     * 重置用户密码
+     *
+     * @param user 重置密码请求信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:user:resetPwd')")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE, bizId = "#user.userId")
     @Operation(summary = "重置用户密码")
@@ -127,7 +157,12 @@ public class SysUserController extends BaseController
         return toAjax(userService.resetPwd(user));
     }
 
-    /** 删除用户 */
+    /**
+     * 根据用户编号删除用户
+     *
+     * @param userId 用户编号
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:user:delete')")
     @Log(title = "用户管理", businessType = BusinessType.DELETE, bizId = "#userId")
     @Operation(summary = "删除用户")
@@ -138,7 +173,12 @@ public class SysUserController extends BaseController
         return toAjax(userService.deleteUserById(userId));
     }
 
-    /** 用户授权角色 */
+    /**
+     * 为用户授权角色
+     *
+     * @param user 用户角色授权信息
+     * @return 操作结果
+     */
     @PreAuthorize("@ss.hasPermi('system:user:authRole')")
     @Log(title = "用户管理", businessType = BusinessType.GRANT, bizId = "#user.userId")
     @Operation(summary = "用户授权角色")
@@ -149,7 +189,12 @@ public class SysUserController extends BaseController
         return success();
     }
 
-    /** 忘记密码 / 改密（对齐 server POST /api/user/changePassword） */
+    /**
+     * 按登录账号修改密码（忘记密码场景，账号与密码为 AES 密文）
+     *
+     * @param body 请求体，含 account、password 密文字段
+     * @return 操作结果
+     */
     @Log(title = "用户管理", businessType = BusinessType.UPDATE, excludeParamNames = { "password", "account" })
     @Operation(summary = "按账号修改密码")
     @PostMapping("/changePassword")
@@ -182,7 +227,13 @@ public class SysUserController extends BaseController
         return toAjax(userService.resetPwd(update));
     }
 
-    /** 上传头像（存 sys_file 地址，不写用户表） */
+    /**
+     * 上传用户头像（文件存入 sys_file，不写用户表字段）
+     *
+     * @param file 头像缩略图文件
+     * @param full 高清原图文件（可选）
+     * @return 操作结果，含 imgUrl 头像地址
+     */
     @Log(title = "用户头像", businessType = BusinessType.UPDATE, bizId = "#loginUserId")
     @Operation(summary = "上传用户头像")
     @PostMapping("/avatar")

@@ -1,7 +1,12 @@
 import type { ReactElement, ReactNode } from "react";
 import { isValidElement } from "react";
 
-/** 从路由 handle.title 提取可存储的字符串标题 */
+/**
+ * 从路由 handle.title 提取可存储的字符串标题。
+ *
+ * @param routeTitle 路由 meta 标题节点
+ * @returns 用于标签展示的纯文本
+ */
 export function extractRouteLabel(routeTitle: ReactNode | undefined): string {
   if (routeTitle == null) return "";
   if (isValidElement(routeTitle)) {
@@ -10,7 +15,13 @@ export function extractRouteLabel(routeTitle: ReactNode | undefined): string {
   return typeof routeTitle === "string" ? routeTitle : `${routeTitle}`;
 }
 
-/** 拼接标签对应完整路径（pathname + search + hash） */
+/**
+ * 拼接标签对应完整路径（pathname + search + hash）。
+ *
+ * @param pathname 标签 pathname
+ * @param historyState 打开标签时记录的 search/hash
+ * @returns 供 navigate 使用的完整 location 路径
+ */
 export function buildTabLocationPath(
   pathname: string,
   historyState?: { search?: string; hash?: string },

@@ -16,10 +16,23 @@ const initialState: AuthRoleState = {
   roleIds: [],
 }
 
+/**
+ * 授权角色弹窗状态合并 reducer。
+ *
+ * @param state 当前状态
+ * @param patch 待合并字段
+ * @returns 新状态
+ */
 function authRoleReducer(state: AuthRoleState, patch: Partial<AuthRoleState>): AuthRoleState {
   return { ...state, ...patch }
 }
 
+/**
+ * 为用户分配角色的授权弹窗。
+ *
+ * @param props 用户 ID、展示名与关闭回调
+ * @returns 分配角色弹窗 JSX
+ */
 export default function AuthRole(props: AuthRoleProps) {
   const { visible, userId, userName, onClose } = props
   const [state, dispatch] = useReducer(authRoleReducer, initialState)
@@ -55,6 +68,9 @@ export default function AuthRole(props: AuthRoleProps) {
     void init()
   }, [visible, userId])
 
+  /**
+   * 提交用户与角色的绑定关系。
+   */
   const handleSubmit = async () => {
     if (!userId) return
     dispatch({ submitting: true })

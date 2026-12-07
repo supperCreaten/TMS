@@ -55,7 +55,13 @@ function mapDetailToForm(data?: PostDetail): PostFormValues {
 
 export type { AddPostProps } from "@/interface"
 
-/** 公司：内部 watch，避免切换组织类型时整表重建 */
+/**
+ * 岗位表单所属公司字段（内部 watch companyType）。
+ *
+ * @param props.form 岗位表单实例
+ * @param props.disabled 编辑态禁用
+ * @returns OrgCompanySelect 或 null
+ */
 function PostCompanyField({
   form,
   disabled,
@@ -75,7 +81,13 @@ function PostCompanyField({
   )
 }
 
-/** 归属部门：内部 watch，避免 formConfig 随 deptId/org 重建 */
+/**
+ * 岗位表单归属部门树（内部 watch 组织范围）。
+ *
+ * @param props.form 岗位表单实例
+ * @param props.platform 是否平台操作员
+ * @returns 部门 LazyNameTreeSelect
+ */
 function PostDeptField({
   form,
   platform,
@@ -120,6 +132,12 @@ function PostDeptField({
   )
 }
 
+/**
+ * 岗位新增 / 修改弹窗（共用）。
+ *
+ * @param props 弹窗参数与 postId
+ * @returns 岗位表单弹窗 JSX
+ */
 export default function AddPost(props: AddPostProps) {
   const { visible, title, postId, onClose } = props
   const [form] = Form.useForm()
@@ -131,6 +149,11 @@ export default function AddPost(props: AddPostProps) {
   const companyType = (Form.useWatch("companyType", form) as string) || "platform"
   const prevOrgType = useRef(companyType)
 
+  /**
+   * 岗位表单字段配置。
+   *
+   * @returns BasicForm formConfig
+   */
   const formConfig = useMemo(
     (): FormConfig[] => [
       ...(platform
@@ -238,6 +261,9 @@ export default function AddPost(props: AddPostProps) {
     form.setFieldsValue({ companyId: undefined, companyName: undefined, deptId: undefined, deptName: undefined })
   }, [visible, platform, isEdit, companyType, form])
 
+  /**
+   * 校验并提交岗位新增或更新。
+   */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return

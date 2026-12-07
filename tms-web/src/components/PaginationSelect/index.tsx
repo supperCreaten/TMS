@@ -27,6 +27,12 @@ type PaginationSelectProps<T extends object, IdKey extends keyof T> = Omit<Selec
 
 type OptValue = string | number
 
+/**
+ * 将 Select 受控值规范为字符串或数字数组。
+ *
+ * @param value Select 当前值
+ * @returns 非空的选项值列表
+ */
 function toValues(value: SelectValue<SelectOption> | undefined): OptValue[] {
   if (value == null || value === "") return []
   return (Array.isArray(value) ? value : [value]).filter(
@@ -34,14 +40,27 @@ function toValues(value: SelectValue<SelectOption> | undefined): OptValue[] {
   )
 }
 
-/** 按 values 从 cache + page 取 option（page 覆盖 cache） */
+/**
+ * 按已选值从缓存与当前页选项中解析完整 option（当前页同值覆盖缓存）。
+ *
+ * @param values 已选值列表
+ * @param cache 历史已选选项
+ * @param page 当前页选项
+ * @returns 与 values 顺序对应的 option 列表
+ */
 function pickOpts<O extends { value: OptValue }>(values: OptValue[], cache: O[], page: O[]) {
   const map = new Map(cache.map((o) => [o.value, o]))
   for (const o of page) map.set(o.value, o)
   return values.map((v) => map.get(v)).filter(Boolean) as O[]
 }
 
-/** 已选但不在当前页的 option 前置合并，避免跨页丢标签 */
+/**
+ * 将已选但不在当前页的 option 前置合并，避免翻页后丢失展示标签。
+ *
+ * @param page 当前页选项
+ * @param selected 已选中的选项缓存
+ * @returns 合并后的下拉选项列表
+ */
 function withSelected<O extends { value: OptValue }>(page: O[], selected: O[]) {
   if (!selected.length) return page
   const inPage = new Set(page.map((o) => o.value))
@@ -49,6 +68,12 @@ function withSelected<O extends { value: OptValue }>(page: O[], selected: O[]) {
   return head.length ? [...head, ...page] : page
 }
 
+/**
+ * 带底部分页器的远程 Select：支持懒加载、跨页保留已选标签及 fallback 展示。
+ *
+ * @param props 分页请求、字段映射与 TDesign Select 透传属性
+ * @returns 集成分页控件的 Select
+ */
 export default function PaginationSelect<T extends object, IdKey extends keyof T>({
   request,
   labelKey,
@@ -87,6 +112,7 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
     setSelected((prev) => pickOpts(value === undefined ? prev.map((o) => o.value) : toValues(value), prev, options))
   }, [options, value])
 
+  /** 合并当前页、已选缓存，并在必要时注入 fallback 占位项 */
   const merged = useMemo(() => {
     const page = withSelected(options, selected)
     const current = toValues(value)

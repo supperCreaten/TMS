@@ -14,10 +14,21 @@ type FileUrlUploadProps = {
   disabled?: boolean
 }
 
-/** 上传后把返回 url 写回表单字段 */
+/**
+ * 上传文件并将返回 url 写回表单字段
+ *
+ * @param props 受控 url、主题与禁用态
+ */
 export default function FileUrlUpload(props: FileUrlUploadProps) {
   const { value, onChange, accept, tip, theme = "file", disabled = false } = props
   const [loading, setLoading] = useState(false)
+
+  /**
+   * 自定义上传：调用接口后将 url 回写表单
+   *
+   * @param file 待上传文件
+   * @returns 上传结果
+   */
 
   const requestMethod: UploadProps["requestMethod"] = async (file) => {
     const uploadFile = file as UploadFile

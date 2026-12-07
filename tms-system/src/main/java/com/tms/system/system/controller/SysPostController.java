@@ -34,7 +34,10 @@ public class SysPostController extends BaseController {
     private ISysPostService postService;
 
     /**
-     * 岗位分页列表
+     * 根据条件分页查询岗位数据
+     *
+     * @param query 岗位查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasAnyPermi('system:post:list,system:user:add,system:user:edit')")
     @Operation(summary = "岗位分页列表")
@@ -47,6 +50,9 @@ public class SysPostController extends BaseController {
 
     /**
      * 新增岗位
+     *
+     * @param req 岗位保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:post:add')")
     @Log(title = "岗位管理", businessType = BusinessType.INSERT)
@@ -64,6 +70,9 @@ public class SysPostController extends BaseController {
 
     /**
      * 修改岗位
+     *
+     * @param req 岗位保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:post:edit')")
     @Log(title = "岗位管理", businessType = BusinessType.UPDATE, bizId = "#req.postId")
@@ -80,7 +89,10 @@ public class SysPostController extends BaseController {
     }
 
     /**
-     * 岗位详情
+     * 根据岗位编号查询岗位详情
+     *
+     * @param postId 岗位编号
+     * @return 岗位详情信息
      */
     @PreAuthorize("@ss.hasPermi('system:post:detail')")
     @Operation(summary = "岗位详情")
@@ -90,7 +102,10 @@ public class SysPostController extends BaseController {
     }
 
     /**
-     * 删除岗位
+     * 根据岗位编号删除岗位
+     *
+     * @param postId 岗位编号
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:post:delete')")
     @Log(title = "岗位管理", businessType = BusinessType.DELETE, bizId = "#postId")

@@ -1,6 +1,11 @@
 import { getPasswordStrength } from "@/pages/login/passwordStrength"
 
-/** 校验密码至少达到中等强度 */
+/**
+ * 校验密码非空且强度不低于中等（弱密码不通过）。
+ *
+ * @param password 待校验密码
+ * @returns 是否通过与提示文案
+ */
 export function validatePasswordStrength(password?: string) {
   const strength = getPasswordStrength(password || "")
   if (strength.level === "empty") return { ok: false, message: "请输入密码" }

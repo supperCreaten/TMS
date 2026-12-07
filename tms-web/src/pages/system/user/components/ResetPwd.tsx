@@ -22,6 +22,12 @@ const PASSWORD_RULES: FormRule[] = [
   },
 ]
 
+/**
+ * 管理员重置指定用户密码弹窗。
+ *
+ * @param props 用户标识、展示名与关闭回调
+ * @returns 重置密码弹窗 JSX
+ */
 export default function ResetPwd(props: ResetPwdProps) {
   const { visible, userId, userName, account, onClose } = props
   const [form] = Form.useForm()
@@ -30,6 +36,11 @@ export default function ResetPwd(props: ResetPwdProps) {
 
   const displayName = userName || account || userId || "-"
 
+  /**
+   * 确认密码校验规则（与「新密码」字段一致）。
+   *
+   * @returns 确认密码 FormRule 列表
+   */
   const confirmRules = useMemo<FormRule[]>(
     () => [
       { required: true, message: "请再次输入新密码" },
@@ -47,6 +58,9 @@ export default function ResetPwd(props: ResetPwdProps) {
     queueMicrotask(() => form.clearValidate?.())
   }, [visible, form])
 
+  /**
+   * 校验通过后调用重置密码接口。
+   */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return

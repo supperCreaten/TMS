@@ -8,7 +8,12 @@ type DriverBindSelectProps = Omit<SelectProps, "options" | "onChange"> & {
 
 type DriverRow = { driverId: string | number; driverName?: string; phone?: string }
 
-/** 绑定司机分页下拉 */
+/**
+ * 绑定司机分页下拉，选中后同步 driverId 与 driverName 到表单。
+ *
+ * @param props 表单实例及 Select 透传属性
+ * @returns 分页 Select
+ */
 export default function DriverBindSelect({ form, placeholder = "请选择", ...selectProps }: DriverBindSelectProps) {
   return (
     <PaginationSelect<DriverRow, "driverId">

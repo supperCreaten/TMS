@@ -14,6 +14,11 @@ import { getParams, showMessage } from "@/utils/methods"
 import InputText from "@/components/InputText"
 import AddPost from "./components/AddPost"
 
+/**
+ * 岗位管理分页列表页。
+ *
+ * @returns 岗位管理页 JSX
+ */
 export default function PostPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<PostRow>>(null)
@@ -22,6 +27,11 @@ export default function PostPage() {
   const platform = isPlatformOperator(companyType)
   const orgSearch = useOrgTypeSearch(platform, companyId, searchRef)
 
+  /**
+   * 岗位搜索表单配置（编码、名称、状态及组织字段）。
+   *
+   * @returns 搜索 formConfig
+   */
   const formConfig = useMemo<FormConfig[]>(() => {
     const baseFormConfig = [
       {
@@ -51,6 +61,12 @@ export default function PostPage() {
     ]
     return [...baseFormConfig, ...orgSearch.fields]
   }, [orgSearch.fields])
+
+  /**
+   * 岗位列表列与行内修改/删除。
+   *
+   * @returns 表格 columns
+   */
   const columns = useMemo<TableProps<PostRow>["columns"]>(
     () => [
       {
@@ -144,10 +160,18 @@ export default function PostPage() {
     [permissions, platform],
   )
 
+  /**
+   * 刷新岗位列表（重置页码）。
+   */
   const handleSearch = () => {
     void tableRef.current?.refresh({ resetCurrent: true })
   }
 
+  /**
+   * 确认后删除岗位。
+   *
+   * @param row 待删除岗位行
+   */
   const handleDelete = (row: PostRow) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",

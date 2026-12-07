@@ -3,9 +3,10 @@ import type { VisibleDomRect } from "@/interface"
 export type { VisibleDomRect } from "@/interface"
 
 /**
- * @zh 获取元素在可视区域的矩形
- * @en Get the visible rectangle of an element in the viewport
- * @param element
+ * 计算元素与视口交集部分的可见矩形（裁剪超出视口的部分）。
+ *
+ * @param element 目标 DOM 元素；缺省或 null 时返回全零矩形
+ * @returns 可见区域的 top、left、width、height 等
  */
 export function getElementVisibleRect(element?: HTMLElement | null | undefined): VisibleDomRect {
   if (!element) {

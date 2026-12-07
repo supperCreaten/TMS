@@ -34,19 +34,30 @@ public class TmsCustomerServiceImpl implements ITmsCustomerService {
 
     /**
      * 查询客户列表
+     *
+     * @param query 查询条件
+     * @return 客户列表
      */
     @Override
     public List<TmsCustomerVo> selectCustomerList(TmsCustomerQuery query) {
         return customerMapper.selectCustomerList(query == null ? new TmsCustomerQuery() : query);
     }
 
+        /**
+     * 客户下拉/全量轻量列表
+     *
+     * @return 客户选项列表
+     */
     @Override
     public List<TmsCustomerVo> selectCustomerOptions() {
         return customerMapper.selectCustomerOptions();
     }
 
     /**
-     * 根据ID查询客户
+     * 按主键查询客户
+     *
+     * @param customerId 客户ID
+     * @return 客户信息
      */
     @Override
     public TmsCustomerVo selectCustomerById(Long customerId) {
@@ -54,7 +65,10 @@ public class TmsCustomerServiceImpl implements ITmsCustomerService {
     }
 
     /**
-     * 校验客户名称唯一
+     * 校验客户名称是否唯一
+     *
+     * @param customer 客户参数
+     * @return true=唯一
      */
     @Override
     public boolean checkCustomerNameUnique(TmsCustomerSaveReq customer) {
@@ -65,6 +79,9 @@ public class TmsCustomerServiceImpl implements ITmsCustomerService {
 
     /**
      * 新增客户
+     *
+     * @param customer 客户参数
+     * @return 影响行数
      */
     @Override
     public int insertCustomer(TmsCustomerSaveReq customer) {
@@ -77,6 +94,9 @@ public class TmsCustomerServiceImpl implements ITmsCustomerService {
 
     /**
      * 修改客户
+     *
+     * @param customer 客户参数
+     * @return 影响行数
      */
     @Override
     public int updateCustomer(TmsCustomerSaveReq customer) {
@@ -85,6 +105,9 @@ public class TmsCustomerServiceImpl implements ITmsCustomerService {
 
     /**
      * 批量删除客户
+     *
+     * @param customerIds 客户ID数组
+     * @return 影响行数
      */
     @Override
     public int deleteCustomerByIds(Long[] customerIds) {

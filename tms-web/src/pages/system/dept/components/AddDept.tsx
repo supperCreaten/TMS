@@ -62,7 +62,13 @@ function mapDetailToForm(data?: DeptDetail): DeptFormValues {
 
 export type { AddDeptProps } from "@/interface"
 
-/** 上级部门：内部 watch，避免 formConfig 随 parentId/org 重建 */
+/**
+ * 上级部门树选择字段（内部 watch 组织范围，避免 formConfig 随 parentId/org 重建）。
+ *
+ * @param props.form 部门表单实例
+ * @param props.platform 是否平台操作员
+ * @returns 上级部门 LazyNameTreeSelect
+ */
 function ParentDeptField({
   form,
   platform,
@@ -91,6 +97,12 @@ function ParentDeptField({
   )
 }
 
+/**
+ * 部门新增 / 修改弹窗（共用）。
+ *
+ * @param props 弹窗可见性、标题、部门 ID、父级信息及关闭回调
+ * @returns 部门表单弹窗 JSX
+ */
 export default function AddDept(props: AddDeptProps) {
   const { visible, title, deptId, parentId, parentName, onClose } = props
   const [form] = Form.useForm()
@@ -104,6 +116,11 @@ export default function AddDept(props: AddDeptProps) {
   const loadedOrgType = useRef("platform")
   const prevOrgType = useRef(companyType)
 
+  /**
+   * 部门表单字段配置（组织类型、公司、上级部门及基础信息）。
+   *
+   * @returns BasicForm formConfig
+   */
   const formConfig = useMemo(
     (): FormConfig[] => [
       ...(platform
@@ -218,6 +235,9 @@ export default function AddDept(props: AddDeptProps) {
     form.setFieldsValue({ companyId: undefined, parentId: "0", parentName: "主类目" })
   }, [visible, platform, isEdit, companyType, form])
 
+  /**
+   * 校验并提交部门新增或更新。
+   */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return

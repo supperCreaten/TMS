@@ -13,7 +13,9 @@ import { changeTabOrder } from "@/store/modules/tabs";
 import { TABBAR_HOME_PATH } from "./constants";
 
 /**
- * 多标签栏：路由同步、右键菜单、拖拽排序（TDesign Tag）
+ * 多标签栏：路由同步、右键菜单、拖拽排序（TDesign Tag）。
+ *
+ * @returns JSX
  */
 export default function LayoutTabbar() {
   const classes = useStyles();
@@ -33,8 +35,10 @@ export default function LayoutTabbar() {
   } | null>(null);
   const [dragKey, setDragKey] = useState<string | null>(null);
 
+  /** 关闭标签右键菜单 */
   const closeContextMenu = useCallback(() => setContextMenu(null), []);
 
+  /** 在标签上打开右键上下文菜单 */
   const handleContextMenu = useCallback(
     (event: MouseEvent, tabKey: string) => {
       event.preventDefault();
@@ -48,11 +52,13 @@ export default function LayoutTabbar() {
     [menuItems],
   );
 
+  /** 记录正在拖拽的标签 key */
   const onDragStart = useCallback((tabKey: string, draggable?: boolean) => {
     if (draggable === false) return;
     setDragKey(tabKey);
   }, []);
 
+  /** 拖拽放下时按起止索引重排 openTabs */
   const onDrop = useCallback(
     (targetKey: string) => {
       if (!dragKey || dragKey === targetKey) {
@@ -70,6 +76,7 @@ export default function LayoutTabbar() {
     [dispatch, dragKey, openTabs],
   );
 
+  /** 按偏好映射标签栏外观样式 class */
   const styleClass = useMemo(() => {
     if (tabbarStyleType === "chrome") return classes.chrome;
     return "";

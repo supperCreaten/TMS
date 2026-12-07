@@ -14,7 +14,9 @@ import { VEHICLE_TYPE_OPTIONS, buildCreateTimeSearchParams, downloadBlob } from 
 import AddVehicle from "./components/AddVehicle"
 import VehicleDetailDialog from "./components/VehicleDetailDialog"
 
-/** 车辆管理列表页 */
+/**
+ * 车辆管理列表（详情、增删、导入导出）
+ */
 export default function ResourceVehicle() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<VehicleRow>>(null)
@@ -22,6 +24,12 @@ export default function ResourceVehicle() {
   const [detailDialog, setDetailDialog] = useState<VehicleDetailDialogState>({ visible: false })
   const [importVisible, setImportVisible] = useState(false)
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
+
+  /**
+   * 搜索区表单项配置
+   *
+   * @returns 查询表单字段列表
+   */
 
   const formConfig = useMemo<FormConfig[]>(
     () => [
@@ -59,6 +67,12 @@ export default function ResourceVehicle() {
     ],
     [],
   )
+
+  /**
+   * 列表表格列配置
+   *
+   * @returns 表格 columns
+   */
 
   const columns = useMemo<TableProps<VehicleRow>["columns"]>(
     () => [
@@ -111,12 +125,29 @@ export default function ResourceVehicle() {
     [permissions],
   )
 
+  /**
+   * 从搜索表单组装分页查询参数
+   *
+   * @returns 接口查询参数
+   */
+
   const buildSearchParams = () =>
     buildCreateTimeSearchParams((searchRef.current?.getFieldsValue(true) ?? {}) as Record<string, unknown>)
+
+  /**
+   * 触发列表重新查询（重置到第一页）
+   */
 
   const handleSearch = () => {
     void tableRef.current?.refresh({ resetCurrent: true })
   }
+
+  /**
+   * 确认后删除一条或多条记录并刷新列表
+   *
+   * @param ids 主键列表
+   * @param name 单条删除时的展示名称
+   */
 
   const handleDelete = (ids: Array<string | number>, name?: string) => {
     const dialogInstance = DialogPlugin.confirm({
@@ -135,6 +166,10 @@ export default function ResourceVehicle() {
       onClose: () => dialogInstance.hide?.(),
     })
   }
+
+  /**
+   * 按当前筛选条件导出 Excel
+   */
 
   const handleExport = async () => {
     try {

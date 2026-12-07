@@ -6,6 +6,12 @@ import "./index.css"
 
 export type { BasicDialogProps } from "@/interface"
 
+/**
+ * 将 Dialog header 配置渲染为带统一标题样式的节点。
+ *
+ * @param header TDesign Dialog 的 header 配置
+ * @returns 渲染后的 header 节点，false 表示不展示
+ */
 function renderHeader(header: DialogProps["header"]): ReactNode {
   if (header === false || header == null) return false
   if (header === true) return true
@@ -19,6 +25,12 @@ function renderHeader(header: DialogProps["header"]): ReactNode {
   return <div className="basic-dialog__header-inner">{header as ReactNode}</div>
 }
 
+/**
+ * 业务弹窗封装：统一头尾样式，支持 onSubmit 异步确认 loading 与自定义页脚。
+ *
+ * @param props 可见性、标题、确认取消回调及 Dialog 透传属性
+ * @returns TDesign Dialog 实例
+ */
 export default function BasicDialog(props: BasicDialogProps) {
   const {
     visible,
@@ -44,6 +56,7 @@ export default function BasicDialog(props: BasicDialogProps) {
   const [innerLoading, setInnerLoading] = useState(false)
   const confirmLoading = confirmLoadingProp ?? (onSubmit ? innerLoading : undefined)
 
+  /** 优先执行 onSubmit（带内部 loading），否则委托 onConfirm */
   const handleConfirm = async (e: MouseEvent<HTMLElement>) => {
     if (onSubmit) {
       setInnerLoading(true)
@@ -57,6 +70,7 @@ export default function BasicDialog(props: BasicDialogProps) {
     await onConfirm?.({ e: e as MouseEvent<HTMLButtonElement> })
   }
 
+  /** 取消按钮：以 cancel 触发来源通知 onClose */
   const handleCancel = (e: MouseEvent<HTMLElement>) => {
     onClose?.({ e: e as unknown as MouseEvent<HTMLDivElement>, trigger: "cancel" })
   }

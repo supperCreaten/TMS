@@ -21,6 +21,12 @@ import { SCHEDULING_METHOD, type SchedulingMethod } from "./dispatch/constants"
 const ORDER_ACTION_BTN_STYLE = { padding: "0 4px" }
 const ORDER_ACTION_BTN_PROPS = { size: "small" as const, style: ORDER_ACTION_BTN_STYLE }
 
+/**
+ * 根据接单/取消接单接口结果弹出对应提示
+ *
+ * @param res 接单操作返回体
+ * @param fallback 无 message 时的默认文案
+ */
 function notifyTakeResult(res: OrderTakeResult | void, fallback: string) {
   const message = res?.message?.trim() || fallback
   const hasAlready = (res?.alreadyAcceptedOrderNos?.length ?? 0) > 0
@@ -37,6 +43,9 @@ function notifyTakeResult(res: OrderTakeResult | void, fallback: string) {
   MessagePlugin.info(message)
 }
 
+/**
+ * 订单列表（接单、调度、批量操作入口）
+ */
 export default function order() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<OrderRow>>(null)
@@ -48,6 +57,12 @@ export default function order() {
   const [dispatchTitle, setDispatchTitle] = useState("")
   const navigate = useNavigate()
   const { permissions } = useSelector(selectUserScope)
+  /**
+   * 搜索区表单项配置
+   *
+   * @returns 查询表单字段列表
+   */
+
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -75,6 +90,12 @@ export default function order() {
     ],
     [],
   )
+  /**
+   * 列表表格列配置
+   *
+   * @returns 表格 columns
+   */
+
   const columns = useMemo<TableProps<OrderRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
@@ -261,6 +282,12 @@ export default function order() {
     ],
     [navigate, permissions],
   )
+  /**
+   * 从搜索表单组装分页查询参数
+   *
+   * @returns 接口查询参数
+   */
+
   const buildSearchParams = () => {
     const raw = searchRef.current?.getFieldsValue(true) ?? {}
     const { orderTimeRange, ...rest } = raw as Record<string, unknown>
@@ -271,14 +298,28 @@ export default function order() {
     }
     return params
   }
+  /**
+   * 触发列表重新查询（重置到第一页）
+   */
+
   const handleSearch = () => {
     tableRef.current?.refresh({ resetCurrent: true })
   }
+
+  /**
+   * 关闭调度方式选择弹窗并清空订单上下文
+   */
 
   const closeDispatchStep1 = useCallback(() => {
     setVisible(false)
     setDispatchOrderId(undefined)
   }, [])
+
+  /**
+   * 选定调度方式后打开第二步配置弹窗
+   *
+   * @param value 调度方式
+   */
 
   const openDispatchStep2 = useCallback((value: SchedulingMethod) => {
     setSchedulingMethod(value)
@@ -287,16 +328,28 @@ export default function order() {
     setNextVisible(true)
   }, [])
 
+  /**
+   * 关闭调度配置弹窗并重置状态
+   */
+
   const closeDispatchStep2 = useCallback(() => {
     setNextVisible(false)
     setDispatchOrderId(undefined)
     setSchedulingMethod("")
   }, [])
 
+  /**
+   * 从配置步返回调度方式选择
+   */
+
   const backToDispatchStep1 = useCallback(() => {
     setNextVisible(false)
     setVisible(true)
   }, [])
+
+  /**
+   * 调度成功后关闭弹窗并刷新列表
+   */
 
   const onDispatchSuccess = useCallback(() => {
     setNextVisible(false)
@@ -305,9 +358,21 @@ export default function order() {
     tableRef.current?.refresh()
   }, [])
 
+  /**
+   * 表格多选变更
+   *
+   * @param keys 选中行主键
+   */
+
   const onSelectChange = useCallback((keys: Array<string | number>) => {
     setSelectedKeys(keys)
   }, [])
+
+  /**
+   * 表格扩展属性（布局、多选）
+   *
+   * @returns 传给 BasicTable 的 tableProps
+   */
 
   const tableProps = useMemo(
     () => ({

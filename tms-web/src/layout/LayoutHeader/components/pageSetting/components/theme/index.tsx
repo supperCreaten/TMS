@@ -12,6 +12,16 @@ import { THEME_MODE_PRESETS, THEME_PRESET_COLORS, THEME_PRESETS } from "./consta
 const MODE_ICON_CLASS = "h-8 w-8 text-td-text"
 const SWATCH_CLASS = "h-8 w-8 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0_/_0.08)]"
 
+/**
+ * 主题/色板选项的统一点选卡片外壳。
+ *
+ * @param props.active 是否当前选中
+ * @param props.label 展示名称
+ * @param props.tip 可选悬停说明
+ * @param props.onClick 点击回调
+ * @param props.children 卡片预览区内容
+ * @returns JSX
+ */
 function ThemeCardShell({
   active,
   label,
@@ -53,19 +63,28 @@ function ThemeCardShell({
   )
 }
 
+/**
+ * 主题偏好：明暗模式、内置主题色与圆角滑块。
+ *
+ * @returns JSX
+ */
 export default function ThemeSetting() {
   const dispatch = useAppDispatch()
   const { themeMode, themeColorPrimary, themeRadius } = useSelector((state: RootState) => state.preferences)
 
+  /** 规范化后的当前主题色 HEX */
   const currentColor = useMemo(() => normalizeHex(themeColorPrimary), [themeColorPrimary])
+  /** 当前色是否命中内置预设 */
   const isPreset = THEME_PRESET_COLORS.some((c) => normalizeHex(c) === currentColor)
 
+  /** 切换浅色 / 深色 / 跟随系统 */
   function setThemeMode(mode: ThemeMode) {
     startTransition(() => {
       dispatch(setPreferences({ themeMode: mode }))
     })
   }
 
+  /** 设置主题主色并规范化 HEX */
   function setThemeColor(color: string) {
     const next = normalizeHex(color)
     startTransition(() => {
@@ -73,6 +92,7 @@ export default function ThemeSetting() {
     })
   }
 
+  /** 设置全局圆角（px） */
   function setThemeRadius(value: number) {
     startTransition(() => {
       dispatch(setPreferences({ themeRadius: value }))

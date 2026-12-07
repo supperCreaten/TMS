@@ -84,7 +84,10 @@ public class SysIndexController {
     private Producer captchaProducerMath;
 
     /**
-     * 刷新令牌
+     * 使用 Cookie 中的 refreshToken 刷新访问令牌
+     *
+     * @param request HTTP 请求
+     * @return 操作结果，data 为新 accessToken
      */
     @Operation(summary = "刷新 accessToken")
     @GetMapping("/refreshToken")
@@ -94,7 +97,9 @@ public class SysIndexController {
     }
 
     /**
-     * 获取授权路由
+     * 获取当前用户授权的动态路由
+     *
+     * @return 授权路由数据
      */
     @Operation(summary = "获取授权路由")
     @GetMapping("/authRoutes")
@@ -105,7 +110,10 @@ public class SysIndexController {
     }
 
     /**
-     * 解锁屏幕
+     * 锁屏后校验当前用户密码以解锁
+     *
+     * @param body 请求体，含 password 字段
+     * @return 操作结果
      */
     @Log(title = "解锁屏", businessType = BusinessType.OTHER, excludeParamNames = {"password"})
     @Operation(summary = "解锁屏幕")
@@ -127,7 +135,10 @@ public class SysIndexController {
     }
 
     /**
-     * 对齐前端 /api/captcha（SVG base64）
+     * 获取 SVG 验证码（base64 编码，对齐前端 /api/captcha）
+     *
+     * @param account 登录账号（预留，当前未使用）
+     * @return 验证码 base64 与 uuid
      */
     @Operation(summary = "获取验证码")
     @GetMapping("/captcha")
@@ -146,7 +157,10 @@ public class SysIndexController {
     }
 
     /**
-     * 兼容旧路径
+     * 获取图片验证码（兼容旧路径 /captchaImage）
+     *
+     * @param response HTTP 响应
+     * @return 是否启用验证码、uuid 及图片 base64
      */
     @GetMapping("/captchaImage")
     public AjaxResult getCode(HttpServletResponse response) throws IOException {
@@ -188,7 +202,10 @@ public class SysIndexController {
     }
 
     /**
-     * 敏感信息解密（列表字段各自密钥：phoneCipher+phoneSecretKey / idCardCipher+idCardSecretKey）
+     * 敏感字段解密（密文与密钥分别对应列表中的 cipherText、secretKey）
+     *
+     * @param body 敏感信息解密请求
+     * @return 操作结果，data 为明文
      */
     @Operation(summary = "敏感信息解密")
     @PostMapping("/decryptSensitive")
@@ -208,10 +225,12 @@ public class SysIndexController {
     }
 
     /**
-     * 通用下载请求
+     * 通用文件下载（从下载目录读取）
      *
      * @param fileName 文件名称
-     * @param delete 是否删除
+     * @param delete 下载后是否删除源文件
+     * @param response HTTP 响应
+     * @param request HTTP 请求
      */
     @GetMapping("/download")
     public void fileDownload(String fileName, Boolean delete, HttpServletResponse response, HttpServletRequest request) {
@@ -234,7 +253,10 @@ public class SysIndexController {
     }
 
     /**
-     * 通用上传请求（单个）
+     * 通用单文件上传
+     *
+     * @param file 上传文件
+     * @return 操作结果，data 含 fileId、url 等文件信息
      */
     @Log(title = "文件上传", businessType = BusinessType.OTHER)
     @PostMapping("/upload")
@@ -254,7 +276,10 @@ public class SysIndexController {
     }
 
     /**
-     * 通用上传请求（多个）
+     * 通用多文件上传
+     *
+     * @param files 上传文件列表
+     * @return 操作结果，data 为文件信息列表
      */
     @Log(title = "文件上传", businessType = BusinessType.OTHER)
     @PostMapping("/uploads")
@@ -294,7 +319,11 @@ public class SysIndexController {
     }
 
     /**
-     * 本地资源通用下载
+     * 本地资源配置路径下的资源文件下载
+     *
+     * @param resource 资源路径
+     * @param request HTTP 请求
+     * @param response HTTP 响应
      */
     @GetMapping("/download/resource")
     public void resourceDownload(String resource, HttpServletRequest request, HttpServletResponse response)

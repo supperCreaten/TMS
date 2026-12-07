@@ -68,11 +68,24 @@ export const CARGO_TABLE_RULES: TableFieldRule<CargoRow>[] = [
   },
   { field: "unit", required: "单位不能为空" },
 ]
+
+/**
+ * 按订单状态返回 Tag 主题色
+ *
+ * @param status 订单状态 code
+ * @returns TDesign Tag 的 theme
+ */
 export function getOrderStatusTagTheme(status?: string) {
   if (!status) return "default" as const
   return ORDER_STATUS_TAG_THEME[status as OrderStatusCode] ?? ("default" as const)
 }
 
+/**
+ * 接口货物项转为表格编辑行
+ *
+ * @param item 订单货物明细
+ * @returns 可编辑表格行
+ */
 export function toCargoRow(item: OrderCargoItem): CargoRow {
   return {
     id: item.cargoId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -86,6 +99,13 @@ export function toCargoRow(item: OrderCargoItem): CargoRow {
   }
 }
 
+/**
+ * 汇总货物某一数值字段
+ *
+ * @param rows 货物行列表
+ * @param field 数量或重量字段名
+ * @returns 数值合计
+ */
 function sumCargoField(rows: CargoRow[], field: "quantity" | "weight") {
   return rows.reduce((acc, row) => {
     const raw = row[field]
@@ -96,6 +116,12 @@ function sumCargoField(rows: CargoRow[], field: "quantity" | "weight") {
   }, 0)
 }
 
+/**
+ * 计算货物数量与重量合计
+ *
+ * @param rows 货物行列表
+ * @returns 总数量与总重量
+ */
 export function calcCargoTotals(rows: CargoRow[]): CargoTotals {
   return {
     quantity: sumCargoField(rows, "quantity"),
@@ -103,11 +129,24 @@ export function calcCargoTotals(rows: CargoRow[]): CargoTotals {
   }
 }
 
+/**
+ * 格式化货物合计展示值
+ *
+ * @param value 合计数值
+ * @param decimalPlaces 小数位数，不传则按整数展示
+ * @returns 展示用字符串
+ */
 export function formatCargoTotal(value: number, decimalPlaces?: number) {
   if (!Number.isFinite(value) || value === 0) return "0"
   if (decimalPlaces == null) return String(NP.round(value, 0))
   return trimTrailingZeros(NP.round(value, decimalPlaces).toFixed(decimalPlaces)) || "0"
 }
+
+/**
+ * 新建空货物行
+ *
+ * @returns 带临时 id 的空行
+ */
 export function createEmptyCargoRow(): CargoRow {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

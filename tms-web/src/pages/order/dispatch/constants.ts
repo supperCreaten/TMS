@@ -46,12 +46,24 @@ export type DispatchCargoRow = {
   vehicleName?: string
 }
 
+/**
+ * 省市区数组拼接为展示文案
+ *
+ * @param list 省市区文案数组
+ * @returns 展示文案
+ */
 export function formatRegionText(list?: unknown) {
   if (!Array.isArray(list) || list.length === 0) return "-"
   const texts = list.map(String).filter(Boolean)
   return texts.length ? texts.join(" · ") : "-"
 }
 
+/**
+ * 手机号中间四位脱敏
+ *
+ * @param phone 手机号
+ * @returns 脱敏后的号码
+ */
 export function maskPhone(phone?: string) {
   if (!phone) return ""
   const raw = String(phone)

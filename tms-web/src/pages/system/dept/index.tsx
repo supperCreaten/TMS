@@ -25,7 +25,12 @@ type DeptTableRow = DeptRow & {
   hasChildren?: boolean
 }
 
-/** 完整树（搜索场景）：就地规范化，避免深拷贝 */
+/**
+ * 搜索场景下就地规范化部门树节点 ID 与 children，避免深拷贝。
+ *
+ * @param list 接口部门树
+ * @returns 规范化后的树行
+ */
 function normalizeDeptTree(list: DeptTableRow[] = []): DeptTableRow[] {
   for (const item of list) {
     item.deptId = String(item.deptId) as DeptTableRow["deptId"]
@@ -39,11 +44,21 @@ function normalizeDeptTree(list: DeptTableRow[] = []): DeptTableRow[] {
   return list
 }
 
-/** 懒加载节点：有子级时 children=true（运行时标记） */
+/**
+ * 表格树懒加载行：有子级时 children 为 true 占位。
+ *
+ * @param list 接口部门列表
+ * @returns 懒加载表格行
+ */
 function toLazyDeptTableRows(list: DeptTableRow[] = []): DeptTableRow[] {
   return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "deptId" }) as unknown as DeptTableRow[]
 }
 
+/**
+ * 部门管理树形列表页（搜索全树 / 默认根级懒加载）。
+ *
+ * @returns 部门管理页 JSX
+ */
 export default function DeptPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<DeptTableRow>>(null)
@@ -54,6 +69,11 @@ export default function DeptPage() {
   const orgSearch = useOrgTypeSearch(platform, companyId, searchRef)
   const mergeOrg = orgSearch.merge
 
+  /**
+   * 顶部搜索表单配置（部门名、状态及组织范围）。
+   *
+   * @returns 搜索区 formConfig
+   */
   const formConfig = useMemo<FormConfig[]>(() => {
     const baseFormConfig = [
       {
@@ -78,6 +98,12 @@ export default function DeptPage() {
     ]
     return [...baseFormConfig, ...orgSearch.fields]
   }, [orgSearch.fields])
+
+  /**
+   * 部门树表列定义（含平台组织列与行操作）。
+   *
+   * @returns 表格 columns
+   */
   const columns = useMemo<TableProps<DeptTableRow>["columns"]>(
     () => [
       {
@@ -167,11 +193,19 @@ export default function DeptPage() {
     [permissions, platform],
   )
 
+  /**
+   * 搜索并刷新部门树表（清空已加载子节点缓存）。
+   */
   const handleSearch = () => {
     loadingChildrenRef.current.clear()
     void tableRef.current?.refresh({ resetCurrent: true })
   }
 
+  /**
+   * 确认后删除单个部门并刷新列表。
+   *
+   * @param row 待删除部门行
+   */
   const handleDelete = (row: DeptTableRow) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
@@ -191,6 +225,11 @@ export default function DeptPage() {
     })
   }
 
+  /**
+   * 展开树行时懒加载子部门并 append 到表格。
+   *
+   * @param row 当前展开的行
+   */
   const loadChildDepts = useCallback(async (row: DeptTableRow) => {
     const key = String(row.deptId)
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
@@ -209,6 +248,11 @@ export default function DeptPage() {
     }
   }, [mergeOrg])
 
+  /**
+   * 部门表格树形展示配置。
+   *
+   * @returns TDesign Table tree 配置
+   */
   const deptTreeConfig = useMemo(
     () => ({
       childrenKey: "children",
@@ -220,6 +264,11 @@ export default function DeptPage() {
     [],
   )
 
+  /**
+   * 部门表格 props（树配置与展开懒加载）。
+   *
+   * @returns 传入 BasicTable 的 tableProps
+   */
   const tableProps = useMemo(
     () => ({
       tableLayout: "auto" as const,

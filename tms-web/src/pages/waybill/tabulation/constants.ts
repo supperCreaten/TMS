@@ -10,7 +10,12 @@ export const TABULATION_STATUS_OPTIONS = [
   { label: "异常", value: "exception" },
 ]
 
-/** 运单状态 Tag 主题 */
+/**
+ * 运单状态 Tag 主题
+ *
+ * @param status 运单状态 code
+ * @returns Tag theme
+ */
 export function getTabulationStatusTagTheme(status?: string): TagProps["theme"] {
   switch (status) {
     case "pending_dispatch":
@@ -29,7 +34,12 @@ export function getTabulationStatusTagTheme(status?: string): TagProps["theme"] 
   }
 }
 
-/** 下载 blob 文件 */
+/**
+ * 下载 blob 文件
+ *
+ * @param blob 文件内容
+ * @param fileName 保存文件名
+ */
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = window.URL.createObjectURL(blob)
   const link = document.createElement("a")

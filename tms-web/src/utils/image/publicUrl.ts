@@ -43,7 +43,13 @@ function tryPureBase64ImageToDataUrl(s: string): string | undefined {
   }
 }
 
-/** 将站点相对路径、data URL、或接口返回的头像 base64 转为可展示的 URL */
+/**
+ * 将相对路径、绝对 URL、data URL 或纯 base64 头像转为 img 可用的地址。
+ * /profile 类资源会按 VITE_API_URL 与 /api 前缀规则拼接。
+ *
+ * @param path 后端下发的路径或图片内容
+ * @returns 可展示的 URL；无效或空输入时返回 undefined
+ */
 export function resolvePublicUrl(path?: unknown): string | undefined {
   if (path == null || path === "") {
     return undefined;

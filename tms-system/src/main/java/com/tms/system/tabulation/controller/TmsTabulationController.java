@@ -33,7 +33,10 @@ public class TmsTabulationController extends BaseController {
     private ITmsTabulationService tabulationService;
 
     /**
-     * 分页查询
+     * 根据条件分页查询运单
+     *
+     * @param query 运单查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasPermi('waybill:tabulation:list')")
     @Operation(summary = "运单分页列表")
@@ -46,7 +49,10 @@ public class TmsTabulationController extends BaseController {
     }
 
     /**
-     * 新增
+     * 新增运单
+     *
+     * @param req 运单保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('waybill:tabulation:create')")
     @Log(title = "运单列表", businessType = BusinessType.INSERT)
@@ -57,7 +63,10 @@ public class TmsTabulationController extends BaseController {
     }
 
     /**
-     * 修改
+     * 修改运单
+     *
+     * @param req 运单保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('waybill:tabulation:edit')")
     @Log(title = "运单列表", businessType = BusinessType.UPDATE, bizId = "#req.waybillId")
@@ -71,7 +80,10 @@ public class TmsTabulationController extends BaseController {
     }
 
     /**
-     * 详情
+     * 根据运单编号查询运单详情
+     *
+     * @param id 运单编号
+     * @return 运单详情信息
      */
     @PreAuthorize("@ss.hasPermi('waybill:tabulation:detail')")
     @Operation(summary = "运单详情")
@@ -81,7 +93,10 @@ public class TmsTabulationController extends BaseController {
     }
 
     /**
-     * 删除
+     * 批量删除运单
+     *
+     * @param ids 运单编号数组
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('waybill:tabulation:delete')")
     @Log(title = "运单列表", businessType = BusinessType.DELETE)
@@ -92,7 +107,10 @@ public class TmsTabulationController extends BaseController {
     }
 
     /**
-     * 导出
+     * 按查询条件导出运单 Excel
+     *
+     * @param response HTTP 响应
+     * @param query 运单查询条件
      */
     @PreAuthorize("@ss.hasPermi('waybill:tabulation:export')")
     @Log(title = "运单列表", businessType = BusinessType.EXPORT)

@@ -11,7 +11,11 @@ interface SiderTriggerProps {
 }
 
 /**
- * 侧边栏底部折叠/展开触发器
+ * 侧边栏底部折叠/展开触发器。
+ *
+ * @param props 组件入参
+ * @param props.className 附加样式类名
+ * @returns JSX
  */
 export function SiderTrigger({ className }: SiderTriggerProps) {
   const sidebarCollapsed = usePreference("sidebarCollapsed")

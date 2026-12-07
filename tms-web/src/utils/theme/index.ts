@@ -1,4 +1,10 @@
-/** 将 hex 规范为 #rrggbb（小写） */
+/**
+ * 将 hex 颜色规范为六位 #rrggbb（小写），支持三位缩写。
+ *
+ * @param input 原始颜色字符串
+ * @param fallback 无法解析时的默认值
+ * @returns 规范化 hex
+ */
 export function normalizeHex(input: string, fallback = "#1677ff"): string {
   const raw = (input || "").trim()
   const short = /^#([0-9a-fA-F]{3})$/.exec(raw)
@@ -33,8 +39,11 @@ function mix(color1: string, color2: string, weight: number): string {
 }
 
 /**
- * 浅色模式色板：品牌色落在第 7 级。
- * 深色模式色板：由深到浅，品牌色落在第 8 级（对齐 TDesign dark token）。
+ * 根据品牌色生成 10 级色板（浅/深模式品牌色落点不同，对齐 TDesign token）。
+ *
+ * @param brandColor 品牌主色 hex
+ * @param isDark 是否深色模式色板
+ * @returns 长度为 10 的 hex 颜色数组
  */
 export function generateBrandPalette(brandColor: string, isDark = false): string[] {
   const brand = normalizeHex(brandColor)
@@ -56,7 +65,11 @@ export function generateBrandPalette(brandColor: string, isDark = false): string
   ]
 }
 
-/** 切换 TDesign 深/浅色（html[theme-mode]），并同步 Tailwind `.dark` */
+/**
+ * 切换 TDesign 深/浅色（html theme-mode），并同步 Tailwind `.dark` 类。
+ *
+ * @param isDark 是否启用深色
+ */
 export function applyThemeMode(isDark: boolean): void {
   if (typeof document === "undefined") return
   const root = document.documentElement
@@ -69,7 +82,12 @@ export function applyThemeMode(isDark: boolean): void {
   }
 }
 
-/** 将主题色写入 document，驱动 TDesign CSS Variables */
+/**
+ * 将品牌色板写入 document 的 CSS 变量，驱动 TDesign 与 app 主题 token。
+ *
+ * @param brandColor 品牌主色
+ * @param isDark 是否按深色模式映射 token
+ */
 export function applyThemeColor(brandColor: string, isDark = false): void {
   if (typeof document === "undefined") return
   const root = document.documentElement
@@ -107,7 +125,11 @@ export function applyThemeColor(brandColor: string, isDark = false): void {
   }
 }
 
-/** 按 themeRadius 同步圆角 token（以 medium 为基准做比例缩放） */
+/**
+ * 按基准圆角同步 TDesign 各级 radius CSS 变量（medium 为基准比例缩放）。
+ *
+ * @param radius 中等圆角像素值，超出 0–16 会被夹紧
+ */
 export function applyThemeRadius(radius: number): void {
   if (typeof document === "undefined") return
   const base = Number.isFinite(radius) ? Math.max(0, Math.min(16, radius)) : 6
@@ -119,13 +141,24 @@ export function applyThemeRadius(radius: number): void {
   root.style.setProperty("--td-radius-extraLarge", `${Math.round(base * 2)}px`)
 }
 
+/**
+ * 按传入项依次应用深色模式、主题色与圆角（仅处理已提供的字段）。
+ *
+ * @param options 可选 color、radius、isDark
+ */
 export function applyTheme(options: { color?: string; radius?: number; isDark?: boolean }): void {
   if (typeof options.isDark === "boolean") applyThemeMode(options.isDark)
   if (options.color) applyThemeColor(options.color, Boolean(options.isDark))
   if (typeof options.radius === "number") applyThemeRadius(options.radius)
 }
 
-/** 解析当前是否应使用深色（含跟随系统） */
+/**
+ * 解析用户主题偏好为是否使用深色（含 system 跟随系统）。
+ *
+ * @param themeMode light / dark / system
+ * @param systemPrefersDark 系统 prefers-color-scheme 是否为深色
+ * @returns 最终是否深色
+ */
 export function resolveIsDark(themeMode: "light" | "dark" | "system", systemPrefersDark: boolean): boolean {
   if (themeMode === "dark") return true
   if (themeMode === "system") return systemPrefersDark

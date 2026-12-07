@@ -46,7 +46,9 @@ function toLazyMenuNodes(list: MenuTreeNode[] = []): MenuTreeNode[] {
   return markLazyChildren(list as Array<Record<string, unknown>>, { idKey: "menuId" }) as MenuTreeNode[]
 }
 
-/** 打开弹窗不预拉列表。根节点标记为可展开，展开时才请求子级。 */
+/**
+ * 上级菜单树懒加载根节点（打开弹窗不预拉，展开再请求子级）。
+ */
 const ROOT_PARENT_TREE: MenuTreeNode[] = [{ menuId: "0", menuName: "主类目", children: true }]
 
 function hideCol(hidden: boolean): FormConfig["colProps"] {
@@ -145,6 +147,12 @@ function MenuIconSelect() {
   )
 }
 
+/**
+ * 菜单新增 / 修改弹窗（共用）。
+ *
+ * @param props 弹窗参数、menuId 与父级名称
+ * @returns 菜单表单弹窗 JSX
+ */
 export default function AddMenu(props: AddMenuProps) {
   const { visible, title, menuId, parentName, onClose } = props
   const [form] = Form.useForm()
@@ -153,12 +161,20 @@ export default function AddMenu(props: AddMenuProps) {
   const [submitting, setSubmitting] = useState(false)
   const isEdit = title === "修改菜单"
 
+  /**
+   * 懒加载指定父节点的子菜单。
+   *
+   * @param parentId 父菜单 ID
+   * @returns 子菜单树节点
+   */
   const loadMenuChildren = useCallback(async (parentId: string | number) => {
     const data = await api.getMenus({ lazy: true, parentId })
     return toLazyMenuNodes(Array.isArray(data) ? (data as MenuTreeNode[]) : [])
   }, [])
 
-  /** 字段组件引用固定，避免 menuType 切换时整表 remount */
+  /**
+   * 固定字段组件引用，避免 menuType 切换时整表 remount。
+   */
   const parentField = useMemo(
     () => <ParentMenuField form={form} loadMenuChildren={loadMenuChildren} />,
     [form, loadMenuChildren],
@@ -179,6 +195,11 @@ export default function AddMenu(props: AddMenuProps) {
   const visibleField = useMemo(() => <Radio.Group options={VISIBLE_OPTIONS} />, [])
   const statusField = useMemo(() => <Radio.Group options={STATUS_OPTIONS} />, [])
 
+  /**
+   * 按菜单类型动态显隐的表单配置。
+   *
+   * @returns BasicForm formConfig
+   */
   const formConfig = useMemo((): FormConfig[] => {
     return [
       {
@@ -301,6 +322,9 @@ export default function AddMenu(props: AddMenuProps) {
     init()
   }, [visible, menuId, parentName, title, isEdit, form])
 
+  /**
+   * 校验并提交菜单新增或更新。
+   */
   const handleSubmit = async () => {
     const validate = await form.validate()
     if (validate !== true) return

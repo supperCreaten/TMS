@@ -29,6 +29,12 @@ public class TmsOrderController extends BaseController {
     @Autowired
     private ITmsOrderService orderService;
 
+    /**
+     * 根据条件分页查询订单列表
+     *
+     * @param query 订单查询条件
+     * @return 分页数据
+     */
     @PreAuthorize("@ss.hasPermi('order:list')")
     @Operation(summary = "查询订单分页列表")
     @PostMapping("/pageQuery")
@@ -40,6 +46,9 @@ public class TmsOrderController extends BaseController {
 
     /**
      * 新增订单（含货物明细）
+     *
+     * @param tmsOrderSaveReq 订单保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('order:create')")
     @Log(title = "订单管理", businessType = BusinessType.INSERT)
@@ -56,6 +65,9 @@ public class TmsOrderController extends BaseController {
 
     /**
      * 修改订单（含货物明细）
+     *
+     * @param tmsOrderSaveReq 订单保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('order:edit')")
     @Log(title = "订单管理", businessType = BusinessType.UPDATE)
@@ -71,9 +83,9 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
-     * 订单详情
+     * 根据订单编号查询订单详情
      *
-     * @param orderId 订单id
+     * @param orderId 订单编号
      * @return 订单详细信息
      */
     @PreAuthorize("@ss.hasPermi('order:detail')")
@@ -84,10 +96,10 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
-     * 删除订单
+     * 批量删除订单
      *
-     * @param ids 订单id集合
-     *
+     * @param ids 订单编号集合
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('order:delete')")
     @Log(title = "订单管理", businessType = BusinessType.DELETE)
@@ -103,10 +115,11 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
-     * 接单 / 取消接单
+     * 批量接单或取消接单
      *
-     * @param type take=接单，cancel=取消接单
-     * @param ids  订单id集合
+     * @param type 操作类型：take 接单，cancel 取消接单
+     * @param ids  订单编号集合
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('order:take')")
     @Operation(summary = "接单/取消接单")
@@ -119,8 +132,10 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
-     * 调度
-     * @param dispatchVehiclesReq 调度信息
+     * 订单调度派车
+     *
+     * @param dispatchVehiclesReq 调度派车信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('order:take')")
     @Operation(summary = "调度")
@@ -131,7 +146,9 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
-     * 调度时排除已有待发车、运输中运单的司机
+     * 查询调度时需排除的司机编号（已有待发车或运输中运单）
+     *
+     * @return 占用中的司机编号集合
      */
     @PreAuthorize("@ss.hasPermi('order:take')")
     @Operation(summary = "查询占用中的司机")
@@ -141,7 +158,10 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
-     * 调度可选的启用司机，已排除待发车和运输中的司机
+     * 分页查询调度可派司机（已排除待发车和运输中占用的司机）
+     *
+     * @param query 司机查询条件
+     * @return 分页数据
      */
     @PreAuthorize("@ss.hasPermi('order:take')")
     @Operation(summary = "查询可派司机")

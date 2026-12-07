@@ -38,11 +38,23 @@ const initialUserPageState: UserPageState = {
   resetPwdDialog: { visible: false },
 }
 
+/**
+ * 用户页局部状态合并 reducer。
+ *
+ * @param state 当前状态
+ * @param patch 待合并的字段片段
+ * @returns 新状态
+ */
 function userPageReducer(state: UserPageState, patch: Partial<UserPageState>): UserPageState {
   return { ...state, ...patch }
 }
 
-/** 就地规范化 API 返回树，避免搜索场景整树深拷贝 */
+/**
+ * 就地规范化 API 返回树节点 ID 与 children，避免搜索场景深拷贝。
+ *
+ * @param list 接口返回的部门树列表
+ * @returns 规范化后的部门树
+ */
 function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
   for (const item of list) {
     item.deptId = String(item.deptId)
@@ -56,7 +68,12 @@ function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeN
   return list as unknown as DeptTreeNode[]
 }
 
-/** 搜索结果树：只展开命中节点的祖先路径（有子节点的节点），避免 expandAll */
+/**
+ * 收集搜索树中需默认展开的节点（有子级的祖先），避免 expandAll。
+ *
+ * @param nodes 搜索得到的部门树
+ * @returns 应展开的 deptId 列表
+ */
 function collectDeptExpandKeys(nodes: DeptTreeNode[] = []): string[] {
   const keys: string[] = []
   const walk = (list: DeptTreeNode[]) => {
@@ -72,6 +89,12 @@ function collectDeptExpandKeys(nodes: DeptTreeNode[] = []): string[] {
   return keys
 }
 
+/**
+ * 将部门列表转为 Tree 懒加载节点形态。
+ *
+ * @param list 接口部门行
+ * @returns 带 children 占位标记的树节点
+ */
 function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
   return markLazyChildren(list, { idKey: "deptId" }).map((item) => ({
     ...item,
@@ -79,11 +102,23 @@ function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNod
   })) as DeptTreeNode[]
 }
 
+/**
+ * 按父节点懒加载子部门列表。
+ *
+ * @param parentId 父部门 ID
+ * @param org 组织范围查询参数
+ * @returns 懒加载树节点数组
+ */
 async function loadDeptChildren(parentId: string | number, org: Record<string, unknown> = {}) {
   const data = await api.getDepts({ lazy: true, parentId, status: "0", ...org })
   return toLazyDeptNodes(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [])
 }
 
+/**
+ * 用户管理列表页：左侧部门树筛选，右侧用户表格与弹窗操作。
+ *
+ * @returns 用户管理页 JSX
+ */
 export default function UserPage() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<UserRow>>(null)
@@ -91,7 +126,9 @@ export default function UserPage() {
   const { deptKeyword, deptTree, selectedDeptId, selectedKeys, userDialog, authDialog, resetPwdDialog } = state
   const { permissions, companyType, companyId } = useSelector(selectUserScope)
   const platform = isPlatformOperator(companyType)
-  /** 首屏部门数据就绪后再挂载 Tree，避免 TDesign Tree 在未 mount 完时异步 setState */
+  /**
+   * 首屏部门数据就绪后再挂载 Tree，避免 TDesign Tree 未 mount 完时异步 setState。
+   */
   const [deptTreeReady, setDeptTreeReady] = useState(false)
   const [deptExpandedKeys, setDeptExpandedKeys] = useState<Array<string | number>>([])
   const selectedDeptIdRef = useRef<string | null>(null)
@@ -101,9 +138,19 @@ export default function UserPage() {
   const orgSearch = useOrgTypeSearch(platform, companyId, searchRef)
   const { scope } = orgSearch
 
+  /**
+   * 部门 Tree 字段映射键名。
+   *
+   * @returns TDesign Tree keys 配置
+   */
   const treeKeys = useMemo(() => ({ label: "deptName", value: "deptId", children: "children" }), [])
   const isDeptSearch = Boolean(deptKeyword.trim())
 
+  /**
+   * 按关键词加载完整树或根级懒加载树，并更新展开键。
+   *
+   * @param keyword 部门名称搜索关键字
+   */
   const loadDeptTree = useCallback(async (keyword = "") => {
     const text = keyword.trim()
     const org = scope(getParams(searchRef.current?.getFieldsValue(true) ?? {}))
@@ -122,6 +169,12 @@ export default function UserPage() {
     }
   }, [scope])
 
+  /**
+   * 部门树节点异步展开时加载子节点。
+   *
+   * @param node 当前展开的 Tree 节点
+   * @returns 子节点数据
+   */
   const onTreeLoad = useCallback<NonNullable<TreeProps["load"]>>(async (node) => {
     const org = scope(getParams(searchRef.current?.getFieldsValue(true) ?? {}))
     return loadDeptChildren(node.value as string | number, org)
@@ -134,10 +187,20 @@ export default function UserPage() {
     return () => window.clearTimeout(timer)
   }, [deptKeyword, loadDeptTree])
 
+  /**
+   * 用户表格多选行变化时同步 selectedKeys。
+   *
+   * @param keys 当前选中的 rowKey 列表
+   */
   const onUserSelectChange = useCallback((keys: Array<string | number | bigint>) => {
     dispatch({ selectedKeys: keys as Array<string | number> })
   }, [])
 
+  /**
+   * 用户表格受控多选与布局相关 props。
+   *
+   * @returns 传入 BasicTable 的 tableProps 片段
+   */
   const userTableProps = useMemo(
     () => ({
       tableLayout: "fixed" as const,
@@ -147,6 +210,11 @@ export default function UserPage() {
     [onUserSelectChange, selectedKeys],
   )
 
+  /**
+   * 顶部搜索区表单项（账号、昵称、手机及组织范围字段）。
+   *
+   * @returns 搜索表单配置
+   */
   const formConfig = useMemo<FormConfig[]>(() => {
     const baseFormConfig = [
       {
@@ -168,10 +236,18 @@ export default function UserPage() {
     return [...baseFormConfig, ...orgSearch.fields]
   }, [orgSearch.fields])
 
+  /**
+   * 按当前搜索条件刷新用户列表（重置到第一页）。
+   */
   const handleSearch = () => {
     tableRef.current?.refresh({ resetCurrent: true })
   }
 
+  /**
+   * 打开新增/编辑用户弹窗，新增时带入左侧选中部门。
+   *
+   * @param userId 编辑时传入用户 ID，省略为新增
+   */
   const openAdd = useCallback(
     (userId?: string) => {
       dispatch({
@@ -187,6 +263,11 @@ export default function UserPage() {
     [selectedDeptId],
   )
 
+  /**
+   * 确认后批量删除用户并刷新表格。
+   *
+   * @param rows 待删除的用户行
+   */
   const handleDelete = useCallback((rows: UserRow[]) => {
     if (!rows.length) {
       showMessage("请选择要删除的用户", "warning")
@@ -213,11 +294,19 @@ export default function UserPage() {
     })
   }, [])
 
+  /**
+   * 工具栏删除：将当前表格多选行交给 handleDelete。
+   */
   const handleToolbarDelete = () => {
     const rows = selectedKeys.map((id) => ({ userId: id })) as UserRow[]
     handleDelete(rows)
   }
 
+  /**
+   * 用户列表列定义（含状态开关与行内操作）。
+   *
+   * @returns 表格 columns
+   */
   const columns = useMemo<TableProps<UserRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
@@ -368,6 +457,12 @@ export default function UserPage() {
     [openAdd, handleDelete, permissions],
   )
 
+  /**
+   * 选中部门树节点后按部门筛选用户列表。
+   *
+   * @param _value 激活的节点值
+   * @param context Tree 激活上下文（含节点数据）
+   */
   const onTreeActive: TreeProps["onActive"] = (_value, context) => {
     const data = context?.node?.data as { deptId?: string | number; deptName?: string } | undefined
     const raw = context?.node?.value ?? data?.deptId

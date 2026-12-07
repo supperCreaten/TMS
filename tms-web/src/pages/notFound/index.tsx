@@ -1,3 +1,8 @@
+/**
+ * 404 页装饰插画 SVG。
+ *
+ * @returns 插画 JSX
+ */
 function NotFoundArt() {
   return (
     <svg className="block h-auto w-full" viewBox="0 0 420 280" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
@@ -42,6 +47,11 @@ function NotFoundArt() {
   )
 }
 
+/**
+ * 404 未找到页面。
+ *
+ * @returns 未找到页 JSX
+ */
 export default function NotFound() {
   return (
     <div className="relative box-border m-[-0.5rem] flex h-[calc(100%+1rem)] min-h-[480px] w-[calc(100%+1rem)] items-center justify-center overflow-hidden bg-[#f3f6f8]">

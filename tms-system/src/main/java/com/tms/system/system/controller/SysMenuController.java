@@ -35,8 +35,10 @@ public class SysMenuController extends BaseController {
     private ISysMenuService menuService;
 
     /**
-     * 菜单列表（仅 is_del=0，含按钮）。
-     * lazy=true：按 parentId 返回直属子级（未传 parentId 则返回根节点）；否则返回完整树。
+     * 查询菜单管理列表（仅 is_del=0，含按钮）；lazy 为 true 时按 parentId 返回直属子级，否则返回完整树
+     *
+     * @param query 菜单查询条件
+     * @return 菜单列表或菜单树数据
      */
     @PreAuthorize("@ss.hasAnyPermi('system:menu:list,system:role:add,system:role:edit')")
     @Operation(summary = "菜单列表")
@@ -47,6 +49,9 @@ public class SysMenuController extends BaseController {
 
     /**
      * 新增菜单
+     *
+     * @param menu 菜单保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:menu:add')")
     @Log(title = "菜单管理", businessType = BusinessType.INSERT)
@@ -68,6 +73,8 @@ public class SysMenuController extends BaseController {
     /**
      * 编辑菜单
      *
+     * @param menu 菜单保存信息
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:menu:edit')")
     @Log(title = "菜单管理", businessType = BusinessType.UPDATE, bizId = "#menu.menuId")
@@ -90,7 +97,10 @@ public class SysMenuController extends BaseController {
     }
 
     /**
-     * 菜单详情
+     * 根据菜单编号查询菜单详情
+     *
+     * @param menuId 菜单编号
+     * @return 菜单详情信息
      */
     @PreAuthorize("@ss.hasPermi('system:menu:detail')")
     @Operation(summary = "菜单详情")
@@ -100,7 +110,10 @@ public class SysMenuController extends BaseController {
     }
 
     /**
-     * 删除菜单
+     * 根据菜单编号删除菜单
+     *
+     * @param menuId 菜单编号
+     * @return 操作结果
      */
     @PreAuthorize("@ss.hasPermi('system:menu:delete')")
     @Log(title = "菜单管理", businessType = BusinessType.DELETE, bizId = "#menuId")

@@ -11,7 +11,9 @@ import BasicDialog from "@/components/BasicDialog"
 import { showMessage } from "@/utils/methods"
 import "./AvatarCropDialog.css"
 
-/** 输出尺寸 & 画布上裁剪框显示边长（对齐旧版 AvatarCropDialog） */
+/**
+ * 输出边长与画布裁剪框边长（对齐旧版 AvatarCropDialog）。
+ */
 const CROP_SIZE = 200
 const STAGE_SIZE = 360
 const DEFAULT_CROP_OFFSET = (STAGE_SIZE - CROP_SIZE) / 2
@@ -24,9 +26,13 @@ export type AvatarCropResult = {
 
 type AvatarCropDialogProps = {
   visible: boolean
-  /** 点击头像选中的本地文件；为空时尝试用 existing* 回填 */
+  /**
+   * 点击头像选中的本地文件；为空时尝试用 existing* 回填。
+   */
   sourceFile?: File | null
-  /** 已有缩略图 / 原图 URL（可展示、可再裁） */
+  /**
+   * 已有缩略图 / 原图 URL（可展示、可再裁）。
+   */
   existingAvatarUrl?: string
   existingFullAvatarUrl?: string
   confirming?: boolean
@@ -98,6 +104,12 @@ function getCoverZoom(image: HTMLImageElement, rotation = 0) {
   return Math.max(STAGE_SIZE / w, STAGE_SIZE / h)
 }
 
+/**
+ * 头像裁剪上传弹窗：缩放、旋转、拖拽裁剪后导出 PNG。
+ *
+ * @param props 可见性、图片来源、确认态与回调
+ * @returns 裁剪弹窗 JSX
+ */
 export default function AvatarCropDialog({
   visible,
   sourceFile = null,
@@ -123,7 +135,9 @@ export default function AvatarCropDialog({
     cropY: DEFAULT_CROP_OFFSET,
   })
 
-  /** 仅驱动尺寸标签与按钮可用态；绘制一律读 viewRef，避免拖动触发重初始化 */
+  /**
+   * 仅驱动尺寸标签与按钮可用态；绘制一律读 viewRef，避免拖动触发重初始化。
+   */
   const [labelPos, setLabelPos] = useState({ x: DEFAULT_CROP_OFFSET, y: DEFAULT_CROP_OFFSET })
   const [hasImage, setHasImage] = useState(false)
   const [innerConfirming, setInnerConfirming] = useState(false)
@@ -262,7 +276,9 @@ export default function AvatarCropDialog({
     }
   }
 
-  /** 只在打开弹窗 / 外部传入文件或头像 URL 变化时初始化，拖裁剪框绝不再拉图 */
+  /**
+   * 仅在弹窗打开或外部文件/头像 URL 变化时初始化图源，拖动裁剪框不重新拉图。
+   */
   useEffect(() => {
     if (!visible) {
       clearSource()
@@ -343,6 +359,11 @@ export default function AvatarCropDialog({
     draw()
   }
 
+  /**
+   * 选择本地图片并载入裁剪画布。
+   *
+   * @param event 文件 input 的 change 事件
+   */
   const onFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ""
@@ -362,6 +383,9 @@ export default function AvatarCropDialog({
     }
   }
 
+  /**
+   * 按当前裁剪框导出 PNG 并回调 onConfirm。
+   */
   const handleConfirm = async () => {
     const image = imageRef.current
     const source = currentFileRef.current

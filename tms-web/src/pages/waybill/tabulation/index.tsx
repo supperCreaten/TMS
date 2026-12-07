@@ -3,7 +3,7 @@ import { useSelector } from "react-redux"
 import { useNavigate } from "react-router-dom"
 import { FileExportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
-import api from "@/api"
+import { getTabulationDetail, deleteTabulation, exportTabulation, tabulationPageQuery } from "@/api/tabulation"
 import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
 import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -86,7 +86,7 @@ export default function TabulationList() {
             <TableLink
               onClick={async () => {
                 // try {
-                //   const detail = await api.getTabulationDetail(row.waybillId)
+                //   const detail = await getTabulationDetail(row.waybillId)
                 //   showMessage(`运单 ${detail?.waybillNo || row.waybillNo}`, "info")
                 // } catch {
                 //   /* 请求层已提示 */
@@ -208,7 +208,7 @@ export default function TabulationList() {
                 variant="text"
                 onClick={async () => {
                   try {
-                    const detail = await api.getTabulationDetail(row.waybillId)
+                    const detail = await getTabulationDetail(row.waybillId)
                     showMessage(`运单 ${detail?.waybillNo || row.waybillNo || ""}`, "info")
                   } catch {
                     /* 请求层已提示 */
@@ -268,7 +268,7 @@ export default function TabulationList() {
       body: name ? `是否确认删除运单「${name}」？` : `是否确认删除选中的 ${ids.length} 条运单？`,
       onConfirm: async () => {
         try {
-          await api.deleteTabulation(ids)
+          await deleteTabulation(ids)
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           setSelectedKeys([])
@@ -287,7 +287,7 @@ export default function TabulationList() {
 
   const handleExport = async () => {
     try {
-      const blob = await api.exportTabulation(buildSearchParams())
+      const blob = await exportTabulation(buildSearchParams())
       downloadBlob(blob, "运单数据.xlsx")
       showMessage("导出成功", "success")
     } catch {
@@ -342,7 +342,7 @@ export default function TabulationList() {
           ref={tableRef}
           rowKey="waybillId"
           columns={columns}
-          request={api.tabulationPageQuery}
+          request={tabulationPageQuery}
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />

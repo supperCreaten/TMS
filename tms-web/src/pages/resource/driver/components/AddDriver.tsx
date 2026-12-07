@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Form, Loading, Select } from "tdesign-react"
-import api from "@/api"
+import { getDriverDetail, updateDriver, insertDriver } from "@/api/driver"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import InputText from "@/components/InputText"
@@ -166,7 +166,7 @@ export default function AddDriver(props: AddDriverProps) {
     resetForms([baseInfoForm, credentialForm])
     const init = async () => {
       setLoading(true)
-      const data = await api.getDriverDetail(driverId).finally(() => {
+      const data = await getDriverDetail(driverId).finally(() => {
         setLoading(false)
       })
       const values = { ...(data || {}) }
@@ -195,9 +195,9 @@ export default function AddDriver(props: AddDriverProps) {
         ...resolveCompanyFields(values.companyId, values.companyName),
       }
       if (isEdit) {
-        await api.updateDriver(payload)
+        await updateDriver(payload)
       } else {
-        await api.insertDriver(payload)
+        await insertDriver(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

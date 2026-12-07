@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Button, Form, Radio, Select } from "tdesign-react"
-import api from "@/api"
+import { getDictDetail, updateDict, insertDict } from "@/api/dict"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import InputText from "@/components/InputText"
@@ -154,7 +154,7 @@ export default function AddDict(props: AddDictProps) {
         form.reset()
         form.setFieldsValue({ ...initialValues, items: [] })
         if (!isEdit || !dictId) return
-        const data = (await api.getDictDetail(dictId)) as DictDetail
+        const data = (await getDictDetail(dictId)) as DictDetail
         form.setFieldsValue({
           dictName: data?.dictName,
           dictCode: data?.dictCode,
@@ -215,9 +215,9 @@ export default function AddDict(props: AddDictProps) {
         items,
       }
       if (isEdit) {
-        await api.updateDict(payload)
+        await updateDict(payload)
       } else {
-        await api.insertDict(payload)
+        await insertDict(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

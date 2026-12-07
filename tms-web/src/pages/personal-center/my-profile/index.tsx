@@ -1,4 +1,5 @@
-import api from "@/api"
+import { getUserInfo, updateProfile, updateProfilePassword } from "@/api/common"
+import { uploadUserAvatar } from "@/api/user"
 import ContentSection from "@/components/ContentSection"
 import type { RootState } from "@/store"
 import { setUserInfo } from "@/store/modules/user"
@@ -142,7 +143,7 @@ export default function MyProfilePage() {
    * 拉取最新用户信息并写入 Redux。
    */
   const refreshUserInfo = async () => {
-    const next = (await api.getUserInfo()) || {}
+    const next = (await getUserInfo()) || {}
     dispatch(setUserInfo(next))
   }
 
@@ -187,7 +188,7 @@ export default function MyProfilePage() {
     const values = profileForm.getFieldsValue(true) as ProfileFormValues
     setUi({ savingProfile: true })
     try {
-      await api.updateProfile({
+      await updateProfile({
         nickName: values.nickName?.trim(),
         phone: values.phone?.trim(),
         email: values.email?.trim(),
@@ -212,7 +213,7 @@ export default function MyProfilePage() {
     const values = passwordForm.getFieldsValue(true) as PasswordFormValues
     setUi({ savingPassword: true })
     try {
-      await api.updateProfilePassword({
+      await updateProfilePassword({
         oldPassword: values.oldPassword ?? "",
         newPassword: values.newPassword ?? "",
       })
@@ -239,7 +240,7 @@ export default function MyProfilePage() {
       const formData = new FormData()
       formData.append("file", result.file)
       formData.append("full", result.full)
-      await api.uploadUserAvatar(formData)
+      await uploadUserAvatar(formData)
       await refreshUserInfo()
       showMessage("头像更新成功", "success")
       if (result.previewUrl.startsWith("blob:")) URL.revokeObjectURL(result.previewUrl)

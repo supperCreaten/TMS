@@ -8,7 +8,7 @@ export interface MenuInfo {
   component: string
   hidden: boolean
   menuId: string
-  menuType: number
+  menuType: string
   meta: {
     title: string
     icon: string
@@ -25,10 +25,10 @@ export interface MenuItemType {
   path: string
   component: string
   /**
-   * 菜单类型（与后端 Integer 一致）：0 目录 / 1 菜单 / 2 按钮 / 3 页面。
+   * 菜单类型字符串：`"0"` 目录 / `"1"` 菜单 / `"2"` 按钮 / `"3"` 页面。
    * 路由生成据此区分「目录不挂页」与「菜单挂自身页 + 子页面」。
    */
-  menuType: number
+  menuType: string
   level: number
   hidden: boolean
   disabled?: boolean

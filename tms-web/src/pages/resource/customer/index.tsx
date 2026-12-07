@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
-import api from "@/api"
+import { deleteCustomer, exportCustomer, customerPageQuery, downloadCustomerImportTemplate, importCustomer } from "@/api/customer"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
 import InputText from "@/components/InputText"
@@ -199,7 +199,7 @@ export default function ResourceCustomer() {
       body: name ? `是否确认删除客户「${name}」？` : `是否确认删除选中的 ${ids.length} 个客户？`,
       onConfirm: async () => {
         try {
-          await api.deleteCustomer(ids)
+          await deleteCustomer(ids)
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           setSelectedKeys([])
@@ -218,7 +218,7 @@ export default function ResourceCustomer() {
 
   const handleExport = async () => {
     try {
-      const blob = await api.exportCustomer(buildSearchParams())
+      const blob = await exportCustomer(buildSearchParams())
       downloadBlob(blob, "客户数据.xlsx")
       showMessage("导出成功", "success")
     } catch {
@@ -288,7 +288,7 @@ export default function ResourceCustomer() {
           ref={tableRef}
           rowKey="customerId"
           columns={columns}
-          request={api.customerPageQuery}
+          request={customerPageQuery}
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />
@@ -308,8 +308,8 @@ export default function ResourceCustomer() {
             visible={importVisible}
             title="导入客户"
             templateFileName="客户导入模板.xlsx"
-            downloadTemplate={() => api.downloadCustomerImportTemplate()}
-            importFile={(formData) => api.importCustomer(formData)}
+            downloadTemplate={() => downloadCustomerImportTemplate()}
+            importFile={(formData) => importCustomer(formData)}
             onClose={(imported) => {
               setImportVisible(false)
               if (imported) void tableRef.current?.refresh()

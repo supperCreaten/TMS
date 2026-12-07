@@ -50,7 +50,7 @@ export default tseslint.config([
         {
           prefer: "type-imports",
           fixStyle: "separate-type-imports",
-          // 允许 typeof import("...")，如 api/index.ts 的模块类型合并
+          // 允许在类型位置写 import("...")
           disallowTypeAnnotations: false,
         },
       ],

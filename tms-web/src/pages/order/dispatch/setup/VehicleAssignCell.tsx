@@ -3,7 +3,7 @@ import { Cascader, type SelectProps } from "tdesign-react"
 import type { DispatchCargoRow } from "../constants"
 import PaginationSelect from "@/components/PaginationSelect"
 import { DriverRow } from "@/interface"
-import api from "@/api"
+import { availableDrivers } from "@/api/order"
 import {
   buildGrabCascadeOptions,
   formatAssignCascadeDisplay,
@@ -199,7 +199,7 @@ export const TripDriverCell = memo(function TripDriverCell(props: TripDriverCell
       value={value}
       disabled={disabled}
       fallbackLabel={fallbackLabel}
-      request={(params) => api.availableDrivers<DriverRow>(params)}
+      request={(params) => availableDrivers<DriverRow>(params)}
       labelKey="driverName"
       valueKey="driverId"
       idKey="driverId"

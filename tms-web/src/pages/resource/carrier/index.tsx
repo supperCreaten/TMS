@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
-import api from "@/api"
+import { deleteCarrier, exportCarrier, carrierPageQuery, downloadCarrierImportTemplate, importCarrier } from "@/api/carrier"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
 import InputText from "@/components/InputText"
@@ -227,7 +227,7 @@ export default function ResourceCarrier() {
       body: name ? `是否确认删除承运商「${name}」？` : `是否确认删除选中的 ${ids.length} 个承运商？`,
       onConfirm: async () => {
         try {
-          await api.deleteCarrier(ids)
+          await deleteCarrier(ids)
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           setSelectedKeys([])
@@ -246,7 +246,7 @@ export default function ResourceCarrier() {
 
   const handleExport = async () => {
     try {
-      const blob = await api.exportCarrier(buildSearchParams())
+      const blob = await exportCarrier(buildSearchParams())
       downloadBlob(blob, "承运商数据.xlsx")
       showMessage("导出成功", "success")
     } catch {
@@ -316,7 +316,7 @@ export default function ResourceCarrier() {
           ref={tableRef}
           rowKey="carrierId"
           columns={columns}
-          request={api.carrierPageQuery}
+          request={carrierPageQuery}
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />
@@ -336,8 +336,8 @@ export default function ResourceCarrier() {
             visible={importVisible}
             title="导入承运商"
             templateFileName="承运商导入模板.xlsx"
-            downloadTemplate={() => api.downloadCarrierImportTemplate()}
-            importFile={(formData) => api.importCarrier(formData)}
+            downloadTemplate={() => downloadCarrierImportTemplate()}
+            importFile={(formData) => importCarrier(formData)}
             onClose={(imported) => {
               setImportVisible(false)
               if (imported) void tableRef.current?.refresh()

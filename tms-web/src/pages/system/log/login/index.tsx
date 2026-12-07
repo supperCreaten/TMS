@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
-import api from "@/api"
+import { getLoginLogDetail, deleteLoginLog, cleanLoginLog, getLoginLogList } from "@/api/loginLog"
 import BasicTable, { TABLE_LAYOUT_AUTO, type BasicTableRef } from "@/components/BasicTable"
 import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -79,7 +79,7 @@ export default function LoginLogPage() {
     if (infoId == null) return
     setDetail({ visible: true, loading: true })
     try {
-      const row = await api.getLoginLogDetail({ infoId })
+      const row = await getLoginLogDetail({ infoId })
       setDetail({ visible: true, loading: false, row })
     } catch {
       setDetail({ visible: false, loading: false })
@@ -183,7 +183,7 @@ export default function LoginLogPage() {
       body: name ? `是否确认删除账号「${name}」的这条登录日志？` : `是否确认删除选中的 ${ids.length} 条登录日志？`,
       onConfirm: async () => {
         try {
-          await api.deleteLoginLog({ infoIds: ids })
+          await deleteLoginLog({ infoIds: ids })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           setSelectedKeys([])
@@ -202,7 +202,7 @@ export default function LoginLogPage() {
    * @param days 保留最近天数
    */
   const handleClean = async (days?: number) => {
-    await api.cleanLoginLog(days ? { days } : undefined)
+    await cleanLoginLog(days ? { days } : undefined)
     showMessage("清理成功", "success")
     setSelectedKeys([])
     void tableRef.current?.refresh({ resetCurrent: true })
@@ -274,7 +274,7 @@ export default function LoginLogPage() {
           ref={tableRef}
           rowKey="infoId"
           columns={columns}
-          request={api.getLoginLogList}
+          request={getLoginLogList}
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { AddIcon } from "tdesign-icons-react"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
-import api from "@/api"
+import { deleteDict, getDictPageQuery } from "@/api/dict"
 import BasicTable, { TABLE_LAYOUT_AUTO, type BasicTableRef } from "@/components/BasicTable"
 import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -126,7 +126,7 @@ export default function DictPage() {
       body: name ? `是否确认删除字典「${name}」？` : `是否确认删除选中的 ${ids.length} 条字典？`,
       onConfirm: async () => {
         try {
-          await api.deleteDict({ ids })
+          await deleteDict({ ids })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           setSelectedKeys([])
@@ -179,7 +179,7 @@ export default function DictPage() {
           ref={tableRef}
           rowKey="dictId"
           columns={columns}
-          request={api.getDictPageQuery}
+          request={getDictPageQuery}
           searchParams={() => getParams(searchRef.current?.getFieldsValue(true) ?? {})}
           tableProps={tableProps}
         />

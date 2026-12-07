@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import type { DictOption } from "@/interface"
-import api from "@/api"
-
+import { getDictByCode } from "@/api/dict"
 export type { DictOption } from "@/interface"
 
 type DictRecord = Record<string, DictOption[]>
@@ -68,7 +67,7 @@ export default function useDict(codes: string[]) {
           if (dictCache[code]) {
             return [code, dictCache[code]] as const
           }
-          const response = (await api.getDictByCode({ dictCode: code })) || []
+          const response = (await getDictByCode({ dictCode: code })) || []
           const options = normalizeDictList(response)
           dictCache[code] = options
           return [code, options] as const

@@ -8,7 +8,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { AddIcon, DeleteIcon, FileExportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, MessagePlugin, Tag, type TableProps } from "tdesign-react"
 import type { FormConfig, OrderRow, OrderTakeResult } from "@/interface"
-import api from "@/api"
+import { takeOrder, deleteOrder, orderPageQuery } from "@/api/order"
 import { getParams } from "@/utils/methods"
 import DispatchMethod from "./dispatch/method"
 import { useNavigate } from "react-router-dom"
@@ -238,7 +238,7 @@ export default function order() {
                 label: "接单",
                 visible: permissions.includes("order:take") && row?.orderStatus === "pending_accept",
                 onClick: async () => {
-                  const res = await api.takeOrder("take", [row?.orderId])
+                  const res = await takeOrder("take", [row?.orderId])
                   notifyTakeResult(res, "接单成功")
                   tableRef.current?.refresh()
                 },
@@ -248,7 +248,7 @@ export default function order() {
                 label: "取消接单",
                 visible: row?.orderStatus === "accepted",
                 onClick: async () => {
-                  const res = await api.takeOrder("cancel", [row?.orderId])
+                  const res = await takeOrder("cancel", [row?.orderId])
                   notifyTakeResult(res, "取消接单成功")
                   tableRef.current?.refresh()
                 },
@@ -270,7 +270,7 @@ export default function order() {
                 theme: "danger",
                 visible: permissions.includes("order:delete") && row?.orderStatus === "pending_accept",
                 onClick: async () => {
-                  await api.deleteOrder([row?.orderId])
+                  await deleteOrder([row?.orderId])
                   MessagePlugin.success("删除订单成功")
                   tableRef.current?.refresh()
                 },
@@ -416,7 +416,7 @@ export default function order() {
           ref={tableRef}
           rowKey="orderId"
           columns={columns}
-          request={api.orderPageQuery}
+          request={orderPageQuery}
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />

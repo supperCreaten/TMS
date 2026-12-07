@@ -7,8 +7,8 @@ import { removeToken } from "./token";
  */
 export async function logout() {
   try {
-    const { default: api } = await import("@/api");
-    await api.logout();
+    const { logout: requestLogout } = await import("@/api/common");
+    await requestLogout();
   } catch {
     // 网络异常或 token 已失效时仍清理本地登录态
   }

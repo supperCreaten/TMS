@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type RefObject } from "react"
 import { Select } from "tdesign-react"
-import api from "@/api"
+import { carrierPageQuery } from "@/api/carrier"
+import { customerPageQuery } from "@/api/customer"
 import PaginationSelect from "@/components/PaginationSelect"
 import type { FormConfig, SearchBoxRef } from "@/interface"
 import { mergeListOrg, ORG_TYPE_OPTIONS, pickListOrg } from "@/utils/org"
@@ -38,7 +39,7 @@ export function useOrgTypeSearch(
         component: (
           <PaginationSelect
             request={(params) =>
-              api.carrierPageQuery<{ carrierId: string | number; carrierName?: string }>({
+              carrierPageQuery<{ carrierId: string | number; carrierName?: string }>({
                 ...params,
                 status: "0",
               })
@@ -62,7 +63,7 @@ export function useOrgTypeSearch(
         component: (
           <PaginationSelect
             request={(params) =>
-              api.customerPageQuery<{ customerId: string | number; customerName?: string }>({
+              customerPageQuery<{ customerId: string | number; customerName?: string }>({
                 ...params,
                 status: "0",
               })

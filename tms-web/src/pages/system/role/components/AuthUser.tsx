@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button, type TableProps } from "tdesign-react"
 import { SaveIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { getUserConfig, getRoleDetail, setUserConfig } from "@/api/role"
+import { getUserList } from "@/api/user"
 import BasicDialog from "@/components/BasicDialog"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -66,7 +67,7 @@ export default function AuthUser(props: AuthUserProps) {
   const loadSelectedUsers = useCallback(async () => {
     if (!roleId) return
     try {
-      const res = (await api.getUserConfig({ roleId })) || { rows: [] }
+      const res = (await getUserConfig({ roleId })) || { rows: [] }
       const rows = Array.isArray(res) ? res : Array.isArray(res.rows) ? res.rows : []
       setSelectedKeys(rows.map((item) => String(item.userId)))
     } catch {
@@ -81,7 +82,7 @@ export default function AuthUser(props: AuthUserProps) {
     }
     let cancelled = false
     const loadOrg = async () => {
-      const data = (await api.getRoleDetail({ roleId })) || {}
+      const data = (await getRoleDetail({ roleId })) || {}
       if (cancelled) return
       const companyType = data.companyType || "platform"
       setOrgQuery({
@@ -106,7 +107,7 @@ export default function AuthUser(props: AuthUserProps) {
     }
     setSaving(true)
     try {
-      await api.setUserConfig({
+      await setUserConfig({
         roleId,
         userList: selectedKeys,
       })
@@ -169,7 +170,7 @@ export default function AuthUser(props: AuthUserProps) {
             ref={tableRef}
             rowKey="userId"
             columns={columns}
-            request={api.getUserList}
+            request={getUserList}
             searchParams={() => ({
               ...getParams(searchRef.current?.getFieldsValue(true) ?? {}),
               ...(orgQuery ?? {}),

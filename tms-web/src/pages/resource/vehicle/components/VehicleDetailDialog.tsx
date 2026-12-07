@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Button, DatePicker, Form, Loading, Select } from "tdesign-react"
-import api from "@/api"
+import { getVehicleDetail } from "@/api/vehicle"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import InputText from "@/components/InputText"
@@ -86,7 +86,7 @@ export default function VehicleDetailDialog(props: VehicleDetailDialogProps) {
       setLoading(true)
       resetForms([baseInfoForm, otherForm])
       try {
-        const values = (await api.getVehicleDetail(vehicleId)) || {}
+        const values = (await getVehicleDetail(vehicleId)) || {}
         setFormsValues([
           { form: baseInfoForm, values },
           { form: otherForm, values },

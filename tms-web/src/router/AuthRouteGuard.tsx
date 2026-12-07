@@ -1,4 +1,4 @@
-import api from "@/api";
+import { getUserInfo, getAuthMenus } from "@/api/common";
 import { unwrapArray } from "@/utils/service";
 import LoadingScreen from "@/plugins/LoadingScreen";
 import { setMenuList } from "@/store/modules/menu";
@@ -39,9 +39,9 @@ export default function AuthRouteGuard({ children }: AuthRouteGuardProps) {
 
     /** 拉取用户信息、授权菜单并预取 Layout 模块，写入 Redux */
     async function fetchUserInfoAndRoutes() {
-      let userInfoRes: Awaited<ReturnType<typeof api.getUserInfo>> | undefined;
+      let userInfoRes: Awaited<ReturnType<typeof getUserInfo>> | undefined;
       try {
-        userInfoRes = await api.getUserInfo();
+        userInfoRes = await getUserInfo();
       } catch {
         userInfoRes = undefined;
       }
@@ -61,9 +61,9 @@ export default function AuthRouteGuard({ children }: AuthRouteGuardProps) {
 
       /** 与菜单请求并行预取 Layout，鉴权结束即可直接渲染壳层 */
       const layoutPrefetch = import("@/layout");
-      let menuRes: Awaited<ReturnType<typeof api.getAuthMenus>> | undefined;
+      let menuRes: Awaited<ReturnType<typeof getAuthMenus>> | undefined;
       try {
-        menuRes = await api.getAuthMenus();
+        menuRes = await getAuthMenus();
       } catch {
         menuRes = undefined;
       }

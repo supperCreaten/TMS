@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { Button, Form, type FormRules, type SubmitContext } from "tdesign-react"
 import type { TdFormProps } from "tdesign-react/es/form/type"
 import { LockOnIcon, UserIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { login } from "@/api/common"
 import BasicForm from "@/components/BasicForm"
 import type { FormConfig } from "@/interface"
 import { aesEncrypt, setAccessToken } from "@/utils/auth"
@@ -114,7 +114,7 @@ export default function LoginForm({ onForgotPassword }: LoginFormProps) {
 
     setLoading(true)
     try {
-      const token = await api.login({
+      const token = await login({
         account: aesEncrypt(account),
         password: aesEncrypt(password),
       })

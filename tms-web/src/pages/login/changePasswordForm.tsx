@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button, Form, type FormRules, type SubmitContext } from "tdesign-react";
 import type { TdFormProps } from "tdesign-react/es/form/type";
 import { LockOnIcon, UserIcon } from "tdesign-icons-react";
-import api from "@/api";
+import { changePassword } from "@/api/common";
 import { aesEncrypt } from "@/utils/auth";
 import { showMessage } from "@/utils/methods";
 import InputText from "@/components/InputText";
@@ -55,7 +55,7 @@ export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordForm
 
     setLoading(true);
     try {
-      await api.changePassword({
+      await changePassword({
         account: aesEncrypt(account),
         password: aesEncrypt(nextPassword),
       });

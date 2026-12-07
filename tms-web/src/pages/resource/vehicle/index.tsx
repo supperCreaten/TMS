@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, type TableProps } from "tdesign-react"
-import api from "@/api"
+import { carrierPageQuery } from "@/api/carrier"
+import { deleteVehicle, exportVehicle, vehiclePageQuery, downloadVehicleImportTemplate, importVehicle } from "@/api/vehicle"
 import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
 import PaginationSelect from "@/components/PaginationSelect"
@@ -44,7 +45,7 @@ export default function ResourceVehicle() {
         component: (
           <PaginationSelect
             request={(params) =>
-              api.carrierPageQuery<{ carrierId: string | number; carrierName?: string }>({
+              carrierPageQuery<{ carrierId: string | number; carrierName?: string }>({
                 ...params,
                 status: "0",
               })
@@ -155,7 +156,7 @@ export default function ResourceVehicle() {
       body: name ? `是否确认删除车辆「${name}」？` : `是否确认删除选中的 ${ids.length} 辆车？`,
       onConfirm: async () => {
         try {
-          await api.deleteVehicle(ids)
+          await deleteVehicle(ids)
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           void tableRef.current?.refresh()
@@ -173,7 +174,7 @@ export default function ResourceVehicle() {
 
   const handleExport = async () => {
     try {
-      const blob = await api.exportVehicle(buildSearchParams())
+      const blob = await exportVehicle(buildSearchParams())
       downloadBlob(blob, "车辆数据.xlsx")
       showMessage("导出成功", "success")
     } catch {
@@ -212,7 +213,7 @@ export default function ResourceVehicle() {
           ref={tableRef}
           rowKey="vehicleId"
           columns={columns}
-          request={api.vehiclePageQuery}
+          request={vehiclePageQuery}
           searchParams={buildSearchParams}
           tableProps={TABLE_LAYOUT_FIXED}
         />
@@ -239,8 +240,8 @@ export default function ResourceVehicle() {
             visible={importVisible}
             title="导入车辆"
             templateFileName="车辆导入模板.xlsx"
-            downloadTemplate={() => api.downloadVehicleImportTemplate()}
-            importFile={(formData) => api.importVehicle(formData)}
+            downloadTemplate={() => downloadVehicleImportTemplate()}
+            importFile={(formData) => importVehicle(formData)}
             onClose={(imported) => {
               setImportVisible(false)
               if (imported) void tableRef.current?.refresh()

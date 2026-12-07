@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import { useSelector } from "react-redux"
 import { Card, Col, Form, InputNumber, Loading, Radio, Row, Switch, Tree } from "tdesign-react"
-import api from "@/api"
+import { getMenuConfig, getRoleDetail, updateRole, insertRole } from "@/api/role"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import OrgCompanySelect from "@/components/OrgCompanySelect"
@@ -15,7 +15,10 @@ import { getRoleMenuTree } from "../menuTreeCache"
 export type { AddRoleProps } from "@/interface"
 
 function toMenuIds(keys: Array<string | number>): string[] {
-  return keys.map((k) => String(k)).filter(Boolean)
+  return keys.flatMap((key) => {
+    const text = `${key}`
+    return text ? [text] : []
+  })
 }
 
 /**
@@ -179,7 +182,7 @@ export default function AddRole(props: AddRoleProps) {
   const loadMenuConfig = useCallback(async (tree: MenuTreeNode[]) => {
     if (!roleId) return
     try {
-      const res = (await api.getMenuConfig({ roleId })) || {}
+      const res = (await getMenuConfig({ roleId })) || {}
       const keys = (res.checkedKeys ?? []).map((id) => String(id))
       const expandSet = collectExpandKeys(tree, new Set(keys))
       dispatch({
@@ -205,7 +208,7 @@ export default function AddRole(props: AddRoleProps) {
           dispatch({ checkedKeys: [], expandedKeys: [] })
           return
         }
-        const data = (await api.getRoleDetail({ roleId })) || {}
+        const data = (await getRoleDetail({ roleId })) || {}
         loadedOrgType.current = data.companyType || "platform"
         form.setFieldsValue({
           roleCode: data.roleCode,
@@ -277,10 +280,10 @@ export default function AddRole(props: AddRoleProps) {
       }
       if (isEdit) {
         // 编辑不改角色编码，权限字符随表单提交
-        await api.updateRole({ ...params, roleId })
+        await updateRole({ ...params, roleId })
       } else {
         // 新增不传 roleCode，由后端自动生成数字编号
-        await api.insertRole(params)
+        await insertRole(params)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

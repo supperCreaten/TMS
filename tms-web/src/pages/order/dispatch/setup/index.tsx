@@ -12,7 +12,8 @@ import {
   type FormRules,
   type TableProps,
 } from "tdesign-react"
-import api from "@/api"
+import { occupiedDriverIds as fetchOccupiedDriverIds, getOrderDetail, dispatchVehiclesOrder } from "@/api/order"
+import { vehiclePageQuery } from "@/api/vehicle"
 import BasicDialog from "@/components/BasicDialog"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import type { OrderCargoItem, OrderDetail, VehicleRow } from "@/interface"
@@ -124,12 +125,12 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     let cancelled = false
     setLoading(true)
     const occupiedRequest = isAssign
-      ? api.occupiedDriverIds().catch(() => [] as Array<string | number>)
+      ? fetchOccupiedDriverIds().catch(() => [] as Array<string | number>)
       : Promise.resolve([] as Array<string | number>)
     const vehicleRequest = isAssign
-      ? api.vehiclePageQuery<VehicleRow>({ pageNum: 1, pageSize: 500, status: "0" }).catch(() => ({ total: 0, rows: [] as VehicleRow[] }))
+      ? vehiclePageQuery<VehicleRow>({ pageNum: 1, pageSize: 500, status: "0" }).catch(() => ({ total: 0, rows: [] as VehicleRow[] }))
       : Promise.resolve({ total: 0, rows: [] as VehicleRow[] })
-    Promise.all([api.getOrderDetail(orderId), occupiedRequest, vehicleRequest])
+    Promise.all([getOrderDetail(orderId), occupiedRequest, vehicleRequest])
       .then(([res, occupiedIds, vehiclePage]) => {
         if (cancelled || requestId !== orderRequestIdRef.current) return
         setDetail(res ?? null)
@@ -313,7 +314,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     setSubmitting(true)
     try {
       if (isAssign) {
-        await api.dispatchVehiclesOrder({
+        await dispatchVehiclesOrder({
           orderId,
           cargoList: cargoRows.map((row) => ({
             cargoId: row.cargoId,

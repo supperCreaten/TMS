@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { DatePicker, Form, Loading, Select } from "tdesign-react"
-import api from "@/api"
+import { getVehicleDetail, updateVehicle, insertVehicle } from "@/api/vehicle"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import CarrierCompanySelect from "@/components/CarrierCompanySelect"
@@ -147,7 +147,7 @@ export default function AddVehicle(props: AddVehicleProps) {
     resetForms([baseInfoForm, otherForm])
     const init = async () => {
       setLoading(true)
-      const data = await api.getVehicleDetail(vehicleId).finally(() => {
+      const data = await getVehicleDetail(vehicleId).finally(() => {
         setLoading(false)
       })
       const values = data || {}
@@ -175,9 +175,9 @@ export default function AddVehicle(props: AddVehicleProps) {
         ...resolveCompanyFields(values.companyId, values.companyName),
       }
       if (isEdit) {
-        await api.updateVehicle(payload)
+        await updateVehicle(payload)
       } else {
-        await api.insertVehicle(payload)
+        await insertVehicle(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

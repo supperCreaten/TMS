@@ -1,7 +1,7 @@
-import { useMemo, useRef } from "react"
+import { useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { DatePicker, DateRangePicker, Select, Tag, type TableProps } from "tdesign-react"
-import api from "@/api"
+import { csgnContractPageQuery } from "@/api/contract"
 import BasicTable from "@/components/BasicTable"
 import InputText from "@/components/InputText"
 import SearchBox from "@/components/SearchBox"
@@ -11,6 +11,8 @@ import type { BasicTableRef, FormConfig, SearchBoxRef } from "@/interface"
 import type { ConsignmentRow } from "@/interface/contract/consignment"
 import { getParams } from "@/utils/methods"
 import { contractStatusType } from "./constants"
+import MoreActions from "@/components/MoreActions"
+import ConsignmentDetail from "./detail"
 
 const statusLabelMap = Object.fromEntries(contractStatusType.map((item) => [item.value, item.label]))
 
@@ -28,6 +30,10 @@ const statusThemeMap: Record<string, "default" | "warning" | "success" | "primar
 export default function consignmentContract() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<ConsignmentRow>>(null)
+  const [contractInfo, setContractInfo] = useState<Partial<ConsignmentRow> & { open: boolean }>({
+    id: "",
+    open: false,
+  })
   const navigate = useNavigate()
 
   /**
@@ -97,14 +103,20 @@ export default function consignmentContract() {
         width: 150,
         align: "center",
         ellipsis: true,
-        cell: ({ row }) =>
-          row.contractNo ? (
-            <TableLink onClick={() => navigate(`/contract/consignment/detail/?id=${row?.id}`)}>
+        cell: ({ row }) => {
+          if (!row.contractNo) {
+            return "-"
+          }
+          return (
+            <TableLink
+              onClick={() => {
+                setContractInfo((pre) => ({ ...pre, id: row?.id, open: true }))
+              }}
+            >
               {row.contractNo}
             </TableLink>
-          ) : (
-            "-"
-          ),
+          )
+        },
       },
       {
         title: "关联订单号",
@@ -112,8 +124,11 @@ export default function consignmentContract() {
         width: 150,
         align: "center",
         ellipsis: true,
-        cell: ({ row }) =>
-          row.orderNo ? (
+        cell: ({ row }) => {
+          if (!row.orderNo) {
+            return "-"
+          }
+          return (
             <TableLink
               onClick={() => {
                 if (row.orderId) navigate(`/order/detail/?orderId=${row.orderId}`)
@@ -121,9 +136,8 @@ export default function consignmentContract() {
             >
               {row.orderNo}
             </TableLink>
-          ) : (
-            "-"
-          ),
+          )
+        },
       },
       { title: "合同名称", colKey: "contractName", width: 140, align: "center", ellipsis: true },
       {
@@ -158,6 +172,45 @@ export default function consignmentContract() {
       },
       { title: "创建人", colKey: "createBy", width: 100, align: "center", ellipsis: true },
       { title: "创建时间", colKey: "createTime", width: 170, align: "center", ellipsis: true },
+      {
+        title: "操作",
+        colKey: "operation",
+        width: 130,
+        align: "center",
+        fixed: "right",
+        cell({ row }) {
+          return (
+            <MoreActions
+              items={[
+                {
+                  key: "sign",
+                  label: "签署",
+                  // visible:
+                  //   permissions.includes("order:edit") &&
+                  //   row?.orderStatus === "pending_accept" &&
+                  //   PLATFORM === userInfo?.companyType,
+                  // visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
+                  onClick: () => {
+                    navigate(`/order/edit/?orderId=${row?.orderId}`)
+                  },
+                },
+                {
+                  key: "change",
+                  label: "变更",
+                  // visible:
+                  //   permissions.includes("order:edit") &&
+                  //   row?.orderStatus === "pending_accept" &&
+                  //   PLATFORM === userInfo?.companyType,
+                  // visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
+                  onClick: () => {
+                    navigate(`/order/edit/?orderId=${row?.orderId}`)
+                  },
+                },
+              ]}
+            />
+          )
+        },
+      },
     ],
     [navigate],
   )
@@ -196,12 +249,15 @@ export default function consignmentContract() {
         <BasicTable<ConsignmentRow>
           ref={tableRef}
           columns={columns}
-          request={api.csgnContractPageQuery}
+          request={csgnContractPageQuery}
           searchParams={buildSearchParams}
           tableProps={{
             tableLayout: "fixed",
           }}
         />
+        {contractInfo.open && (
+          <ConsignmentDetail contractInfo={contractInfo} onClose={() => setContractInfo((pre) => ({ ...pre, open: false }))} />
+        )}
       </TableSection.Content>
     </TableSection>
   )

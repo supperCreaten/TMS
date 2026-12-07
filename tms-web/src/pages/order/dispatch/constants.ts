@@ -54,7 +54,14 @@ export type DispatchCargoRow = {
  */
 export function formatRegionText(list?: unknown) {
   if (!Array.isArray(list) || list.length === 0) return "-"
-  const texts = list.map(String).filter(Boolean)
+  const texts = list.flatMap((item) => {
+    if (item == null) return []
+    if (typeof item === "string" || typeof item === "number" || typeof item === "bigint" || typeof item === "boolean") {
+      const text = `${item}`
+      return text ? [text] : []
+    }
+    return []
+  })
   return texts.length ? texts.join(" · ") : "-"
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Button, Form, Loading, Select } from "tdesign-react"
-import api from "@/api"
+import { getDriverDetail } from "@/api/driver"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import InputText from "@/components/InputText"
@@ -96,7 +96,7 @@ export default function DriverDetailDialog(props: DriverDetailDialogProps) {
       setLoading(true)
       resetForms([baseInfoForm, credentialForm])
       try {
-        const values = { ...((await api.getDriverDetail(driverId)) || {}) }
+        const values = { ...((await getDriverDetail(driverId)) || {}) }
         if (values.status != null) values.status = String(values.status)
         setFormsValues([
           { form: baseInfoForm, values },

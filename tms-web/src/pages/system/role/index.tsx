@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Switch, type TableProps } from "tdesign-react"
 import { UserAddIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { updateRoleStatus, deleteRole, getRoleList } from "@/api/role"
 import BasicTable, { TABLE_LAYOUT_AUTO, type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -139,7 +139,7 @@ export default function RolePage() {
             value={String(row.status) === "0"}
             onChange={async (checked) => {
               try {
-                await api.updateRoleStatus({ roleId: row.roleId, status: checked ? "0" : "1" })
+                await updateRoleStatus({ roleId: row.roleId, status: checked ? "0" : "1" })
                 showMessage("修改状态成功", "success")
                 void tableRef.current?.refresh()
               } catch {
@@ -210,7 +210,7 @@ export default function RolePage() {
       body: `确定删除角色「${row.roleName}」吗？`,
       onConfirm: async () => {
         try {
-          await api.deleteRole({ roleId: row.roleId })
+          await deleteRole({ roleId: row.roleId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           void tableRef.current?.refresh()
@@ -249,7 +249,7 @@ export default function RolePage() {
           ref={tableRef}
           rowKey="roleId"
           columns={columns}
-          request={api.getRoleList}
+          request={getRoleList}
           searchParams={() => orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {}))}
           tableProps={TABLE_LAYOUT_AUTO}
         />

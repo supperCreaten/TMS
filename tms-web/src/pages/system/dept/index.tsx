@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { deleteDept, getDepts } from "@/api/dept"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -212,7 +212,7 @@ export default function DeptPage() {
       body: `是否确认删除名称为「${row.deptName}」的数据项？`,
       onConfirm: async () => {
         try {
-          await api.deleteDept({ deptId: row.deptId })
+          await deleteDept({ deptId: row.deptId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           loadingChildrenRef.current.clear()
@@ -236,7 +236,7 @@ export default function DeptPage() {
     loadingChildrenRef.current.add(key)
     try {
       const search = mergeOrg(getParams(searchRef.current?.getFieldsValue(true) ?? {}))
-      const data = await api.getDepts({
+      const data = await getDepts({
         ...search,
         lazy: true,
         parentId: row.deptId,
@@ -307,11 +307,11 @@ export default function DeptPage() {
           request={async (params) => {
             const keyword = String(params.deptName ?? "").trim()
             if (keyword) {
-              const data = await api.getDepts(params)
+              const data = await getDepts(params)
               const rows = normalizeDeptTree(Array.isArray(data) ? (data as DeptTableRow[]) : [])
               return { rows, total: rows.length }
             }
-            const data = await api.getDepts({ ...params, lazy: true, parentId: 0 })
+            const data = await getDepts({ ...params, lazy: true, parentId: 0 })
             const rows = toLazyDeptTableRows(Array.isArray(data) ? (data as DeptTableRow[]) : [])
             return { rows, total: rows.length }
           }}

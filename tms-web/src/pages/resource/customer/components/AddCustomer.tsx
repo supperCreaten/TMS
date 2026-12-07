@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Form, InputNumber, Loading, Select } from "tdesign-react"
-import api from "@/api"
+import { getCustomerDetail, updateCustomer, insertCustomer } from "@/api/customer"
 import AreaCascader from "@/components/AreaCascader"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
@@ -314,7 +314,7 @@ export default function AddCustomer(props: AddCustomerProps) {
         baseInfoForm.setFieldsValue({ ...initialValues })
         financeForm.setFieldsValue({ ...initialValues })
         if (!isEdit || !customerId) return
-        const data = await api.getCustomerDetail(customerId)
+        const data = await getCustomerDetail(customerId)
         const formValues = mapDetailToForm(data || {})
         baseInfoForm.setFieldsValue(formValues)
         contactForm.setFieldsValue(formValues)
@@ -349,9 +349,9 @@ export default function AddCustomer(props: AddCustomerProps) {
         payPeriodDays: values.settleType === "period" ? (values.payPeriodDays ?? null) : null,
       }
       if (isEdit) {
-        await api.updateCustomer(payload)
+        await updateCustomer(payload)
       } else {
-        await api.insertCustomer(payload)
+        await insertCustomer(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

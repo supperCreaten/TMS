@@ -74,7 +74,7 @@ export interface SearchBoxProps {
 }
 
 export type BasicFormProps = FormProps & {
-  formConfig: FormConfig[]
+  formConfig?: FormConfig[]
   /** 渲染在字段区右侧，与字段同一行（如搜索操作按钮） */
   extra?: ReactNode
   extraClassName?: string

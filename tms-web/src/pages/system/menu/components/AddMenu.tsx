@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Form, InputNumber, Radio, Select } from "tdesign-react"
-import api from "@/api"
+import { getMenus, getMenuDetail, updateMenu, insertMenu } from "@/api/menu"
 import BasicDialog from "@/components/BasicDialog"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
@@ -168,7 +168,7 @@ export default function AddMenu(props: AddMenuProps) {
    * @returns 子菜单树节点
    */
   const loadMenuChildren = useCallback(async (parentId: string | number) => {
-    const data = await api.getMenus({ lazy: true, parentId })
+    const data = await getMenus({ lazy: true, parentId })
     return toLazyMenuNodes(Array.isArray(data) ? (data as MenuTreeNode[]) : [])
   }, [])
 
@@ -313,7 +313,7 @@ export default function AddMenu(props: AddMenuProps) {
           return
         }
         if (!isEdit || !menuId) return
-        const data = await api.getMenuDetail({ menuId })
+        const data = await getMenuDetail({ menuId })
         form.setFieldsValue(mapDetailToForm(data || {}))
       } finally {
         setLoading(false)
@@ -333,9 +333,9 @@ export default function AddMenu(props: AddMenuProps) {
       const values = form.getFieldsValue(true) as MenuFormValues
       const payload = buildSubmitPayload(values, isEdit ? menuId : undefined)
       if (isEdit) {
-        await api.updateMenu(payload)
+        await updateMenu(payload)
       } else {
-        await api.insertMenu(payload)
+        await insertMenu(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

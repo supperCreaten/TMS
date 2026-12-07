@@ -89,8 +89,8 @@ const createRouteBase = (meta: MenuItemType["meta"], component: string) => ({
  *
  * 按 menuType 分支（展平后示例）：
  * - 叶子菜单：直接挂组件 → `/system/user`
- * - 目录(0)：只生成子树，不挂自身 → 无 `/system`，仅有其子路由
- * - 菜单(1)/页面(3) 等且有子节点：挂 index + 子路由
+ * - 目录 `"0"`：只生成子树，不挂自身 → 无 `/system`，仅有其子路由
+ * - 菜单 `"1"` / 页面 `"3"` 等且有子节点：挂 index + 子路由
  *   → 「订单管理」`/order` + 「创建订单」`/order/create`
  *
  * @param menus - 菜单树 `MenuItemType[]`（通常为 store 的 `wholeMenus`）

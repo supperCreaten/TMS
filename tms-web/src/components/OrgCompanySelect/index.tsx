@@ -1,5 +1,6 @@
 import { type FormInstanceFunctions, type SelectProps } from "tdesign-react"
-import api from "@/api"
+import { carrierPageQuery } from "@/api/carrier"
+import { customerPageQuery } from "@/api/customer"
 import PaginationSelect from "@/components/PaginationSelect"
 
 type OrgType = "carrier" | "customer"
@@ -34,7 +35,7 @@ export default function OrgCompanySelect({
         key="carrier"
         {...selectProps}
         request={async (params) => {
-          const data = await api.carrierPageQuery<{ carrierId: string | number; carrierName?: string }>({
+          const data = await carrierPageQuery<{ carrierId: string | number; carrierName?: string }>({
             ...params,
             status: "0",
           })
@@ -66,7 +67,7 @@ export default function OrgCompanySelect({
       key="customer"
       {...selectProps}
       request={async (params) => {
-        const data = await api.customerPageQuery<{ customerId: string | number; customerName?: string }>({
+        const data = await customerPageQuery<{ customerId: string | number; customerName?: string }>({
           ...params,
           status: "0",
         })

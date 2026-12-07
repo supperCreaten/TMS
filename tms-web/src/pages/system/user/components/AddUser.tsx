@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useRef } from "react"
 import { useSelector } from "react-redux"
 import InputText from "@/components/InputText"
 import { Form, Radio, Select } from "tdesign-react"
-import api from "@/api"
+import { getUserDetail, updateUser, insertUser } from "@/api/user"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import PasswordStrength from "@/components/PasswordStrength"
@@ -272,7 +272,7 @@ export default function AddUser(props: AddUserProps) {
         loadedOrgType.current = "platform"
 
         if (!isEdit || !userId) return
-        const detail = (await api.getUserDetail({ userId })) || {}
+        const detail = (await getUserDetail({ userId })) || {}
         form.setFieldsValue(mapDetailToForm(detail))
         loadedOrgType.current = detail.companyType || "platform"
       } finally {
@@ -348,9 +348,9 @@ export default function AddUser(props: AddUserProps) {
         payload.password = values.password
       }
       if (isEdit) {
-        await api.updateUser(payload)
+        await updateUser(payload)
       } else {
-        await api.insertUser(payload)
+        await insertUser(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

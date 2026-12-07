@@ -12,7 +12,8 @@ import {
   type TreeProps,
 } from "tdesign-react"
 import { AddIcon, DeleteIcon, FileExportIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { getDepts } from "@/api/dept"
+import { deleteUser, updateUserStatus, getUserList } from "@/api/user"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -110,7 +111,7 @@ function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNod
  * @returns 懒加载树节点数组
  */
 async function loadDeptChildren(parentId: string | number, org: Record<string, unknown> = {}) {
-  const data = await api.getDepts({ lazy: true, parentId, status: "0", ...org })
+  const data = await getDepts({ lazy: true, parentId, status: "0", ...org })
   return toLazyDeptNodes(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [])
 }
 
@@ -130,7 +131,7 @@ export default function UserPage() {
    * 首屏部门数据就绪后再挂载 Tree，避免 TDesign Tree 未 mount 完时异步 setState。
    */
   const [deptTreeReady, setDeptTreeReady] = useState(false)
-  const [deptExpandedKeys, setDeptExpandedKeys] = useState<Array<string | number>>([])
+  const [deptExpandedKeys, setDeptExpandedKeys] = useState<NonNullable<TreeProps["expanded"]>>([])
   const selectedDeptIdRef = useRef<string | null>(null)
   const selectedDeptNameRef = useRef<string | undefined>(undefined)
   selectedDeptIdRef.current = selectedDeptId ?? null
@@ -156,7 +157,7 @@ export default function UserPage() {
     const org = scope(getParams(searchRef.current?.getFieldsValue(true) ?? {}))
     try {
       if (text) {
-        const data = await api.getDepts({ status: "0", deptName: text, ...org })
+        const data = await getDepts({ status: "0", deptName: text, ...org })
         const tree = normalizeDeptTree(Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [])
         dispatch({ deptTree: tree })
         setDeptExpandedKeys(collectDeptExpandKeys(tree))
@@ -280,7 +281,7 @@ export default function UserPage() {
       onConfirm: async () => {
         try {
           for (const row of rows) {
-            await api.deleteUser({ userId: row.userId })
+            await deleteUser({ userId: row.userId })
           }
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
@@ -383,7 +384,7 @@ export default function UserPage() {
             value={String(row.status) === "0"}
             onChange={async (checked) => {
               try {
-                await api.updateUserStatus({ userId: row.userId, status: checked ? "0" : "1" })
+                await updateUserStatus({ userId: row.userId, status: checked ? "0" : "1" })
                 showMessage("修改状态成功", "success")
                 void tableRef.current?.refresh()
               } catch {
@@ -548,7 +549,7 @@ export default function UserPage() {
                 ref={tableRef}
                 rowKey="userId"
                 columns={columns}
-                request={api.getUserList}
+                request={getUserList}
                 searchParams={() => ({
                   ...orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {})),
                   ...(selectedDeptIdRef.current ? { deptId: selectedDeptIdRef.current } : {}),

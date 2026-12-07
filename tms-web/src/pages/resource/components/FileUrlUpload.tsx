@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Button, Upload, type UploadFile, type UploadProps } from "tdesign-react"
-import api from "@/api"
+import { uploadApi } from "@/api/common"
 import { showMessage } from "@/utils/methods"
 
 type FileUrlUploadProps = {
@@ -40,7 +40,7 @@ export default function FileUrlUpload(props: FileUrlUploadProps) {
     formData.append("file", blob)
     setLoading(true)
     try {
-      const data = (await api.uploadApi(formData)) || {}
+      const data = (await uploadApi(formData)) || {}
       const url = data.url
       if (!url) {
         return { status: "fail", error: "上传失败", response: {} }

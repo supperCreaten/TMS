@@ -27,7 +27,7 @@ import {
 } from "../../constants"
 import { PartyInfoCard, PartyInfoPair } from "../PartyInfoCard"
 import "./index.css"
-import api from "@/api"
+import { getOrderDetail as fetchOrderDetail, updateOrder, insertOrder } from "@/api/order"
 import useDict from "@/hooks/use-dict"
 import { useSearchParams } from "react-router-dom"
 import { useSelector } from "react-redux"
@@ -429,7 +429,7 @@ export default function OrderWizard(props: { mode: PageType }) {
       if (!orderId) return
       resetForms([baseInfoForm, senderForm, receiverForm])
       dispatch({ loading: true })
-      const data = await api.getOrderDetail(orderId).finally(() => {
+      const data = await fetchOrderDetail(orderId).finally(() => {
         dispatch({ loading: false })
       })
       const { cargoList = [], ...formValues } = data || {}
@@ -441,10 +441,10 @@ export default function OrderWizard(props: { mode: PageType }) {
       tableRef.current?.setTableData(cargoList.map(toCargoRow))
       refreshCargoTotals()
       if (Array.isArray(formValues.originText)) {
-        dispatch({ sendAreaList: formValues.originText.map(String) })
+        dispatch({ sendAreaList: formValues.originText })
       }
       if (Array.isArray(formValues.destinationText)) {
-        dispatch({ receiverAreaList: formValues.destinationText.map(String) })
+        dispatch({ receiverAreaList: formValues.destinationText })
       }
     },
     [baseInfoForm, senderForm, receiverForm, refreshCargoTotals],
@@ -468,7 +468,7 @@ export default function OrderWizard(props: { mode: PageType }) {
     const orderId = searchParams.get("orderId")
     const data = { ...baseInfo, ...sender, ...receiver, sendAreaList, receiverAreaList, cargoList }
     const params = orderId ? { orderId, ...data } : data
-    const request = orderId ? api.updateOrder : api.insertOrder
+    const request = orderId ? updateOrder : insertOrder
     await request(params).finally(() => dispatch({ submitting: false }))
     MessagePlugin.success(orderId ? "修改订单成功" : "新增订单成功")
   }, [baseInfoForm, senderForm, receiverForm, searchParams, sendAreaList, receiverAreaList])

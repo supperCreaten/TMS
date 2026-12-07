@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Form, InputNumber, Radio } from "tdesign-react"
-import api from "@/api"
+import { getDepts, getDeptDetail, updateDept, insertDept } from "@/api/dept"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
@@ -39,7 +39,7 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
 }
 
 async function loadDeptChildren(parentId: string | number, org?: Record<string, unknown>) {
-  const data = await api.getDepts({ lazy: true, parentId, ...org })
+  const data = await getDepts({ lazy: true, parentId, ...org })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
@@ -212,7 +212,7 @@ export default function AddDept(props: AddDeptProps) {
           form.setFieldsValue({ parentId, parentName: parentName || "" })
         }
         if (!isEdit || !deptId) return
-        const data = await api.getDeptDetail({ deptId })
+        const data = await getDeptDetail({ deptId })
         form.setFieldsValue(mapDetailToForm(data || {}))
         loadedOrgType.current = data?.companyType || "platform"
       } finally {
@@ -262,9 +262,9 @@ export default function AddDept(props: AddDeptProps) {
           selectedType === "customer" || selectedType === "carrier" ? Number(values.companyId) : 0
       }
       if (isEdit) {
-        await api.updateDept(payload)
+        await updateDept(payload)
       } else {
-        await api.insertDept(payload)
+        await insertDept(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

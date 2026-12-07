@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { DatePicker, Form, Loading, Select, Switch } from "tdesign-react"
-import api from "@/api"
+import { getCarrierDetail, updateCarrier, insertCarrier } from "@/api/carrier"
 import AreaCascader from "@/components/AreaCascader"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
@@ -317,7 +317,7 @@ export default function AddCarrier(props: AddCarrierProps) {
         contractForm.reset()
         contractForm.setFieldsValue({ ...initialValues })
         if (!isEdit || !carrierId) return
-        const data = await api.getCarrierDetail(carrierId)
+        const data = await getCarrierDetail(carrierId)
         const formValues = mapDetailToForm(data || {})
         baseInfoForm.setFieldsValue(formValues)
         contactForm.setFieldsValue(formValues)
@@ -356,9 +356,9 @@ export default function AddCarrier(props: AddCarrierProps) {
         contractExpireDate: signed ? values.contractExpireDate : undefined,
       }
       if (isEdit) {
-        await api.updateCarrier(payload)
+        await updateCarrier(payload)
       } else {
-        await api.insertCarrier(payload)
+        await insertCarrier(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

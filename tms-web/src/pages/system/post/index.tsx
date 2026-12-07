@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { deletePost, getPostList } from "@/api/post"
 import BasicTable, { TABLE_LAYOUT_AUTO, type BasicTableRef } from "@/components/BasicTable"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
@@ -178,7 +178,7 @@ export default function PostPage() {
       body: `是否确认删除岗位「${row.postName}」？`,
       onConfirm: async () => {
         try {
-          await api.deletePost({ postId: row.postId })
+          await deletePost({ postId: row.postId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           void tableRef.current?.refresh()
@@ -213,7 +213,7 @@ export default function PostPage() {
           ref={tableRef}
           rowKey="postId"
           columns={columns}
-          request={api.getPostList}
+          request={getPostList}
           searchParams={() => orgSearch.merge(getParams(searchRef.current?.getFieldsValue(true) ?? {}))}
           tableProps={TABLE_LAYOUT_AUTO}
         />

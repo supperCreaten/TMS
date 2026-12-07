@@ -1,5 +1,5 @@
 import { type FormInstanceFunctions, type SelectProps } from "tdesign-react"
-import api from "@/api"
+import { driverPageQuery } from "@/api/driver"
 import PaginationSelect from "@/components/PaginationSelect"
 
 type DriverBindSelectProps = Omit<SelectProps, "options" | "onChange"> & {
@@ -18,7 +18,7 @@ export default function DriverBindSelect({ form, placeholder = "请选择", ...s
   return (
     <PaginationSelect<DriverRow, "driverId">
       {...selectProps}
-      request={(params) => api.driverPageQuery<DriverRow>({ ...params, status: "0" })}
+      request={(params) => driverPageQuery<DriverRow>({ ...params, status: "0" })}
       labelKey="driverName"
       valueKey="driverId"
       idKey="driverId"

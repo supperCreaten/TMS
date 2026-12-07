@@ -6,7 +6,7 @@ import type { MenuInfo, MenuItemType } from "@/interface";
 /**
  * 是否为目录菜单（仅分组，路由生成时不单独注册无页面 path）。
  *
- * @param menuType 后端菜单类型枚举值
+ * @param menuType 菜单类型，`"0"` 为目录
  * @returns 目录类型时为 true
  */
 export function isDirectoryMenu(menuType?: string) {
@@ -90,7 +90,7 @@ export const generateMenuItemsFromMenuTree = (
       meta: item.meta,
       level: currentLevel,
       hidden: item.hidden,
-      // 透传后端数字类型，供路由按目录/菜单决定是否挂自身页
+      // 透传菜单类型字符串，供路由按目录/菜单决定是否挂自身页
       menuType: item.menuType,
       children: undefined,
       key,

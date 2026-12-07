@@ -369,7 +369,7 @@ export interface MenuRow {
   menuName?: string
   orderNum?: number
   path?: string
-  menuType?: number
+  menuType?: string
   status?: string | number
   icon?: string
   perms?: string

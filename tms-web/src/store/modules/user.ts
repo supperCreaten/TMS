@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSelector, createSlice } from "@reduxjs/toolkit";
 import type { UserInfoPayload } from "@/interface";
-import api from "@/api";
+import { getUserInfo as fetchUserInfo } from "@/api/common";
 import { logout } from "@/utils/auth";
 import { unwrapRecord } from "@/utils/service";
 
@@ -24,7 +24,7 @@ export function normalizeUserInfoRes(res?: unknown): UserInfoPayload {
 }
 
 export const getUserInfo = createAsyncThunk("menu/getUserInfo", async () => {
-  const res = await api.getUserInfo();
+  const res = await fetchUserInfo();
   return normalizeUserInfoRes(res);
 });
 

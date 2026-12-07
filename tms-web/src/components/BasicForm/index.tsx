@@ -28,7 +28,7 @@ export const DEFAULT_FORM_COL: ColProps = { xl: 4, md: 6, sm: 12, xs: 12 }
  */
 function toReactKey(name: FormConfig["name"], index: number): Key {
   if (name == null) return index
-  if (Array.isArray(name)) return name.map(String).join(".")
+  if (Array.isArray(name)) return name.map((part) => `${part}`).join(".")
   return name
 }
 
@@ -193,7 +193,7 @@ export default function BasicForm(props: BasicFormProps) {
     onReset,
     onSubmit,
     rules = {},
-    formConfig,
+    formConfig = [],
     extra,
     extraClassName,
     gutter = [16, 0],

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Form, Select, type FormInstanceFunctions } from "tdesign-react"
-import api from "@/api"
+import { getDepts } from "@/api/dept"
+import { getPostList } from "@/api/post"
+import { getRoleList } from "@/api/role"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import OrgCompanySelect from "@/components/OrgCompanySelect"
 import PaginationSelect from "@/components/PaginationSelect"
@@ -16,7 +18,7 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
 }
 
 async function loadDeptChildren(parentId: string | number, org?: Record<string, unknown>) {
-  const data = await api.getDepts({ lazy: true, parentId, status: "0", ...org })
+  const data = await getDepts({ lazy: true, parentId, status: "0", ...org })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
@@ -118,8 +120,7 @@ export function UserPostField({
    */
   const requestPosts = useCallback(
     (params: Record<string, unknown>) =>
-      api
-        .getPostList<{ postId: string | number; postName?: string }>({
+      getPostList<{ postId: string | number; postName?: string }>({
           ...params,
           status: "0",
           deptId: selectedDeptId,
@@ -190,8 +191,7 @@ export function UserRoleField({
     }
     const key = JSON.stringify(query)
     if (loadedKeyRef.current === key) return
-    void api
-      .getRoleList<{ roleId: string | number; roleName: string }>({
+    void getRoleList<{ roleId: string | number; roleName: string }>({
         pageNum: 1,
         pageSize: 100,
         status: "0",

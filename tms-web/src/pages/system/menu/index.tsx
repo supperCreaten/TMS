@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { AddIcon } from "tdesign-icons-react"
-import api from "@/api"
+import { deleteMenu, getMenus } from "@/api/menu"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -133,7 +133,7 @@ export default function MenuPage() {
         colKey: "menuType",
         width: 88,
         align: "center",
-        cell: ({ row }) => MENU_TYPE_LABEL[`${row.menuType}`] ?? "—",
+        cell: ({ row }) => (row.menuType ? MENU_TYPE_LABEL[row.menuType] : undefined) ?? "—",
       },
       {
         title: "状态",
@@ -213,7 +213,7 @@ export default function MenuPage() {
       body: `是否确认删除名称为「${row.menuName}」的数据项？`,
       onConfirm: async () => {
         try {
-          await api.deleteMenu({ menuId: row.menuId })
+          await deleteMenu({ menuId: row.menuId })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           loadingChildrenRef.current.clear()
@@ -237,7 +237,7 @@ export default function MenuPage() {
     loadingChildrenRef.current.add(key)
     try {
       const search = getParams(searchRef.current?.getFieldsValue(true) ?? {})
-      const data = await api.getMenus({
+      const data = await getMenus({
         ...search,
         lazy: true,
         parentId: row.menuId,
@@ -308,11 +308,11 @@ export default function MenuPage() {
           request={async (params) => {
             const keyword = String(params.menuName ?? "").trim()
             if (keyword) {
-              const data = await api.getMenus(params)
+              const data = await getMenus(params)
               const rows = normalizeMenuTree(Array.isArray(data) ? (data as MenuTableRow[]) : [])
               return { rows, total: rows.length }
             }
-            const data = await api.getMenus({ ...params, lazy: true, parentId: 0 })
+            const data = await getMenus({ ...params, lazy: true, parentId: 0 })
             const rows = toLazyMenuRows(Array.isArray(data) ? (data as MenuTableRow[]) : [])
             return { rows, total: rows.length }
           }}

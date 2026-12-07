@@ -1,5 +1,5 @@
 import { type FormInstanceFunctions, type SelectProps } from "tdesign-react"
-import api from "@/api"
+import { carrierPageQuery } from "@/api/carrier"
 import PaginationSelect from "@/components/PaginationSelect"
 
 type CarrierCompanySelectProps = Omit<SelectProps, "options" | "onChange"> & {
@@ -26,7 +26,7 @@ export default function CarrierCompanySelect({
   return (
     <PaginationSelect<CarrierRow, "carrierId">
       {...selectProps}
-      request={(params) => api.carrierPageQuery<CarrierRow>({ ...params, status: "0" })}
+      request={(params) => carrierPageQuery<CarrierRow>({ ...params, status: "0" })}
       labelKey="carrierName"
       valueKey="carrierId"
       idKey="carrierId"

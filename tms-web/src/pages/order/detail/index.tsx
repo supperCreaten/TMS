@@ -10,7 +10,7 @@ import type { TableProps } from "tdesign-react"
 import { Button, DatePicker, Form } from "tdesign-react"
 import { PartyInfoCard, PartyInfoPair } from "../components/PartyInfoCard"
 import "../components/orderWizard/index.css"
-import api from "@/api"
+import { getOrderDetail as fetchOrderDetail } from "@/api/order"
 import { useSearchParams } from "react-router-dom"
 import { useSelector } from "react-redux"
 import {
@@ -316,7 +316,7 @@ export default function OrderWizard() {
       if (!orderId) return
       resetForms([baseInfoForm, senderForm, receiverForm])
       dispatch({ loading: true })
-      const data = await api.getOrderDetail(orderId).finally(() => {
+      const data = await fetchOrderDetail(orderId).finally(() => {
         dispatch({ loading: false })
       })
       const { cargoList = [], ...formValues } = data || {}
@@ -328,10 +328,10 @@ export default function OrderWizard() {
       tableRef.current?.setTableData(cargoList.map(toCargoRow))
       refreshCargoTotals()
       if (Array.isArray(formValues.originText)) {
-        dispatch({ sendAreaList: formValues.originText.map(String) })
+        dispatch({ sendAreaList: formValues.originText })
       }
       if (Array.isArray(formValues.destinationText)) {
-        dispatch({ receiverAreaList: formValues.destinationText.map(String) })
+        dispatch({ receiverAreaList: formValues.destinationText })
       }
     },
     [baseInfoForm, senderForm, receiverForm, refreshCargoTotals],

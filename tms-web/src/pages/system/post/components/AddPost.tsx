@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import InputText from "@/components/InputText"
 import { Form, InputNumber, Radio } from "tdesign-react"
-import api from "@/api"
+import { getDepts } from "@/api/dept"
+import { getPostDetail, updatePost, insertPost } from "@/api/post"
 import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
@@ -34,7 +35,7 @@ function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
 }
 
 async function loadDeptChildren(parentId: string | number, org?: Record<string, unknown>) {
-  const data = await api.getDepts({ lazy: true, parentId, status: "0", ...org })
+  const data = await getDepts({ lazy: true, parentId, status: "0", ...org })
   return toLazyDeptNodes(Array.isArray(data) ? (data as unknown as DeptTreeNode[]) : [])
 }
 
@@ -239,7 +240,7 @@ export default function AddPost(props: AddPostProps) {
         form.reset()
         form.setFieldsValue({ ...initialValues })
         if (!isEdit || !postId) return
-        const data = await api.getPostDetail({ postId })
+        const data = await getPostDetail({ postId })
         form.setFieldsValue(mapDetailToForm(data || {}))
       } finally {
         setLoading(false)
@@ -281,9 +282,9 @@ export default function AddPost(props: AddPostProps) {
         remark: values.remark ?? "",
       }
       if (isEdit) {
-        await api.updatePost(payload)
+        await updatePost(payload)
       } else {
-        await api.insertPost(payload)
+        await insertPost(payload)
       }
       showMessage(`${title}成功`, "success")
       onClose(true)

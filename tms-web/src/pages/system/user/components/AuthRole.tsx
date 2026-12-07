@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from "react"
 import { Loading, Select } from "tdesign-react"
-import api from "@/api"
+import { getUserDetail, authUserRole } from "@/api/user"
+import { getRoleList } from "@/api/role"
 import BasicDialog from "@/components/BasicDialog"
 import type { AuthRoleProps, AuthRoleState as AuthRoleStateBase } from "@/interface"
 import { showMessage } from "@/utils/methods"
@@ -43,9 +44,9 @@ export default function AuthRole(props: AuthRoleProps) {
     const init = async () => {
       dispatch({ loading: true })
       try {
-        const detail = (await api.getUserDetail({ userId })) || {}
+        const detail = (await getUserDetail({ userId })) || {}
         const companyType = detail.companyType || "platform"
-        const roleRes = await api.getRoleList<{ roleId: string | number; roleName: string; roleKey?: string }>({
+        const roleRes = await getRoleList<{ roleId: string | number; roleName: string; roleKey?: string }>({
           pageNum: 1,
           pageSize: 200,
           status: "0",
@@ -59,7 +60,7 @@ export default function AuthRole(props: AuthRoleProps) {
             roleName: item.roleName,
             roleKey: item.roleKey,
           })),
-          roleIds: ((detail as { roleIds?: Array<string | number> })?.roleIds ?? []).map(String),
+          roleIds: ((detail as { roleIds?: Array<string | number> })?.roleIds ?? []).map((id) => `${id}`),
         })
       } finally {
         dispatch({ loading: false })
@@ -75,7 +76,7 @@ export default function AuthRole(props: AuthRoleProps) {
     if (!userId) return
     dispatch({ submitting: true })
     try {
-      await api.authUserRole({
+      await authUserRole({
         userId,
         roleIds: roleIds.map((id) => Number(id)),
       })
@@ -108,7 +109,17 @@ export default function AuthRole(props: AuthRoleProps) {
             value: item.roleId,
           }))}
           scroll={{ type: "virtual" }}
-          onChange={(value) => dispatch({ roleIds: (Array.isArray(value) ? value : []).map(String) })}
+          onChange={(value) =>
+            dispatch({
+              roleIds: (Array.isArray(value) ? value : []).flatMap((id) => {
+                if (typeof id === "string" || typeof id === "number" || typeof id === "bigint") {
+                  const text = `${id}`
+                  return text ? [text] : []
+                }
+                return []
+              }),
+            })
+          }
           style={{ width: "100%" }}
         />
         {!loading && roleOptions.length === 0 ? (

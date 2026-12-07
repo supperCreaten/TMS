@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
-import api from "@/api"
+import { getOperLogDetail, deleteOperLog, cleanOperLog, getOperLogList } from "@/api/operLog"
 import BasicTable, { TABLE_LAYOUT_AUTO, type BasicTableRef } from "@/components/BasicTable"
 import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
@@ -90,7 +90,7 @@ export default function OperLogPage() {
     if (operId == null) return
     setDetail({ visible: true, loading: true })
     try {
-      const row = await api.getOperLogDetail({ operId })
+      const row = await getOperLogDetail({ operId })
       setDetail({ visible: true, loading: false, row })
     } catch {
       setDetail({ visible: false, loading: false })
@@ -200,7 +200,7 @@ export default function OperLogPage() {
       body: name ? `是否确认删除「${name}」的这条操作日志？` : `是否确认删除选中的 ${ids.length} 条操作日志？`,
       onConfirm: async () => {
         try {
-          await api.deleteOperLog({ operIds: ids })
+          await deleteOperLog({ operIds: ids })
           showMessage("删除成功", "success")
           dialogInstance.hide?.()
           setSelectedKeys([])
@@ -219,7 +219,7 @@ export default function OperLogPage() {
    * @param days 保留最近天数
    */
   const handleClean = async (days?: number) => {
-    await api.cleanOperLog(days ? { days } : undefined)
+    await cleanOperLog(days ? { days } : undefined)
     showMessage("清理成功", "success")
     setSelectedKeys([])
     void tableRef.current?.refresh({ resetCurrent: true })
@@ -281,7 +281,7 @@ export default function OperLogPage() {
           ref={tableRef}
           rowKey="operId"
           columns={columns}
-          request={api.getOperLogList}
+          request={getOperLogList}
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />

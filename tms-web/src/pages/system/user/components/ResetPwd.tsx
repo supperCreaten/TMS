@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Form, type FormRule } from "tdesign-react"
-import api from "@/api"
+import { resetUserPassword } from "@/api/user"
 import BasicDialog from "@/components/BasicDialog"
 import PasswordStrength from "@/components/PasswordStrength"
 import { validatePasswordStrength } from "@/components/PasswordStrength/validate"
@@ -69,7 +69,7 @@ export default function ResetPwd(props: ResetPwdProps) {
     const values = form.getFieldsValue(true) as ResetPwdFormValues
     setSubmitting(true)
     try {
-      await api.resetUserPassword({
+      await resetUserPassword({
         userId,
         password: values.password,
       })

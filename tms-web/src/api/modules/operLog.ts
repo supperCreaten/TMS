@@ -15,6 +15,6 @@ export default {
   /** 删除操作日志 */
   deleteOperLog: (data: { operIds: (number | string)[] }) =>
     request.post<void>("/api/operLog/delete", data),
-  /** 清理指定天数前的操作日志 */
-  cleanOperLog: (data: { days: number }) => request.post<void>("/api/operLog/clean", data),
+  /** 清理操作日志；传入 days 时只删该天数之前的记录，不传则清空 */
+  cleanOperLog: (data?: { days?: number }) => request.post<void>("/api/operLog/clean", data ?? {}),
 }

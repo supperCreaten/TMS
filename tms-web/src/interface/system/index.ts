@@ -102,22 +102,86 @@ export interface MenuDetail {
   keepAlive?: string | number
 }
 
-/** 字典详情 */
-export type DictDetail = Record<string, unknown>
-
-/** 字典项（按编码查询） */
+/** 字典项（按编码查询，也用于字典详情里的明细） */
 export interface DictItem {
   dictLabel?: string
   dictValue?: string
+  status?: string | number
   id?: string | number
   dictId?: string | number
 }
 
-/** 登录日志详情 */
-export type LoginLogDetail = Record<string, unknown>
+/** 字典详情 */
+export interface DictDetail {
+  dictId?: string | number
+  dictName?: string
+  dictCode?: string
+  status?: string | number
+  remark?: string
+  items?: DictItem[]
+  createTime?: string
+}
 
-/** 操作日志详情 */
-export type OperLogDetail = Record<string, unknown>
+/** 字典列表行 */
+export interface DictRow {
+  dictId: string | number
+  dictName?: string
+  dictCode?: string
+  status?: string | number
+  remark?: string
+  createTime?: string
+}
+
+export interface DictDialogState {
+  visible: boolean
+  title: string
+  dictId?: string
+}
+
+export interface AddDictProps {
+  visible: boolean
+  title: string
+  dictId?: string
+  onClose: (changed?: boolean) => void
+}
+
+/** 登录日志详情 / 列表行 */
+export interface LoginLogDetail {
+  infoId?: string | number
+  userName?: string
+  status?: string | number
+  ipaddr?: string
+  loginLocation?: string
+  browser?: string
+  os?: string
+  userAgent?: string
+  clientType?: string
+  msg?: string
+  loginTime?: string
+}
+
+/** 操作日志详情 / 列表行 */
+export interface OperLogDetail {
+  operId?: string | number
+  title?: string
+  businessType?: string | number
+  method?: string
+  requestMethod?: string
+  operatorType?: string | number
+  operName?: string
+  deptName?: string
+  operUrl?: string
+  operIp?: string
+  operLocation?: string
+  operParam?: string
+  jsonResult?: string
+  changeDiff?: string
+  status?: string | number
+  errorMsg?: string
+  operTime?: string
+  costTime?: string | number
+  userAgent?: string
+}
 
 /** 用户画像详情 */
 export type UserProfileDetail = Record<string, unknown>

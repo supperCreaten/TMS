@@ -94,6 +94,7 @@ function renderFieldList(config: FormConfig) {
     rowColProps,
     showAdd = true,
     addText = "新增一行",
+    addPosition = "bottom",
     showRemove = true,
     removeText = "删除",
     min = 0,
@@ -116,9 +117,17 @@ function renderFieldList(config: FormConfig) {
         {(rows, operation) => {
           const canAdd = showAdd && (max == null || rows.length < max)
           const canRemove = showRemove && rows.length > min
+          const addButton = canAdd ? (
+            <FormItem className={addPosition === "top" ? "mb-2.5" : "mb-0"}>
+              <Button theme="primary" variant="dashed" onClick={() => operation.add(resolveDefaultRow(fieldList))}>
+                {addText}
+              </Button>
+            </FormItem>
+          ) : null
 
           return (
             <>
+              {addPosition === "top" ? addButton : null}
               {rows.map((row, index) => {
                 if (renderRow) {
                   return (
@@ -142,15 +151,7 @@ function renderFieldList(config: FormConfig) {
                 )
               })}
 
-              {renderFooter ? (
-                renderFooter(rows, operation)
-              ) : canAdd ? (
-                <FormItem className="mb-0">
-                  <Button theme="primary" variant="dashed" onClick={() => operation.add(resolveDefaultRow(fieldList))}>
-                    {addText}
-                  </Button>
-                </FormItem>
-              ) : null}
+              {addPosition === "bottom" ? (renderFooter ? renderFooter(rows, operation) : addButton) : null}
             </>
           )
         }}

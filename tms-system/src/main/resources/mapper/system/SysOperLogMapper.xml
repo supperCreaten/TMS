@@ -33,24 +33,25 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			#{operUrl}, #{operIp}, #{operLocation}, #{operParam}, #{jsonResult}, #{changeDiff}, #{status}, #{errorMsg}, #{costTime}, sysdate(), #{userAgent})
 	</insert>
 
+	<!-- 列表不取 oper_param / json_result / change_diff / error_msg / user_agent，这些是 text 或长字段，详情接口再查 -->
 	<select id="selectOperLogList" parameterType="com.tms.system.system.domain.dto.SysOperLogQuery" resultMap="SysOperLogResult">
-		select oper_id, title, business_type, method, request_method, operator_type, oper_name, dept_name,
-			oper_url, oper_ip, oper_location, oper_param, json_result, change_diff, status, error_msg, cost_time, oper_time, user_agent
+		select oper_id, title, business_type, request_method, operator_type, oper_name, dept_name,
+			oper_ip, status, cost_time, oper_time
 		from sys_oper_log
 		<where>
-			<if test="title != null and title != ''">AND title like concat('%', #{title}, '%')</if>
+			<if test="title != null and title != ''">AND title like concat(#{title}, '%')</if>
 			<if test="businessType != null">AND business_type = #{businessType}</if>
 			<if test="businessTypes != null and businessTypes.size() > 0">
 				AND business_type in
 				<foreach collection="businessTypes" item="t" open="(" separator="," close=")">#{t}</foreach>
 			</if>
 			<if test="status != null">AND status = #{status}</if>
-			<if test="operName != null and operName != ''">AND oper_name like concat('%', #{operName}, '%')</if>
-			<if test="operIp != null and operIp != ''">AND oper_ip like concat('%', #{operIp}, '%')</if>
+			<if test="operName != null and operName != ''">AND oper_name like concat(#{operName}, '%')</if>
+			<if test="operIp != null and operIp != ''">AND oper_ip like concat(#{operIp}, '%')</if>
 			<if test="operTimeStart != null and operTimeStart != ''">AND oper_time &gt;= #{operTimeStart}</if>
 			<if test="operTimeEnd != null and operTimeEnd != ''">AND oper_time &lt;= #{operTimeEnd}</if>
 		</where>
-		order by oper_id desc
+		order by oper_time desc, oper_id desc
 	</select>
 
 	<select id="selectOperLogById" parameterType="Long" resultMap="SysOperLogResult">
@@ -68,7 +69,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		truncate table sys_oper_log
 	</update>
 
+	<!-- 按时间索引分批删，避免一次删除锁住整表 -->
 	<delete id="cleanOperLogByDays">
-		delete from sys_oper_log where oper_time &lt; date_sub(sysdate(), interval #{days} day)
+		delete from sys_oper_log where oper_time &lt; date_sub(sysdate(), interval #{days} day) limit 2000
 	</delete>
 </mapper>

@@ -39,6 +39,8 @@ export interface FormFieldListConfig {
   rowColProps?: ColProps
   showAdd?: boolean
   addText?: string
+  /** 新增按钮位置，默认在列表下方 */
+  addPosition?: "top" | "bottom"
   /** 点击新增时写入的默认值 */
   defaultRow?: Record<string, unknown> | (() => Record<string, unknown>)
   showRemove?: boolean

@@ -76,15 +76,11 @@
   width: 100%;
 }
 
-.party-info-card__form.basic-form--reserve-error .basic-form__col > .t-form__item,
-.party-info-card__form.basic-form--reserve-error .basic-form__col > .t-form__item.t-form__item-with-help,
-.party-info-card__form.basic-form--reserve-error .basic-form__col > .t-form__item.t-form__item-with-extra {
-  margin-bottom: 18px;
+.party-info-card__form.basic-form--reserve-error .basic-form__col {
+  padding-bottom: 18px;
 }
 
 /* 末项少留底距，区块 gap 承担分隔，避免错误文案后再空一大截 */
-.party-info-card__form.basic-form--reserve-error .basic-form__col:last-child > .t-form__item,
-.party-info-card__form.basic-form--reserve-error .basic-form__col:last-child > .t-form__item.t-form__item-with-help,
-.party-info-card__form.basic-form--reserve-error .basic-form__col:last-child > .t-form__item.t-form__item-with-extra {
-  margin-bottom: 12px;
+.party-info-card__form.basic-form--reserve-error .basic-form__col:last-child {
+  padding-bottom: 12px;
 }

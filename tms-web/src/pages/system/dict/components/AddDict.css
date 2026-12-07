@@ -1,0 +1,73 @@
+/* 行容器不能比弹窗内容区更宽，否则右边框会被 overflow-x: hidden 裁掉 */
+.dict-item-line {
+  margin-bottom: 0 !important;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.dict-items__head,
+.dict-items__row {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 128px) 56px;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--td-component-border);
+}
+
+.dict-items__head {
+  background: var(--td-bg-color-secondarycontainer);
+  color: var(--td-text-color-secondary);
+  font-size: 13px;
+  line-height: 22px;
+  border-radius: 6px 6px 0 0;
+}
+
+/* 与上一行边框叠 1px，表格不断开，每一行四边仍然闭合 */
+.dict-items__row {
+  margin-top: -1px;
+  background: var(--td-bg-color-container);
+}
+
+.dict-item-line:not(:has(+ .dict-item-line)) .dict-items__row {
+  border-radius: 0 0 6px 6px;
+}
+
+.dict-items__head > *,
+.dict-items__row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dict-items__row .t-form__item {
+  margin-bottom: 0;
+}
+
+.dict-items__row .t-form__label {
+  display: none;
+  width: 0 !important;
+  padding: 0 !important;
+}
+
+.dict-items__row .t-form__controls,
+.dict-items__row .t-form__controls-content,
+.dict-items__row .t-input__wrap,
+.dict-items__row .t-select__wrap {
+  margin-left: 0 !important;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dict-items__row .t-button {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.dict-items__id {
+  display: none;
+}

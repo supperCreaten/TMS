@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.tms.common.exception.ServiceException;
 import com.tms.system.system.domain.dto.SysOperLogQuery;
 import com.tms.system.system.domain.dto.SysOperLogSaveReq;
 import com.tms.system.system.domain.vo.SysOperLogVo;
@@ -15,6 +16,13 @@ import com.tms.system.system.service.ISysOperLogService;
  */
 @Service
 public class SysOperLogServiceImpl implements ISysOperLogService {
+    /** 按天清理时每批删除行数，与 mapper limit 一致 */
+    private static final int CLEAN_BATCH = 2000;
+    /** 防止条件写错时无限循环，最多删 100 万行 */
+    private static final int CLEAN_MAX_ROUNDS = 500;
+    /** 单次删除条数上限，避免超大 IN 查询 */
+    private static final int DELETE_LIMIT = 200;
+
     @Autowired
     private SysOperLogMapper operLogMapper;
 
@@ -58,6 +66,12 @@ public class SysOperLogServiceImpl implements ISysOperLogService {
      */
     @Override
     public int deleteOperLogByIds(Long[] operIds) {
+        if (operIds == null || operIds.length == 0) {
+            return 0;
+        }
+        if (operIds.length > DELETE_LIMIT) {
+            throw new ServiceException("一次最多删除 " + DELETE_LIMIT + " 条操作日志");
+        }
         return operLogMapper.deleteOperLogByIds(operIds);
     }
 
@@ -76,6 +90,14 @@ public class SysOperLogServiceImpl implements ISysOperLogService {
      */
     @Override
     public void cleanOperLogByDays(int days) {
-        operLogMapper.cleanOperLogByDays(days);
+        if (days <= 0) {
+            return;
+        }
+        for (int round = 0; round < CLEAN_MAX_ROUNDS; round++) {
+            int deleted = operLogMapper.cleanOperLogByDays(days);
+            if (deleted < CLEAN_BATCH) {
+                return;
+            }
+        }
     }
 }

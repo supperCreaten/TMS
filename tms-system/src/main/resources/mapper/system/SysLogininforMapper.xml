@@ -28,18 +28,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			#{msg}, sysdate())
 	</insert>
 	
+	<!-- 列表不取 user_agent，详情再查，减少分页传输量 -->
 	<select id="selectLogininforList" parameterType="com.tms.system.system.domain.dto.SysLogininforQuery" resultMap="SysLogininforResult">
-		select info_id, user_name, ipaddr, login_location, browser, os, user_agent, client_type, status, msg, login_time
+		select info_id, user_name, ipaddr, login_location, browser, os, client_type, status, msg, login_time
 		from sys_login_log
 		<where>
 			<if test="ipaddr != null and ipaddr != ''">
-				AND ipaddr like concat('%', #{ipaddr}, '%')
+				AND ipaddr like concat(#{ipaddr}, '%')
 			</if>
 			<if test="status != null and status != ''">
 				AND status = #{status}
 			</if>
 			<if test="userName != null and userName != ''">
-				AND user_name like concat('%', #{userName}, '%')
+				AND user_name like concat(#{userName}, '%')
 			</if>
 			<if test="clientType != null and clientType != ''">
 				AND client_type = #{clientType}
@@ -51,7 +52,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				AND login_time &lt;= #{loginTimeEnd}
 			</if>
 		</where>
-		order by info_id desc
+		order by login_time desc, info_id desc
 	</select>
 
 	<select id="selectLogininforById" parameterType="Long" resultMap="SysLogininforResult">
@@ -70,8 +71,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         truncate table sys_login_log
     </update>
 
+	<!-- 按访问时间分批删除，避免长事务锁表 -->
 	<delete id="cleanLogininforByDays">
-		delete from sys_login_log where login_time &lt; date_sub(sysdate(), interval #{days} day)
+		delete from sys_login_log where login_time &lt; date_sub(sysdate(), interval #{days} day) limit 2000
 	</delete>
     
 </mapper>

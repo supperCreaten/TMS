@@ -12,10 +12,13 @@ import com.tms.system.system.service.SysDictService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 字典管理
@@ -33,6 +36,7 @@ public class SysDictController extends BaseController {
      * @param query 字典查询条件
      * @return 分页数据
      */
+    @PreAuthorize("@ss.hasPermi('system:dict:list')")
     @Operation(summary = "字典列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) SysDictQuery query) {
@@ -61,6 +65,7 @@ public class SysDictController extends BaseController {
      * @param req 字典保存信息
      * @return 操作结果
      */
+    @PreAuthorize("@ss.hasPermi('system:dict:add')")
     @Log(title = "字典管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增字典")
     @PostMapping("/insert")
@@ -79,6 +84,7 @@ public class SysDictController extends BaseController {
      * @param req 字典保存信息
      * @return 操作结果
      */
+    @PreAuthorize("@ss.hasPermi('system:dict:edit')")
     @Log(title = "字典管理", businessType = BusinessType.UPDATE, bizId = "#req.dictId")
     @Operation(summary = "更新字典")
     @PostMapping("/update")
@@ -97,6 +103,7 @@ public class SysDictController extends BaseController {
      * @param id 字典编号
      * @return 字典详情信息
      */
+    @PreAuthorize("@ss.hasPermi('system:dict:detail')")
     @Operation(summary = "字典详情")
     @PostMapping("/queryById/{id}")
     public AjaxResult queryById(@Validated @PathVariable Long id) {
@@ -107,13 +114,19 @@ public class SysDictController extends BaseController {
     /**
      * 批量删除字典
      *
-     * @param ids 字典编号集合
+     * @param body 请求体，含 ids 字典编号集合
      * @return 操作结果
      */
-    @Log(title = "字典管理", businessType = BusinessType.DELETE, bizId = "#dictId")
+    @PreAuthorize("@ss.hasPermi('system:dict:delete')")
+    @Log(title = "字典管理", businessType = BusinessType.DELETE, bizId = "#body['ids']")
     @Operation(summary = "删除字典")
-    @GetMapping("/delete")
-    public AjaxResult delete(@RequestParam List<Long> ids) {
+    @PostMapping("/delete")
+    public AjaxResult delete(@RequestBody Map<String, Object> body) {
+        Object raw = body == null ? null : body.get("ids");
+        if (!(raw instanceof Collection<?> collection) || collection.isEmpty()) {
+            return error("参数不正确");
+        }
+        List<Long> ids = collection.stream().map(v -> Long.valueOf(String.valueOf(v))).toList();
         try {
             dictService.deleteDictById(ids);
             return toAjax(true);

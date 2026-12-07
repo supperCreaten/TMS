@@ -28,7 +28,7 @@
 				AND dict_name like concat('%', #{dictName}, '%')
 			</if>
 			<if test="dictCode != null and dictCode != ''">
-				AND hidden = #{visible}
+				AND dict_code like concat('%', #{dictCode}, '%')
 			</if>
 			<if test="status != null and status != ''">
 				AND status = #{status}
@@ -57,6 +57,7 @@
 		dict_name,
 		dict_code,
 		status,
+		remark,
 		is_del,
 		create_by,
 		update_by,
@@ -74,6 +75,10 @@
 		<choose>
 			<when test="status != null and status != ''">#{status},</when>
 			<otherwise>'0',</otherwise>
+		</choose>
+		<choose>
+			<when test="remark != null">#{remark},</when>
+			<otherwise>null,</otherwise>
 		</choose>
 		'0',
 		<choose>

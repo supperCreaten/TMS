@@ -53,12 +53,18 @@
 
 /*
  * Element 风格：统一预留下方错误区高度。
+ * 间距放在 Col 的 padding-bottom，避免 Flex 子项里 FormItem 的 margin-bottom
+ * 溢出而不撑开行高，导致下一行（如角色/备注）视觉上贴死。
  * TDesign 的 .t-input__extra 本身已是 absolute。
  */
+.basic-form--reserve-error .basic-form__col {
+  padding-bottom: 22px;
+}
+
 .basic-form--reserve-error .basic-form__col > .t-form__item,
 .basic-form--reserve-error .basic-form__col > .t-form__item.t-form__item-with-help,
 .basic-form--reserve-error .basic-form__col > .t-form__item.t-form__item-with-extra {
-  margin-bottom: 22px;
+  margin-bottom: 0;
 }
 
 .basic-form--reserve-error .basic-form__col > .t-form__item .t-input__help {

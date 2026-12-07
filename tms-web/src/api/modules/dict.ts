@@ -17,6 +17,6 @@ export default {
   updateDict: (data: Record<string, unknown>) => request.post<void>("/api/dict/update", data),
   /** 字典详情 */
   getDictDetail: (id: string) => request.post<DictDetail>(`/api/dict/queryById/${id}`),
-  /** 删除字典 */
-  deleteDict: (data: Record<string, unknown>) => request.post<void>("/api/dict/delete", data),
+  /** 删除字典（ids 为字典主键集合） */
+  deleteDict: (data: { ids: Array<number | string> }) => request.post<void>("/api/dict/delete", data),
 }

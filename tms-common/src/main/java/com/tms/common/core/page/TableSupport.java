@@ -38,6 +38,12 @@ public class TableSupport
     public static final String REASONABLE = "reasonable";
 
     /**
+     * 单页条数上限。
+     * 日志表行宽、字典详情都不该被一次请求拉满，避免 pageSize 被改大后拖垮接口。
+     */
+    private static final int MAX_PAGE_SIZE = 100;
+
+    /**
      * 封装分页对象
      */
     public static PageDomain getPageDomain()
@@ -45,8 +51,13 @@ public class TableSupport
         PageDomain pageDomain = new PageDomain();
         Integer pageNum = firstInt(PAGE_NUM, CURRENT_PAGE, PAGE);
         Integer pageSize = firstInt(PAGE_SIZE);
-        pageDomain.setPageNum(pageNum != null ? pageNum : 1);
-        pageDomain.setPageSize(pageSize != null ? pageSize : 10);
+        pageDomain.setPageNum(pageNum != null && pageNum > 0 ? pageNum : 1);
+        int size = pageSize != null && pageSize > 0 ? pageSize : 10;
+        if (size > MAX_PAGE_SIZE)
+        {
+            size = MAX_PAGE_SIZE;
+        }
+        pageDomain.setPageSize(size);
         pageDomain.setOrderByColumn(firstStr(ORDER_BY_COLUMN));
         pageDomain.setIsAsc(firstStr(IS_ASC));
         Boolean reasonable = Convert.toBool(ServletUtils.getParameter(REASONABLE), null);

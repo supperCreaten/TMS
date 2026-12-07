@@ -9,7 +9,7 @@ import type { MenuInfo, MenuItemType } from "@/interface";
  * @param menuType 后端菜单类型枚举值
  * @returns 目录类型时为 true
  */
-export function isDirectoryMenu(menuType?: number) {
+export function isDirectoryMenu(menuType?: string) {
   return menuType === MENU_TYPE.DIRECTORY;
 }
 

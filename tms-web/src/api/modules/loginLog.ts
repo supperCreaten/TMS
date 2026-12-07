@@ -15,6 +15,6 @@ export default {
   /** 删除登录日志 */
   deleteLoginLog: (data: { infoIds: (number | string)[] }) =>
     request.post<void>("/api/log/delete", data),
-  /** 清理指定天数前的登录日志 */
-  cleanLoginLog: (data: { days: number }) => request.post<void>("/api/log/clean", data),
+  /** 清理登录日志；传入 days 时只删该天数之前的记录，不传则清空 */
+  cleanLoginLog: (data?: { days?: number }) => request.post<void>("/api/log/clean", data ?? {}),
 }

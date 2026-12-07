@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.tms.common.exception.ServiceException;
 import com.tms.system.system.domain.dto.SysLogininforQuery;
 import com.tms.system.system.domain.dto.SysLogininforSaveReq;
 import com.tms.system.system.domain.vo.SysLogininforVo;
@@ -17,6 +18,12 @@ import com.tms.system.system.service.ISysLogininforService;
  */
 @Service
 public class SysLogininforServiceImpl implements ISysLogininforService {
+    /** 按天清理时每批删除行数，与 mapper limit 一致 */
+    private static final int CLEAN_BATCH = 2000;
+    /** 防止条件写错时无限循环，最多删 100 万行 */
+    private static final int CLEAN_MAX_ROUNDS = 500;
+    /** 单次删除条数上限，避免超大 IN 查询 */
+    private static final int DELETE_LIMIT = 200;
 
     @Autowired
     private SysLogininforMapper logininforMapper;
@@ -61,6 +68,12 @@ public class SysLogininforServiceImpl implements ISysLogininforService {
      */
     @Override
     public int deleteLogininforByIds(Long[] infoIds) {
+        if (infoIds == null || infoIds.length == 0) {
+            return 0;
+        }
+        if (infoIds.length > DELETE_LIMIT) {
+            throw new ServiceException("一次最多删除 " + DELETE_LIMIT + " 条登录日志");
+        }
         return logininforMapper.deleteLogininforByIds(infoIds);
     }
 
@@ -79,6 +92,14 @@ public class SysLogininforServiceImpl implements ISysLogininforService {
      */
     @Override
     public void cleanLogininforByDays(int days) {
-        logininforMapper.cleanLogininforByDays(days);
+        if (days <= 0) {
+            return;
+        }
+        for (int round = 0; round < CLEAN_MAX_ROUNDS; round++) {
+            int deleted = logininforMapper.cleanLogininforByDays(days);
+            if (deleted < CLEAN_BATCH) {
+                return;
+            }
+        }
     }
 }

@@ -28,7 +28,8 @@ const ORDER_ACTION_BTN_PROPS = { size: "small" as const, style: ORDER_ACTION_BTN
  * @param fallback 无 message 时的默认文案
  */
 function notifyTakeResult(res: OrderTakeResult | void, fallback: string) {
-  const message = res?.message?.trim() || fallback
+  const text = res?.message?.trim()
+  const message = text || fallback
   const hasAlready = (res?.alreadyAcceptedOrderNos?.length ?? 0) > 0
   const hasSkipped = (res?.skippedOrderNos?.length ?? 0) > 0
   const hasSuccess = (res?.successOrderNos?.length ?? 0) > 0
@@ -155,7 +156,7 @@ export default function order() {
         align: "center",
         cell: ({ row }) => (
           <Tag theme={getOrderStatusTagTheme(row?.orderStatus)} variant="light">
-            {row?.orderStatusText || "-"}
+            {row?.orderStatusText ?? "-"}
           </Tag>
         ),
       },
@@ -164,7 +165,10 @@ export default function order() {
         colKey: "senderInfo",
         width: 180,
         ellipsis: true,
-        cell: ({ row }) => [row.senderName, row.senderPhone, row.senderAddress].filter(Boolean).join(" / ") || "-",
+        cell: ({ row }) =>
+          [row?.senderName, row?.senderPhone, row?.senderAddress]
+            .filter((part) => part != null && part !== "")
+            .join(" / ") || "-",
       },
       {
         title: "收货信息",
@@ -172,7 +176,9 @@ export default function order() {
         width: 180,
         ellipsis: true,
         cell: ({ row }) =>
-          [row.receiverName, row.receiverPhone, row.receiverAddress].filter(Boolean).join(" / ") || "-",
+          [row?.receiverName, row?.receiverPhone, row?.receiverAddress]
+            .filter((part) => part != null && part !== "")
+            .join(" / ") || "-",
       },
       {
         title: "客户期望送达时间",
@@ -194,7 +200,7 @@ export default function order() {
         width: 100,
         align: "center",
         ellipsis: true,
-        cell: ({ row }) => row.transportTypeText || row.transportType || "-",
+        cell: ({ row }) => row.transportTypeText ?? row.transportType ?? "-",
       },
       { title: "货物数量", colKey: "totalQuantity", width: 100, align: "center" },
       { title: "总重量(kg)", colKey: "totalWeight", width: 100, align: "center" },
@@ -204,7 +210,7 @@ export default function order() {
         width: 110,
         align: "center",
         ellipsis: true,
-        cell: ({ row }) => row.orderSourceText || row.orderSource || "-",
+        cell: ({ row }) => row.orderSourceText ?? row.orderSource ?? "-",
       },
       { title: "订单备注", colKey: "remark", width: 160, align: "center", ellipsis: true },
       { title: "下单时间", colKey: "createTime", width: 170, align: "center", ellipsis: true },

@@ -115,7 +115,10 @@ export default function ResourceDriver() {
         align: "center",
         cell: ({ row }) => (
           <Tag theme={getDriverStatusTagTheme(row.status)} variant="light">
-            {row.statusText || DRIVER_STATUS_OPTIONS.find((item) => item.value === String(row.status))?.label || "-"}
+            {row.statusText ??
+              DRIVER_STATUS_OPTIONS.find((item) => item.value === row.status || `${item.value}` === `${row.status ?? ""}`)
+                ?.label ??
+              "-"}
           </Tag>
         ),
       },

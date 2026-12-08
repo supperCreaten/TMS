@@ -55,7 +55,7 @@ export default function AuthUser(props: AuthUserProps) {
   const columns = useMemo<TableProps<RoleUserRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 48 },
-      { title: "账号", colKey: "userName", ellipsis: true, cell: ({ row }) => row.userName || row.account || "-" },
+      { title: "账号", colKey: "userName", ellipsis: true, cell: ({ row }) => row.userName ?? row.account ?? "-" },
       { title: "昵称", colKey: "nickName", ellipsis: true },
     ],
     [],
@@ -67,9 +67,9 @@ export default function AuthUser(props: AuthUserProps) {
   const loadSelectedUsers = useCallback(async () => {
     if (!roleId) return
     try {
-      const res = (await getUserConfig({ roleId })) || { rows: [] }
+      const res = (await getUserConfig({ roleId })) ?? { rows: [] }
       const rows = Array.isArray(res) ? res : Array.isArray(res.rows) ? res.rows : []
-      setSelectedKeys(rows.map((item) => String(item.userId)))
+      setSelectedKeys(rows.map((item) => `${item.userId}`))
     } catch {
       setSelectedKeys([])
     }
@@ -82,9 +82,9 @@ export default function AuthUser(props: AuthUserProps) {
     }
     let cancelled = false
     const loadOrg = async () => {
-      const data = (await getRoleDetail({ roleId })) || {}
+      const data = (await getRoleDetail({ roleId })) ?? {}
       if (cancelled) return
-      const companyType = data.companyType || "platform"
+      const companyType = data?.companyType ?? "platform"
       setOrgQuery({
         companyType,
         ...(companyType === "customer" || companyType === "carrier" ? { companyId: data.companyId } : {}),

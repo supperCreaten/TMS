@@ -42,7 +42,7 @@ export default function OrgCompanySelect({
           return {
             ...data,
             rows: (data?.rows ?? []).map((row) => ({
-              carrierId: String(row.carrierId),
+              carrierId: `${row.carrierId}`,
               carrierName: row.carrierName,
             })),
           }
@@ -54,7 +54,7 @@ export default function OrgCompanySelect({
         getTextFieldValue={(value, options) => {
           const opt = options.find((item) => item.value === value)
           form.setFieldsValue({
-            companyId: value != null && value !== "" ? String(value) : undefined,
+            companyId: value != null && value !== "" ? `${value}` : undefined,
             companyName: opt?.label,
           })
         }}
@@ -74,7 +74,7 @@ export default function OrgCompanySelect({
         return {
           ...data,
           rows: (data?.rows ?? []).map((row) => ({
-            customerId: String(row.customerId),
+            customerId: `${row.customerId}`,
             customerName: row.customerName,
           })),
         }
@@ -86,7 +86,7 @@ export default function OrgCompanySelect({
       getTextFieldValue={(value, options) => {
         const opt = options.find((item) => item.value === value)
         form.setFieldsValue({
-          companyId: value != null && value !== "" ? String(value) : undefined,
+          companyId: value != null && value !== "" ? `${value}` : undefined,
           companyName: opt?.label,
         })
       }}

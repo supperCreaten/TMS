@@ -11,7 +11,7 @@ const pendingByKey = new Map<string, Promise<MenuTreeNode[]>>()
  * @returns 缓存 Map 使用的字符串键
  */
 function cacheKey(roleId?: number | string) {
-  return roleId == null || roleId === "" ? "new" : String(roleId)
+  return (roleId != null && roleId !== "" && `${roleId}`) || "new"
 }
 
 /**
@@ -26,7 +26,7 @@ export async function getRoleMenuTree(force = false, roleId?: number | string): 
   if (!force && cacheByKey.has(key)) return cacheByKey.get(key) as MenuTreeNode[]
   if (!force && pendingByKey.has(key)) return pendingByKey.get(key) as Promise<MenuTreeNode[]>
 
-  const pending = fetchRoleMenuTree(roleId == null || roleId === "" ? undefined : { roleId })
+  const pending = fetchRoleMenuTree((roleId != null && roleId !== "" && { roleId }) || undefined)
     .then((res) => {
       const tree = Array.isArray(res) ? (res as MenuTreeNode[]) : []
       cacheByKey.set(key, tree)

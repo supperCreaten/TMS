@@ -25,7 +25,8 @@ export function isString(value: unknown) {
  * @returns 空对象或不可视为对象时为 true
  */
 export function isEmptyObject(value: unknown): boolean {
-  return !value || typeof value !== "object" || Object.keys(value as object).length === 0;
+  if (value == null || typeof value !== "object") return true;
+  return Object.keys(value).length === 0;
 }
 
 /**

@@ -5,12 +5,6 @@ type TreeLoad = NonNullable<NonNullable<TreeSelectProps["treeProps"]>["load"]>
 type TreeRows = Awaited<ReturnType<TreeLoad>>
 type TreeNode = Record<string, unknown>
 
-function toText(value: unknown): string {
-  if (typeof value === "string") return value
-  if (typeof value === "number" || typeof value === "bigint" || typeof value === "boolean") return `${value}`
-  return ""
-}
-
 /**
  * 懒加载树选择：输入框回显中文名称，onNodeId 接收节点 id。
  *
@@ -55,8 +49,8 @@ export default function LazyNameTreeSelect(props: {
    */
   const load = useCallback<TreeLoad>(async (node) => {
     const raw = node.value
-    const parentId = raw == null ? "" : typeof raw === "bigint" ? raw.toString() : raw
-    const key = typeof parentId === "number" ? `${parentId}` : parentId
+    const parentId = raw == null || raw === "" ? "" : `${raw}`
+    const key = parentId
     const cached = cache.current.get(key)
     if (cached) return cached
     const pending = loadChildrenRef.current(parentId)
@@ -89,8 +83,9 @@ export default function LazyNameTreeSelect(props: {
    */
   const handleChange = useCallback((id: unknown, context: { node?: { data?: TreeNode; label?: unknown } }) => {
     const row = context?.node?.data
-    const label = row?.[nameKey] != null ? toText(row[nameKey]) : context?.node?.label != null ? toText(context.node.label) : ""
-    const nextId = id == null || id === "" ? "" : toText(id)
+    const rawLabel = row?.[nameKey] ?? context?.node?.label
+    const label = rawLabel == null || rawLabel === "" ? "" : `${rawLabel}`
+    const nextId = id == null || id === "" ? "" : `${id}`
     onChangeRef.current?.(nextId ? label : "")
     onNodeIdRef.current?.(nextId)
   }, [nameKey])

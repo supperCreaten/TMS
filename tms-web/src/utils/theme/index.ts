@@ -6,7 +6,7 @@
  * @returns 规范化 hex
  */
 export function normalizeHex(input: string, fallback = "#1677ff"): string {
-  const raw = (input || "").trim()
+  const raw = input.trim()
   const short = /^#([0-9a-fA-F]{3})$/.exec(raw)
   if (short) {
     const [r, g, b] = short[1].split("")
@@ -147,9 +147,9 @@ export function applyThemeRadius(radius: number): void {
  * @param options 可选 color、radius、isDark
  */
 export function applyTheme(options: { color?: string; radius?: number; isDark?: boolean }): void {
-  if (typeof options.isDark === "boolean") applyThemeMode(options.isDark)
-  if (options.color) applyThemeColor(options.color, Boolean(options.isDark))
-  if (typeof options.radius === "number") applyThemeRadius(options.radius)
+  if (options.isDark != null) applyThemeMode(options.isDark)
+  if (options.color) applyThemeColor(options.color, options.isDark === true)
+  if (options.radius != null) applyThemeRadius(options.radius)
 }
 
 /**

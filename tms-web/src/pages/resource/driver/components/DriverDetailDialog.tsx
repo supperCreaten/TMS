@@ -7,7 +7,7 @@ import InputText from "@/components/InputText"
 import LayoutTitle from "@/components/LayoutTitle"
 import type { DriverDetailDialogProps, FormConfig } from "@/interface"
 import FileUrlUpload from "../../components/FileUrlUpload"
-import { resetForms, setFormsValues } from "@/utils/form"
+import { pickFormValues, resetForms, setFormsValues } from "@/utils/form"
 import { DRIVER_STATUS_OPTIONS, GENDER_OPTIONS, LICENSE_TYPE_OPTIONS } from "../../constants"
 
 export type { DriverDetailDialogProps } from "@/interface"
@@ -96,8 +96,9 @@ export default function DriverDetailDialog(props: DriverDetailDialogProps) {
       setLoading(true)
       resetForms([baseInfoForm, credentialForm])
       try {
-        const values = { ...((await getDriverDetail(driverId)) || {}) }
-        if (values.status != null) values.status = String(values.status)
+        const data = await getDriverDetail(driverId)
+        const values = pickFormValues({ ...(data ?? {}), status: "0" }, data)
+        values.status = `${values.status ?? "0"}`
         setFormsValues([
           { form: baseInfoForm, values },
           { form: credentialForm, values },

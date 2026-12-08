@@ -150,7 +150,7 @@ export default function AddVehicle(props: AddVehicleProps) {
       const data = await getVehicleDetail(vehicleId).finally(() => {
         setLoading(false)
       })
-      const values = data || {}
+      const values = data ?? {}
       setFormsValues([
         { form: baseInfoForm, values },
         { form: otherForm, values },

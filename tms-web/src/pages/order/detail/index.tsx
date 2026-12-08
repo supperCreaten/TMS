@@ -176,7 +176,7 @@ export default function OrderWizard() {
             onChange={(_value, context) => {
               const { node } = context
               const data = node?.getPath()
-              const list = data?.length ? data.map((item) => String(item?.label ?? "")) : []
+              const list = data?.map((item) => `${item?.label ?? ""}`) ?? []
               dispatch({ sendAreaList: list })
             }}
             disabled
@@ -231,7 +231,7 @@ export default function OrderWizard() {
             onChange={(_value, context) => {
               const { node } = context
               const data = node?.getPath()
-              const list = data?.length ? data.map((item) => String(item?.label ?? "")) : []
+              const list = data?.map((item) => `${item?.label ?? ""}`) ?? []
               dispatch({ receiverAreaList: list })
             }}
             disabled
@@ -319,7 +319,7 @@ export default function OrderWizard() {
       const data = await fetchOrderDetail(orderId).finally(() => {
         dispatch({ loading: false })
       })
-      const { cargoList = [], ...formValues } = data || {}
+      const { cargoList = [], ...formValues } = data ?? {}
       setFormsValues([
         { form: baseInfoForm, values: formValues },
         { form: senderForm, values: formValues },

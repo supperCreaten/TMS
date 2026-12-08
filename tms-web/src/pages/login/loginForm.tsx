@@ -118,18 +118,15 @@ export default function LoginForm({ onForgotPassword }: LoginFormProps) {
         account: aesEncrypt(account),
         password: aesEncrypt(password),
       })
-      const accessToken = typeof token === "string" ? token : ""
+      const accessToken = token?.trim() ?? ""
       if (!accessToken) {
         throw new Error("登录失败，未获取到访问令牌")
       }
       setAccessToken(accessToken)
-      navigate(import.meta.env.VITE_BASE_HOME_PATH || "/home", { replace: true })
+      navigate(import.meta.env.VITE_BASE_HOME_PATH ?? "/home", { replace: true })
     } catch (err) {
-      const msg =
-        (err as { msg?: string; message?: string; response?: { data?: { msg?: string } } })?.response?.data?.msg ||
-        (err as { msg?: string; message?: string })?.msg ||
-        (err as { message?: string })?.message ||
-        "登录失败，请稍后重试"
+      const error = err as { msg?: string; message?: string; response?: { data?: { msg?: string } } }
+      const msg = error?.response?.data?.msg ?? error?.msg ?? error?.message ?? "登录失败，请稍后重试"
       showMessage(msg, "error")
     } finally {
       setLoading(false)

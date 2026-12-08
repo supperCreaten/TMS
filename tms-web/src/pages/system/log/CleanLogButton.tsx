@@ -77,7 +77,10 @@ export default function CleanLogButton(props: CleanLogButtonProps) {
               max={3650}
               theme="normal"
               value={days}
-              onChange={(value) => setDays(Number(value) || 1)}
+              onChange={(value) => {
+                const parsed = +`${value ?? ""}`
+                setDays((parsed > 0 && parsed) || 1)
+              }}
             />
             <span>天前的日志</span>
           </div>

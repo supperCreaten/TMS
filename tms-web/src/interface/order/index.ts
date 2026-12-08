@@ -16,8 +16,9 @@ export interface OrderCargoItem {
 }
 
 /** 订单详情（扁平字段 + 货物明细） */
-export type OrderDetail = Record<string, unknown> & {
+export interface OrderDetail extends Partial<OrderRow> {
   cargoList?: OrderCargoItem[]
+  orderTime?: string
 }
 
 /** 接单 / 取消接单结果 */

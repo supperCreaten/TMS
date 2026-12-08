@@ -106,7 +106,7 @@ export function createIconifyIcon(iconPath: string) {
     if (!SvgComponent) return null
     return createElement(SvgComponent, {
       ...rest,
-      className: [MENU_ICON_CLASS, className].filter(Boolean).join(" ") || undefined,
+      className: [MENU_ICON_CLASS, className].filter((item) => item != null && item !== "").join(" ") || undefined,
       style: { color: "inherit", ...style },
       focusable: "false",
       "aria-hidden": true,

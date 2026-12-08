@@ -11,7 +11,7 @@ import { HashRouter } from "react-router-dom";
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     const base = import.meta.env.BASE_URL || "./";
-    const swUrl = `${base.endsWith("/") ? base : `${base}/`}sw.js`;
+    const swUrl = `${(base.endsWith("/") && base) || `${base}/`}sw.js`;
     navigator.serviceWorker.register(swUrl).catch(() => {
       /* 注册失败不影响主流程 */
     });

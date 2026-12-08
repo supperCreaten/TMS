@@ -29,7 +29,7 @@ async function loadDeptChildren(parentId: string | number, org?: Record<string, 
  * @returns OrgCompanySelect
  */
 export function UserCompanyField({ form }: { form: FormInstanceFunctions }) {
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const orgType = companyType === "carrier" ? "carrier" : "customer"
   return (
     <OrgCompanySelect
@@ -54,7 +54,7 @@ export function UserDeptField({
   form: FormInstanceFunctions
   isPlatformOperator: boolean
 }) {
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const selectedDeptId = Form.useWatch("deptId", form) as string | undefined
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
@@ -106,7 +106,7 @@ export function UserPostField({
   form: FormInstanceFunctions
   isPlatformOperator: boolean
 }) {
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const selectedDeptId = Form.useWatch("deptId", form) as string | undefined
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
@@ -128,7 +128,7 @@ export function UserPostField({
         .then((data) => ({
           ...data,
           rows: (data?.rows ?? []).map((row) => ({
-            postId: String(row.postId),
+            postId: `${row.postId}`,
             postName: row.postName,
           })),
         })),
@@ -140,7 +140,7 @@ export function UserPostField({
       clearable
       filterable
       lazy
-      requestKey={String(selectedDeptId ?? "")}
+      requestKey={`${selectedDeptId ?? ""}`}
       placeholder={selectedDeptId ? "请选择岗位" : orgReady ? "请先选择归属部门" : "请先选择公司"}
       disabled={!selectedDeptId}
       request={requestPosts}
@@ -148,7 +148,7 @@ export function UserPostField({
       valueKey="postId"
       idKey="postId"
       getTextFieldValue={(value) => {
-        form.setFieldsValue({ postId: value != null && value !== "" ? String(value) : undefined })
+        form.setFieldsValue({ postId: (value != null && value !== "" && `${value}`) || undefined })
       }}
     />
   )
@@ -168,7 +168,7 @@ export function UserRoleField({
   form: FormInstanceFunctions
   isPlatformOperator: boolean
 }) {
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
   const orgReady = !showCompany || Boolean(selectedOrgId)
@@ -200,7 +200,7 @@ export function UserRoleField({
       .then((roleRes) => {
         const roles = Array.isArray(roleRes?.rows) ? roleRes.rows : []
         loadedKeyRef.current = key
-        setRoleOptions(roles.map((item) => ({ label: item.roleName, value: String(item.roleId) })))
+        setRoleOptions(roles.map((item) => ({ label: item.roleName, value: `${item.roleId}` })))
       })
       .catch(() => {
         setRoleOptions(EMPTY_OPTIONS)

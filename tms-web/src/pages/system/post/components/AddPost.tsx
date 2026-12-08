@@ -10,6 +10,7 @@ import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import OrgCompanySelect from "@/components/OrgCompanySelect"
 import type { AddPostProps, DeptTreeNode, FormConfig, PostDetail, PostFormValues } from "@/interface"
 import type { RootState } from "@/store"
+import { pickFormValues } from "@/utils/form"
 import { showMessage } from "@/utils/methods"
 import { ORG_TYPE_OPTIONS, isPlatformOperator, orgScopeQuery } from "@/utils/org"
 import { markLazyChildren } from "@/utils/tree/lazy"
@@ -20,14 +21,16 @@ const STATUS_OPTIONS = [
 ]
 
 const initialValues: PostFormValues = {
+  postName: undefined,
+  postCode: undefined,
+  deptId: undefined,
+  deptName: undefined,
   postSort: 0,
   status: "0",
   remark: "",
   companyType: "platform",
-}
-
-function asOptionValue(value?: string | number, fallback = "0") {
-  return value == null || value === "" ? fallback : `${value}`
+  companyId: undefined,
+  companyName: undefined,
 }
 
 function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
@@ -40,18 +43,11 @@ async function loadDeptChildren(parentId: string | number, org?: Record<string, 
 }
 
 function mapDetailToForm(data?: PostDetail): PostFormValues {
-  return {
-    postName: data?.postName,
-    postCode: data?.postCode,
-    deptId: data?.deptId != null && data.deptId !== "" ? String(data.deptId) : undefined,
-    deptName: data?.deptName,
-    postSort: data?.postSort ?? 0,
-    status: asOptionValue(data?.status, "0"),
-    remark: data?.remark ?? "",
-    companyType: data?.companyType || "platform",
-    companyId: data?.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
-    companyName: data?.companyName,
-  }
+  const next = pickFormValues(initialValues, data)
+  next.deptId != null && next.deptId !== "" && (next.deptId = `${next.deptId}`)
+  next.companyId != null && next.companyId !== "" && (next.companyId = `${next.companyId}`)
+  next.status = `${next.status ?? "0"}`
+  return next
 }
 
 export type { AddPostProps } from "@/interface"
@@ -70,7 +66,7 @@ function PostCompanyField({
   form: ReturnType<typeof Form.useForm>[0]
   disabled?: boolean
 }) {
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   if (companyType !== "customer" && companyType !== "carrier") return null
   return (
     <OrgCompanySelect
@@ -96,7 +92,7 @@ function PostDeptField({
   form: ReturnType<typeof Form.useForm>[0]
   platform: boolean
 }) {
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const watchedDeptId = Form.useWatch("deptId", form) as string | undefined
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
@@ -145,9 +141,9 @@ export default function AddPost(props: AddPostProps) {
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = Boolean(postId) && title.includes("修改")
-  const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
+  const loginOrgType = useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform"
   const platform = isPlatformOperator(loginOrgType)
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const prevOrgType = useRef(companyType)
 
   /**
@@ -173,7 +169,7 @@ export default function AddPost(props: AddPostProps) {
               rules: [
                 {
                   validator: (val: unknown) => {
-                    const type = String(form.getFieldValue?.("companyType") ?? "platform")
+                    const type = `${form.getFieldValue?.("companyType") ?? "platform"}`
                     if (type !== "customer" && type !== "carrier") return true
                     if (val != null && val !== "") return true
                     return {
@@ -241,7 +237,7 @@ export default function AddPost(props: AddPostProps) {
         form.setFieldsValue({ ...initialValues })
         if (!isEdit || !postId) return
         const data = await getPostDetail({ postId })
-        form.setFieldsValue(mapDetailToForm(data || {}))
+        form.setFieldsValue(mapDetailToForm(data ?? {}))
       } finally {
         setLoading(false)
       }

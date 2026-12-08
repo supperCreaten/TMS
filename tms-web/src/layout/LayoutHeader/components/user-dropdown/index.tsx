@@ -1,3 +1,4 @@
+import type { SessionUser } from "@/interface";
 import type { RootState } from "@/store";
 import { userLogout } from "@/store/modules/user";
 import { resolvePublicUrl } from "@/utils/image";
@@ -11,12 +12,11 @@ import { useNavigate } from "react-router-dom";
 const PROFILE_PATH = "/personal-center/my-profile";
 
 /** 从用户信息字段中选取首选展示名 */
-function pickDisplayName(userInfo: Record<string, unknown>) {
-  const candidates = [userInfo.nickName, userInfo.userName, userInfo.realName, userInfo.name];
-  for (const value of candidates) {
-    if (typeof value === "string" && value.trim()) return value.trim();
-  }
-  return "用户";
+function pickDisplayName(userInfo?: SessionUser) {
+  const name = [userInfo?.nickName, userInfo?.userName, userInfo?.realName, userInfo?.name]
+    .map((value) => value?.trim())
+    .find((value) => value);
+  return name ?? "用户";
 }
 
 /**
@@ -33,7 +33,7 @@ export default function UserDropdown() {
   /** 顶栏展示的用户名 */
   const displayName = useMemo(() => pickDisplayName(userInfo), [userInfo]);
   const avatarUrl =
-    resolvePublicUrl(userInfo.avatar) || resolvePublicUrl(fallbackAvatar) || fallbackAvatar;
+    resolvePublicUrl(userInfo?.avatar) ?? resolvePublicUrl(fallbackAvatar) ?? fallbackAvatar;
 
   const options = useMemo<NonNullable<DropdownProps["options"]>>(
     () => [

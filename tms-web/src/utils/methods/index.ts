@@ -23,7 +23,7 @@ export const showMessage = (
   msg: string,
   type: "success" | "error" | "warning" | "info" = "error",
 ) => {
-  const text = msg || "";
+  const text = msg ?? "";
   if (!text) return text;
   if (type === "success") MessagePlugin.success(text);
   else if (type === "warning") MessagePlugin.warning(text);

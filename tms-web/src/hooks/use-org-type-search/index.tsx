@@ -9,7 +9,7 @@ import { mergeListOrg, ORG_TYPE_OPTIONS, pickListOrg } from "@/utils/org"
 type ExternalType = "customer" | "carrier"
 
 function externalType(companyType?: string): ExternalType | undefined {
-  return companyType === "customer" || companyType === "carrier" ? companyType : undefined
+  return ((companyType === "customer" || companyType === "carrier") && companyType) || undefined
 }
 
 /** 平台操作员的组织类型查询。选客户或承运商时再出现公司，点查询后才按条件搜索。 */
@@ -50,7 +50,7 @@ export function useOrgTypeSearch(
             placeholder="请选择承运商"
             getTextFieldValue={(value) => {
               searchRef.current?.setFieldsValue({
-                companyId: value != null && value !== "" ? String(value) : undefined,
+                companyId: value != null && value !== "" ? `${value}` : undefined,
               })
             }}
           />
@@ -74,7 +74,7 @@ export function useOrgTypeSearch(
             placeholder="请选择客户"
             getTextFieldValue={(value) => {
               searchRef.current?.setFieldsValue({
-                companyId: value != null && value !== "" ? String(value) : undefined,
+                companyId: value != null && value !== "" ? `${value}` : undefined,
               })
             }}
           />
@@ -87,7 +87,7 @@ export function useOrgTypeSearch(
   const onValuesChange = useCallback(
     (changed: Record<string, unknown>) => {
       if (!("companyType" in changed)) return
-      setCompanyType(changed.companyType ? String(changed.companyType) : undefined)
+      setCompanyType(changed.companyType ? `${changed.companyType}` : undefined)
       searchRef.current?.setFieldsValue({ companyId: undefined })
     },
     [searchRef],

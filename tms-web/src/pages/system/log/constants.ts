@@ -39,7 +39,7 @@ export const CLIENT_TYPE_OPTIONS = [
 ]
 
 const BUSINESS_TYPE_LABEL: Record<string, string> = Object.fromEntries(
-  BUSINESS_TYPE_OPTIONS.map((item) => [String(item.value), item.label]),
+  BUSINESS_TYPE_OPTIONS.map((item) => [`${item.value}`, item.label]),
 )
 
 /**
@@ -50,7 +50,7 @@ const BUSINESS_TYPE_LABEL: Record<string, string> = Object.fromEntries(
  */
 export function businessTypeLabel(value?: string | number) {
   if (value == null || value === "") return "-"
-  return BUSINESS_TYPE_LABEL[String(value)] ?? String(value)
+  return BUSINESS_TYPE_LABEL[`${value}`] ?? `${value}`
 }
 
 /**
@@ -101,7 +101,8 @@ export function parseUserAgent(ua?: string | null): UaParts {
   const empty: UaParts = { version: "-", engine: "-", arch: "-", platform: "-" }
   if (!ua) return empty
   const inside = ua.match(/\(([^)]+)\)/)?.[1]
-  const platform = inside?.split(";")[0]?.trim() || "-"
+  const platformText = inside?.split(";")[0]?.trim()
+  const platform = platformText ? platformText : "-"
   const arch = /Win64|WOW64|x64|x86_64|arm64|aarch64/i.test(ua)
     ? "64 位"
     : /Android|iPhone|iPad/i.test(ua)
@@ -122,16 +123,17 @@ const LOG_TEXT_LIMIT = 8000
  * @param value 原始文本
  * @returns 用于详情展示的字符串
  */
-export function formatLogText(value?: string | null) {
+export function formatLogText(value?: string | number | null) {
   if (value == null || value === "") return "-"
-  if (value.length > LOG_TEXT_LIMIT) {
-    return `${value.slice(0, LOG_TEXT_LIMIT)}\n…（内容过长，已截断展示）`
+  const text = `${value}`
+  if (text.length > LOG_TEXT_LIMIT) {
+    return `${text.slice(0, LOG_TEXT_LIMIT)}\n…（内容过长，已截断展示）`
   }
-  const trimmed = value.trim()
-  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return value
+  const trimmed = text.trim()
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return text
   try {
     return JSON.stringify(JSON.parse(trimmed), null, 2)
   } catch {
-    return value
+    return text
   }
 }

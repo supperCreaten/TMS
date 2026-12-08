@@ -88,7 +88,7 @@ export default function LayoutTabbar() {
         {tabItems.map((item) => {
           const closable = item.key !== TABBAR_HOME_PATH && item.closable !== false;
           const active = item.key === activeKey;
-          const label = typeof item.label === "string" ? item.label : String(item.label ?? "");
+          const label = item.label;
 
           const canDrag = tabbarDraggable && item.draggable !== false;
           const icon = tabbarShowIcon ? (item as { icon?: ReactNode }).icon : null;
@@ -127,7 +127,7 @@ export default function LayoutTabbar() {
                   onClickMenu(TabActionKeys.CLOSE, item.key);
                 }}
               >
-                {label}
+                {item.display}
               </Tag>
             </div>
           );

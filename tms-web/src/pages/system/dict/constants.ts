@@ -13,5 +13,5 @@ export const DICT_STATUS_OPTIONS = [
  * @returns "0" 或 "1"
  */
 export function asDictStatus(status?: string | number) {
-  return status == null || status === "" ? "0" : String(status)
+  return status == null || status === "" ? "0" : `${status}`
 }

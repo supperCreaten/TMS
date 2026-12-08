@@ -111,7 +111,7 @@ export default function ResourceCustomer() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === 0 || row.status === "0" ? (
             <Tag theme="success" variant="light">
               启用
             </Tag>
@@ -143,7 +143,7 @@ export default function ResourceCustomer() {
                 theme="primary"
                 variant="text"
                 onClick={() =>
-                  setDialog({ visible: true, title: "修改客户", customerId: String(row.customerId) })
+                  setDialog({ visible: true, title: "修改客户", customerId: `${row.customerId}` })
                 }
               >
                 修改

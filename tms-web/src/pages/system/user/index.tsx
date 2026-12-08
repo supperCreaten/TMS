@@ -58,8 +58,8 @@ function userPageReducer(state: UserPageState, patch: Partial<UserPageState>): U
  */
 function normalizeDeptTree(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
   for (const item of list) {
-    item.deptId = String(item.deptId)
-    item.deptName = String(item.deptName ?? "")
+    item.deptId = `${item.deptId}`
+    item.deptName = `${item.deptName ?? ""}`
     if (Array.isArray(item.children) && item.children.length) {
       normalizeDeptTree(item.children as Array<Record<string, unknown>>)
     } else {
@@ -81,7 +81,7 @@ function collectDeptExpandKeys(nodes: DeptTreeNode[] = []): string[] {
     for (const node of list) {
       const children = Array.isArray(node.children) ? node.children : undefined
       if (children?.length) {
-        keys.push(String(node.deptId))
+        keys.push(`${node.deptId}`)
         walk(children)
       }
     }
@@ -99,7 +99,7 @@ function collectDeptExpandKeys(nodes: DeptTreeNode[] = []): string[] {
 function toLazyDeptNodes(list: Array<Record<string, unknown>> = []): DeptTreeNode[] {
   return markLazyChildren(list, { idKey: "deptId" }).map((item) => ({
     ...item,
-    deptName: String(item.deptName ?? ""),
+    deptName: `${item.deptName ?? ""}`,
   })) as DeptTreeNode[]
 }
 
@@ -274,7 +274,7 @@ export default function UserPage() {
       showMessage("请选择要删除的用户", "warning")
       return
     }
-    const names = rows.map((item) => item.nickName || item.userName || item.userId).join("、")
+    const names = rows.map((item) => item.nickName ?? item.userName ?? item.userId).join("、")
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
       body: `是否确认删除用户「${names}」？`,
@@ -325,7 +325,7 @@ export default function UserPage() {
         align: "center",
         minWidth: 120,
         ellipsis: true,
-        cell: ({ row }) => row.userName || row.account || "-",
+        cell: ({ row }) => row.userName ?? row.account ?? "-",
       },
       {
         title: "昵称",
@@ -348,7 +348,7 @@ export default function UserPage() {
         align: "center" as const,
         minWidth: 160,
         ellipsis: true,
-        cell: ({ row }: { row: UserRow }) => row.companyName || "-",
+        cell: ({ row }: { row: UserRow }) => row.companyName ?? "-",
       },
       {
         title: "部门",
@@ -356,7 +356,7 @@ export default function UserPage() {
         align: "center",
         minWidth: 140,
         ellipsis: true,
-        cell: ({ row }) => row.deptName || "-",
+        cell: ({ row }) => row.deptName ?? "-",
       },
       {
         title: "岗位",
@@ -364,7 +364,7 @@ export default function UserPage() {
         align: "center",
         minWidth: 120,
         ellipsis: true,
-        cell: ({ row }) => row.postName || "-",
+        cell: ({ row }) => row.postName ?? "-",
       },
       {
         title: "手机号码",
@@ -372,7 +372,7 @@ export default function UserPage() {
         align: "center",
         minWidth: 130,
         ellipsis: true,
-        cell: ({ row }) => row.phone || "-",
+        cell: ({ row }) => row.phone ?? "-",
       },
       {
         title: "启用状态",
@@ -381,7 +381,7 @@ export default function UserPage() {
         align: "center",
         cell: ({ row }) => (
           <Switch
-            value={String(row.status) === "0"}
+            value={row.status === 0 || row.status === "0"}
             onChange={async (checked) => {
               try {
                 await updateUserStatus({ userId: row.userId, status: checked ? "0" : "1" })
@@ -414,7 +414,7 @@ export default function UserPage() {
                 key: "edit",
                 label: "修改",
                 visible: permissions.includes("system:user:edit"),
-                onClick: () => openAdd(String(row.userId)),
+                onClick: () => openAdd(`${row.userId}`),
               },
               {
                 key: "delete",
@@ -431,7 +431,7 @@ export default function UserPage() {
                   dispatch({
                     resetPwdDialog: {
                       visible: true,
-                      userId: String(row.userId),
+                      userId: `${row.userId}`,
                       userName: row.nickName,
                       account: row.userName || row.account,
                     },
@@ -445,7 +445,7 @@ export default function UserPage() {
                   dispatch({
                     authDialog: {
                       visible: true,
-                      userId: String(row.userId),
+                      userId: `${row.userId}`,
                       userName: row.nickName || row.userName,
                     },
                   }),
@@ -468,10 +468,11 @@ export default function UserPage() {
     const data = context?.node?.data as { deptId?: string | number; deptName?: string } | undefined
     const raw = context?.node?.value ?? data?.deptId
     if (raw == null || raw === "") return
-    const next = String(raw)
+    const next = `${raw}`
     if (next === selectedDeptIdRef.current) return
     selectedDeptIdRef.current = next
-    selectedDeptNameRef.current = data?.deptName || (context?.node?.label != null ? String(context.node.label) : undefined)
+    const label = context?.node?.label
+    selectedDeptNameRef.current = data?.deptName ?? ((label != null && `${label}`) || undefined)
     dispatch({ selectedDeptId: next })
     void tableRef.current?.refresh({ resetCurrent: true })
   }
@@ -522,7 +523,7 @@ export default function UserPage() {
                 className="mb-3 shrink-0"
                 placeholder="请输入部门名称"
                 value={deptKeyword}
-                onChange={(value) => dispatch({ deptKeyword: String(value ?? "") })}
+                onChange={(value) => dispatch({ deptKeyword: `${value ?? ""}` })}
               />
               <div className="min-h-0 flex-1 overflow-auto">
                 {deptTreeReady ? (

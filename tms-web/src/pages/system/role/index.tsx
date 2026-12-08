@@ -86,7 +86,7 @@ export default function RolePage() {
         align: "center",
         fixed: "left",
         ellipsis: true,
-        cell: ({ row }) => row.roleCode || "-",
+        cell: ({ row }) => row.roleCode ?? "-",
       },
       {
         title: "角色名称",
@@ -102,7 +102,7 @@ export default function RolePage() {
               colKey: "companyType",
               align: "center" as const,
               width: 110,
-              cell: ({ row }: { row: RoleTableRow }) => companyTypeLabel(String(row.companyType ?? "")),
+              cell: ({ row }: { row: RoleTableRow }) => companyTypeLabel(`${row.companyType ?? ""}`),
             },
             {
               title: "公司",
@@ -110,7 +110,7 @@ export default function RolePage() {
               align: "center" as const,
               minWidth: 160,
               ellipsis: true,
-              cell: ({ row }: { row: RoleTableRow }) => (row.companyName ? String(row.companyName) : "-"),
+              cell: ({ row }: { row: RoleTableRow }) => `${row?.companyName ?? ""}` || "-",
             },
           ]
         : []),
@@ -120,7 +120,7 @@ export default function RolePage() {
         align: "center",
         minWidth: 140,
         ellipsis: true,
-        cell: ({ row }) => row.roleKey || "-",
+        cell: ({ row }) => row.roleKey ?? "-",
       },
       {
         title: "关联用户数",
@@ -136,7 +136,7 @@ export default function RolePage() {
         align: "center",
         cell: ({ row }) => (
           <Switch
-            value={String(row.status) === "0"}
+            value={row.status === 0 || row.status === "0"}
             onChange={async (checked) => {
               try {
                 await updateRoleStatus({ roleId: row.roleId, status: checked ? "0" : "1" })
@@ -164,7 +164,7 @@ export default function RolePage() {
                 key: "edit",
                 label: "修改",
                 visible: permissions.includes("system:role:edit"),
-                onClick: () => setRoleDialog({ visible: true, title: "修改角色", roleId: String(row.roleId) }),
+                onClick: () => setRoleDialog({ visible: true, title: "修改角色", roleId: `${row.roleId}` }),
               },
               {
                 key: "authUser",
@@ -173,7 +173,7 @@ export default function RolePage() {
                 onClick: () =>
                   setAuthDialog({
                     visible: true,
-                    roleId: String(row.roleId),
+                    roleId: `${row.roleId}`,
                     roleName: row.roleName,
                   }),
               },

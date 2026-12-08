@@ -121,7 +121,7 @@ export default function ResourceCarrier() {
         width: 120,
         align: "center",
         cell: ({ row }) =>
-          String(row.contractSigned) === "1" ? (
+          row.contractSigned === "1" ? (
             <span className="text-(--td-brand-color)">是</span>
           ) : (
             "否"
@@ -133,7 +133,7 @@ export default function ResourceCarrier() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === 0 || row.status === "0" ? (
             <Tag theme="success" variant="light">
               启用
             </Tag>
@@ -171,7 +171,7 @@ export default function ResourceCarrier() {
                 theme="primary"
                 variant="text"
                 onClick={() =>
-                  setDialog({ visible: true, title: "修改承运商", carrierId: String(row.carrierId) })
+                  setDialog({ visible: true, title: "修改承运商", carrierId: `${row.carrierId}` })
                 }
               >
                 修改

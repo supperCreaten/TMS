@@ -44,8 +44,8 @@ export default function AuthRole(props: AuthRoleProps) {
     const init = async () => {
       dispatch({ loading: true })
       try {
-        const detail = (await getUserDetail({ userId })) || {}
-        const companyType = detail.companyType || "platform"
+        const detail = await getUserDetail({ userId })
+        const companyType = detail?.companyType ?? "platform"
         const roleRes = await getRoleList<{ roleId: string | number; roleName: string; roleKey?: string }>({
           pageNum: 1,
           pageSize: 200,
@@ -56,11 +56,11 @@ export default function AuthRole(props: AuthRoleProps) {
         const rows = Array.isArray(roleRes?.rows) ? roleRes.rows : []
         dispatch({
           roleOptions: rows.map((item) => ({
-            roleId: String(item.roleId),
+            roleId: `${item.roleId}`,
             roleName: item.roleName,
             roleKey: item.roleKey,
           })),
-          roleIds: ((detail as { roleIds?: Array<string | number> })?.roleIds ?? []).map((id) => `${id}`),
+          roleIds: (detail?.roleIds ?? []).map((id) => `${id}`),
         })
       } finally {
         dispatch({ loading: false })
@@ -78,7 +78,7 @@ export default function AuthRole(props: AuthRoleProps) {
     try {
       await authUserRole({
         userId,
-        roleIds: roleIds.map((id) => Number(id)),
+        roleIds,
       })
       showMessage("授权成功", "success")
       onClose(true)
@@ -105,18 +105,17 @@ export default function AuthRole(props: AuthRoleProps) {
           placeholder="请选择角色"
           value={roleIds}
           options={roleOptions.map((item) => ({
-            label: item.roleKey ? `${item.roleName}（${item.roleKey}）` : item.roleName,
+            label: (item?.roleKey && `${item?.roleName ?? ""}（${item.roleKey}）`) || item?.roleName,
             value: item.roleId,
           }))}
           scroll={{ type: "virtual" }}
           onChange={(value) =>
             dispatch({
-              roleIds: (Array.isArray(value) ? value : []).flatMap((id) => {
-                if (typeof id === "string" || typeof id === "number" || typeof id === "bigint") {
-                  const text = `${id}`
-                  return text ? [text] : []
-                }
-                return []
+              roleIds: ((Array.isArray(value) && value) || (value != null && [value]) || []).flatMap((id) => {
+                if (id == null || id === "" || id === true || id === false) return []
+                if (Array.isArray(id) || (id as { label?: unknown }).label != null) return []
+                const text = `${id}`
+                return (text && [text]) || []
               }),
             })
           }

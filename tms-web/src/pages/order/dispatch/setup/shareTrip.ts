@@ -10,7 +10,7 @@ import type { DispatchCargoRow } from "../constants"
 
 function sameId(left?: string | number, right?: string | number) {
   if (left == null || left === "" || right == null || right === "") return false
-  return String(left) === String(right)
+  return left === right || `${left}` === `${right}`
 }
 
 /**

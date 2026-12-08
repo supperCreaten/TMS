@@ -89,7 +89,7 @@ export function shouldShowFrameFields(menuType?: string) {
  * @returns 后端 isCache 字符串
  */
 export function keepAliveToIsCache(keepAlive?: string) {
-  return keepAlive === "1" ? "0" : "1"
+  return (keepAlive === "1" && "0") || "1"
 }
 
 /**
@@ -99,5 +99,5 @@ export function keepAliveToIsCache(keepAlive?: string) {
  * @returns 表单 keepAlive 选项值
  */
 export function isCacheToKeepAlive(isCache?: string | number) {
-  return isCache == null || isCache === "0" || isCache === 0 ? "1" : "0"
+  return ((isCache == null || isCache === "0" || isCache === 0) && "1") || "0"
 }

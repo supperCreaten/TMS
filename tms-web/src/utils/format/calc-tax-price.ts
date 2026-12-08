@@ -23,7 +23,7 @@ function formatPrice(value: number) {
  */
 function isEmpty(value: unknown): boolean {
   if (value == null || value === "") return true;
-  const str = String(value);
+  const str = `${value}`;
   if (str.endsWith(".")) return true;
   return Number.isNaN(Number(str));
 }

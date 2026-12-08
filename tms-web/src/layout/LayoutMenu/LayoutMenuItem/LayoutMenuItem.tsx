@@ -32,8 +32,8 @@ function LayoutMenuItem<T extends MenuNode = MenuItemType>({
               disabled={disabled}
               onClick={() => {
                 // onChange 在 value 未变时不触发；子路由下父菜单已激活再点需靠 onClick 回列表
-                if (activeValue != null && String(key) === String(activeValue)) {
-                  onItemClick?.(String(key))
+                if (activeValue != null && key === activeValue) {
+                  onItemClick?.(key)
                 }
               }}
             />

@@ -128,7 +128,7 @@ export default function ImportDialog(props: ImportDialogProps) {
   /** 根据导入结果中的 Base64 下载错误明细 Excel */
   const handleDownloadErrorLog = () => {
     if (!result?.errorFileBase64) return
-    downloadBase64File(result.errorFileBase64, result.errorFileName || "导入错误明细.xlsx")
+    downloadBase64File(result.errorFileBase64, result?.errorFileName || "导入错误明细.xlsx")
   }
 
   /** 校验扩展名并本地保留文件，阻止自动上传 */
@@ -189,7 +189,7 @@ export default function ImportDialog(props: ImportDialogProps) {
     try {
       const formData = new FormData()
       formData.append("file", file)
-      formData.append("partialCommit", String(partialCommit))
+      formData.append("partialCommit", `${partialCommit}`)
       const data = await importFile(formData)
       setResult(data)
       const imported = (data.successCount ?? 0) > 0

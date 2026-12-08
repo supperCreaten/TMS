@@ -98,7 +98,7 @@ export default function PostPage() {
               colKey: "companyType",
               align: "center" as const,
               width: 110,
-              cell: ({ row }: { row: PostRow }) => companyTypeLabel(String(row.companyType ?? "")),
+              cell: ({ row }: { row: PostRow }) => companyTypeLabel(`${row.companyType ?? ""}`),
             },
             {
               title: "公司",
@@ -106,7 +106,7 @@ export default function PostPage() {
               align: "center" as const,
               minWidth: 160,
               ellipsis: true,
-              cell: ({ row }: { row: PostRow }) => row.companyName || "-",
+              cell: ({ row }: { row: PostRow }) => row.companyName ?? "-",
             },
           ]
         : []),
@@ -122,7 +122,7 @@ export default function PostPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === 0 || row.status === "0" ? (
             <Tag theme="primary" variant="light">
               正常
             </Tag>
@@ -143,7 +143,7 @@ export default function PostPage() {
               <Button
                 theme="primary"
                 variant="text"
-                onClick={() => setDialog({ visible: true, title: "修改岗位", postId: String(row.postId) })}
+                onClick={() => setDialog({ visible: true, title: "修改岗位", postId: `${row.postId}` })}
               >
                 修改
               </Button>

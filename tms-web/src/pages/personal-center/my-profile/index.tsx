@@ -3,6 +3,7 @@ import { uploadUserAvatar } from "@/api/user"
 import ContentSection from "@/components/ContentSection"
 import type { RootState } from "@/store"
 import { setUserInfo } from "@/store/modules/user"
+import { pickFormValues } from "@/utils/form"
 import { resolvePublicUrl } from "@/utils/image"
 import { showMessage, useAppDispatch } from "@/utils/methods"
 import InputText from "@/components/InputText"
@@ -36,8 +37,10 @@ const { TabPanel } = Tabs
  * @param value 原始值
  * @returns 文本；null/undefined 为空串
  */
-function asText(value: unknown) {
-  return typeof value === "string" ? value.trim() : value == null ? "" : String(value).trim()
+function filled(value?: string | number | null) {
+  if (value == null) return undefined
+  const text = `${value}`.trim()
+  return text || undefined
 }
 
 /**
@@ -46,12 +49,12 @@ function asText(value: unknown) {
  * @param value 时间字符串或可被 Date 解析的值
  * @returns 格式化结果；无效时回退原字符串
  */
-function formatDateTime(value: unknown) {
-  const text = asText(value)
+function formatDateTime(value?: string | null) {
+  const text = value?.trim() ?? ""
   if (!text) return ""
   const date = new Date(text)
   if (Number.isNaN(date.getTime())) return text
-  const pad = (n: number) => String(n).padStart(2, "0")
+  const pad = (n: number) => `${n}`.padStart(2, "0")
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
@@ -61,11 +64,11 @@ function formatDateTime(value: unknown) {
  * @param roleName 接口返回的角色名字符串
  * @returns 非空角色名数组
  */
-function splitRoles(roleName: unknown) {
-  return asText(roleName)
+function splitRoles(roleName?: string | null) {
+  return (roleName ?? "")
     .split(/[,，]/)
     .map((item) => item.trim())
-    .filter(Boolean)
+    .filter((item) => item)
 }
 
 const cardClassName =
@@ -106,14 +109,14 @@ export default function MyProfilePage() {
   const [cropOpen, setCropOpen] = useState(false)
   const [avatarBroken, setAvatarBroken] = useState(false)
 
-  const account = asText(userInfo.account) || asText(userInfo.userName)
-  const nickName = asText(userInfo.nickName) || account || "用户"
-  const phone = asText(userInfo.phone)
-  const email = asText(userInfo.email)
-  const companyName = asText(userInfo.companyName)
-  const deptName = asText(userInfo.deptName)
-  const postName = asText(userInfo.postName)
-  const createTime = formatDateTime(userInfo.createTime)
+  const account = filled(userInfo?.account) ?? filled(userInfo?.userName) ?? ""
+  const nickName = filled(userInfo?.nickName) ?? filled(account) ?? "用户"
+  const phone = filled(userInfo?.phone) ?? ""
+  const email = filled(userInfo?.email) ?? ""
+  const companyName = filled(userInfo?.companyName) ?? ""
+  const deptName = filled(userInfo?.deptName) ?? ""
+  const postName = filled(userInfo?.postName) ?? ""
+  const createTime = formatDateTime(userInfo?.createTime)
   /**
    * 将角色名称拆为标签列表。
    *
@@ -121,9 +124,9 @@ export default function MyProfilePage() {
    */
   const roles = useMemo(() => splitRoles(userInfo.roleName), [userInfo.roleName])
   const avatarUrl =
-    resolvePublicUrl(userInfo.avatar) ||
-    resolvePublicUrl(userInfo.fullAvatar) ||
-    resolvePublicUrl(fallbackAvatar) ||
+    resolvePublicUrl(userInfo?.avatar) ??
+    resolvePublicUrl(userInfo?.fullAvatar) ??
+    resolvePublicUrl(fallbackAvatar) ??
     fallbackAvatar
 
   useEffect(() => {
@@ -131,19 +134,24 @@ export default function MyProfilePage() {
   }, [avatarUrl])
 
   useEffect(() => {
-    profileForm.setFieldsValue({
-      nickName: asText(userInfo.nickName),
-      phone: asText(userInfo.phone),
-      email: asText(userInfo.email),
-      sex: asText(userInfo.sex) || "男",
-    })
+    profileForm.setFieldsValue(
+      pickFormValues(
+        { nickName: "", phone: "", email: "", sex: "男" },
+        {
+          nickName: filled(userInfo?.nickName),
+          phone: filled(userInfo?.phone),
+          email: filled(userInfo?.email),
+          sex: filled(userInfo?.sex),
+        },
+      ),
+    )
   }, [profileForm, userInfo])
 
   /**
    * 拉取最新用户信息并写入 Redux。
    */
   const refreshUserInfo = async () => {
-    const next = (await getUserInfo()) || {}
+    const next = (await getUserInfo()) ?? {}
     dispatch(setUserInfo(next))
   }
 
@@ -357,7 +365,7 @@ export default function MyProfilePage() {
                 </h2>
               </div>
               <div className="profile-panel-body px-5 pt-2 pb-7">
-                <Tabs value={activeTab} onChange={(value) => setUi({ activeTab: String(value) })}>
+                <Tabs value={activeTab} onChange={(value) => setUi({ activeTab: `${value}` })}>
                   <TabPanel value="basic" label="基本资料">
                     <div className="profile-form-wrap mt-4.5 max-w-155 rounded-[14px] border border-[rgb(15_23_42/5%)] bg-[linear-gradient(180deg,#fcfdff_0%,#f7fafc_100%)] px-6 pt-6 pb-5 shadow-[inset_0_1px_0_rgb(255_255_255/80%)]">
                       <p className="mb-4.5 mt-0 text-[13px] leading-[1.6] text-slate-500">

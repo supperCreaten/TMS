@@ -98,9 +98,9 @@ export default function useTableQuery<T extends TableRowData>(
             : {}),
         })
         if (!isLatest()) return
-        const rows = data?.rows || []
+        const rows = data?.rows ?? []
         setDataSource(rows)
-        setTotal(Number(data.total) || 0)
+        setTotal(data?.total ?? 0)
       } finally {
         if (isLatest()) setLoading(false)
       }

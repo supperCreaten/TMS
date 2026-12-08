@@ -63,13 +63,13 @@ const EMPTY_OCCUPIED_DRIVERS = new Set<string>()
 
 function toDispatchCargoRow(item: OrderCargoItem, index: number): DispatchCargoRow {
   return {
-    id: String(item.cargoId ?? item.id ?? `cargo-${index}`),
-    cargoId: item.cargoId != null ? String(item.cargoId) : undefined,
-    cargoName: item.cargoName || "-",
-    quantity: item.quantity != null ? String(item.quantity) : "-",
-    weight: item.weight != null ? String(item.weight) : "-",
-    unitText: item.unitText || "-",
-    unit: item.unit || "-",
+    id: `${item.cargoId ?? item.id ?? `cargo-${index}`}`,
+    cargoId: (item?.cargoId != null && `${item.cargoId}`) || undefined,
+    cargoName: item?.cargoName || "-",
+    quantity: `${item?.quantity ?? "-"}`,
+    weight: `${item?.weight ?? "-"}`,
+    unitText: item?.unitText || "-",
+    unit: item?.unit || "-",
     vehicleType: "不限",
     vehicleLength: "不限",
   }
@@ -85,7 +85,7 @@ const SummaryItem = memo(function SummaryItem(props: { label: string; value?: st
   return (
     <div className="dispatch-setup__item">
       <span className="dispatch-setup__label">{label}：</span>
-      <span className="dispatch-setup__value">{value == null || value === "" ? "-" : value}</span>
+      <span className="dispatch-setup__value">{`${value ?? ""}` || "-"}</span>
     </div>
   )
 })
@@ -134,7 +134,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
       .then(([res, occupiedIds, vehiclePage]) => {
         if (cancelled || requestId !== orderRequestIdRef.current) return
         setDetail(res ?? null)
-        setOccupiedDriverIds(new Set((occupiedIds ?? []).map((id) => String(id))))
+        setOccupiedDriverIds(new Set((occupiedIds ?? []).map((id) => `${id}`)))
         setIdleVehicles(Array.isArray(vehiclePage?.rows) ? vehiclePage.rows : [])
         const cargoList = Array.isArray(res?.cargoList) ? res.cargoList : []
         setCargoRows(cargoList.map((item, index) => toDispatchCargoRow(item, index)))
@@ -180,7 +180,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    */
 
   const commitCargoPatch = useCallback((rowId: string | number, patch: Record<string, string>) => {
-    setCargoRows((prev) => prev.map((row) => (row.id === String(rowId) ? { ...row, ...patch } : row)))
+    setCargoRows((prev) => prev.map((row) => (row.id === `${rowId}` ? { ...row, ...patch } : row)))
   }, [])
 
   /**
@@ -191,7 +191,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    */
 
   const commitAssignPatch = useCallback((rowId: string | number, patch: Partial<DispatchCargoRow>) => {
-    setCargoRows((prev) => applySharedTrip(prev, String(rowId), patch))
+    setCargoRows((prev) => applySharedTrip(prev, `${rowId}`, patch))
   }, [])
 
   /**
@@ -264,7 +264,8 @@ export default function DispatchSetup(props: DispatchSetupProps) {
           if (val == null || val === "") {
             return { result: false, message: "请输入报价", type: "error" as const }
           }
-          if (Number(val) <= 0) {
+          const amount = +`${val}`
+          if (!(amount > 0)) {
             return { result: false, message: "报价须大于 0", type: "error" as const }
           }
           return true
@@ -290,12 +291,12 @@ export default function DispatchSetup(props: DispatchSetupProps) {
     if (isAssign) {
       const missingVehicle = rows.find((row) => row.vehicleId == null || row.vehicleId === "")
       if (missingVehicle) {
-        MessagePlugin.warning(`请为「${missingVehicle.cargoName || "货物"}」选择车辆`)
+        MessagePlugin.warning(`请为「${missingVehicle.cargoName ?? "货物"}」选择车辆`)
         return false
       }
       const missingDriver = rows.find((row) => row.driverId == null || row.driverId === "")
       if (missingDriver) {
-        MessagePlugin.warning(`「${missingDriver.cargoName || "货物"}」绑定司机不可用，请另选本趟司机`)
+        MessagePlugin.warning(`「${missingDriver.cargoName ?? "货物"}」绑定司机不可用，请另选本趟司机`)
         return false
       }
     }
@@ -338,7 +339,8 @@ export default function DispatchSetup(props: DispatchSetupProps) {
 
   const contactText = useMemo(() => {
     if (!detail) return "-"
-    return [detail.senderName, maskPhone(String(detail.senderPhone ?? ""))].filter(Boolean).join(" ") || "-"
+    const text = [detail?.senderName, maskPhone(detail?.senderPhone)].filter((part) => part != null && part !== "").join(" ")
+    return text || "-"
   }, [detail])
 
   /**
@@ -362,7 +364,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    */
 
   const totalWeightText = useMemo(() => {
-    if (detail?.totalWeight == null || detail.totalWeight === "") return "-"
+    if (detail?.totalWeight == null) return "-"
     return `${detail.totalWeight} kg`
   }, [detail?.totalWeight])
   /**
@@ -371,7 +373,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    * @returns Tag theme
    */
 
-  const statusTheme = useMemo(() => getOrderStatusTagTheme(String(detail?.orderStatus ?? "")), [detail?.orderStatus])
+  const statusTheme = useMemo(() => getOrderStatusTagTheme(detail?.orderStatus), [detail?.orderStatus])
 
   /**
    * 弹窗底部操作按钮
@@ -408,25 +410,25 @@ export default function DispatchSetup(props: DispatchSetupProps) {
       <Loading loading={loading} showOverlay>
         <div className="dispatch-setup__summary">
           <div className="dispatch-setup__summary-head">
-            <span className="dispatch-setup__order-no">{String(detail?.orderNo ?? "-")}</span>
+            <span className="dispatch-setup__order-no">{detail?.orderNo ?? "-"}</span>
             <Tag theme={statusTheme} variant="light">
-              {String(detail?.orderStatusText ?? "-")}
+              {detail?.orderStatusText ?? "-"}
             </Tag>
             <span className="dispatch-setup__meta">
-              下单时间：{String(detail?.createTime ?? detail?.orderTime ?? "-")}
+              下单时间：{detail?.createTime ?? detail?.orderTime ?? "-"}
             </span>
           </div>
           <div className="dispatch-setup__grid">
             <SummaryItem label="起运地" value={originText} />
             <SummaryItem label="目的地" value={destinationText} />
-            <SummaryItem label="客户期望送达时间" value={String(detail?.expectArriveTime ?? "-")} />
+            <SummaryItem label="客户期望送达时间" value={detail?.expectArriveTime ?? "-"} />
             <SummaryItem label="总重量" value={totalWeightText} />
             <SummaryItem label="联系人" value={contactText} />
           </div>
           {detail?.remark ? (
             <div className="dispatch-setup__remark">
               <span className="dispatch-setup__label">订单备注：</span>
-              <span className="dispatch-setup__value">{String(detail.remark)}</span>
+              <span className="dispatch-setup__value">{detail.remark}</span>
             </div>
           ) : null}
         </div>

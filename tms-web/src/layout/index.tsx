@@ -42,11 +42,10 @@ export default function LayoutContainer() {
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
   /** 水印文案优先取账号、用户名、昵称，均无则回退为固定标识 */
   const watermarkText = useMemo(() => {
-    const candidates = [userInfo.account, userInfo.userName, userInfo.nickName];
-    for (const value of candidates) {
-      if (typeof value === "string" && value.trim()) return value.trim();
-    }
-    return "tms";
+    const name = [userInfo?.account, userInfo?.userName, userInfo?.nickName]
+      .map((value) => value?.trim())
+      .find((value) => value);
+    return name ?? "tms";
   }, [userInfo]);
   /** 按深浅色主题生成水印样式配置 */
   const watermarkContent = useMemo(

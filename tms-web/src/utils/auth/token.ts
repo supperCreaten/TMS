@@ -21,7 +21,7 @@ const COOKIE_OPTS = {
  * @returns token 字符串；不存在时返回空串
  */
 export function getAccessToken(): string {
-  return Cookies.get("accessToken") || "";
+  return Cookies.get("accessToken") ?? "";
 }
 
 function clearAccessTokenCookies() {

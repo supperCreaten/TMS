@@ -67,7 +67,7 @@ export default function DictPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === 0 || row.status === "0" ? (
             <Tag theme="primary" variant="light">
               正常
             </Tag>
@@ -89,7 +89,7 @@ export default function DictPage() {
               <Button
                 theme="primary"
                 variant="text"
-                onClick={() => setDialog({ visible: true, title: "修改字典", dictId: String(row.dictId) })}
+                onClick={() => setDialog({ visible: true, title: "修改字典", dictId: `${row.dictId}` })}
               >
                 修改
               </Button>

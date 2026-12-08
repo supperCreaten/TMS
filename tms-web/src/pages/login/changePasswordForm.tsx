@@ -22,7 +22,7 @@ const { FormItem } = Form;
 export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordFormProps) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const password = (Form.useWatch("password", form) as string) || "";
+  const password = (Form.useWatch("password", form) as string | undefined) ?? "";
 
   const rules: FormRules<ChangePasswordFormValues> = {
     account: [{ required: true, message: "请输入账号", type: "error" }],
@@ -63,12 +63,8 @@ export default function ChangePasswordForm({ onBackToLogin }: ChangePasswordForm
       form.reset();
       onBackToLogin?.();
     } catch (err) {
-      const msg =
-        (err as { msg?: string; message?: string; response?: { data?: { msg?: string } } })
-          ?.response?.data?.msg ||
-        (err as { msg?: string; message?: string })?.msg ||
-        (err as { message?: string })?.message ||
-        "修改密码失败，请稍后重试";
+      const error = err as { msg?: string; message?: string; response?: { data?: { msg?: string } } }
+      const msg = error?.response?.data?.msg ?? error?.msg ?? error?.message ?? "修改密码失败，请稍后重试"
       showMessage(msg, "error");
     } finally {
       setLoading(false);

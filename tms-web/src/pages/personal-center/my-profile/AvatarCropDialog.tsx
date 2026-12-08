@@ -83,7 +83,7 @@ async function urlToFile(url: string, filename: string) {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`load failed: ${res.status}`)
   const blob = await res.blob()
-  return new File([blob], filename, { type: blob.type || "image/png" })
+  return new File([blob], filename, { type: blob?.type || "image/png" })
 }
 
 function drawCheckerboard(ctx: CanvasRenderingContext2D, size: number) {

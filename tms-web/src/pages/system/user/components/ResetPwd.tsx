@@ -17,7 +17,7 @@ const PASSWORD_RULES: FormRule[] = [
   { min: 6, message: "密码长度不能少于6位" },
   { max: 20, message: "密码长度不能超过20位" },
   {
-    validator: (val) => validatePasswordStrength(String(val ?? "")).ok,
+    validator: (val) => validatePasswordStrength(`${val ?? ""}`).ok,
     message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
   },
 ]
@@ -32,9 +32,9 @@ export default function ResetPwd(props: ResetPwdProps) {
   const { visible, userId, userName, account, onClose } = props
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
-  const password = (Form.useWatch("password", form) as string) || ""
+  const password = (Form.useWatch("password", form) as string | undefined) ?? ""
 
-  const displayName = userName || account || userId || "-"
+  const displayName = userName ?? account ?? userId ?? "-"
 
   /**
    * 确认密码校验规则（与「新密码」字段一致）。

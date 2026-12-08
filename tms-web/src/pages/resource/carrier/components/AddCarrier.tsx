@@ -7,6 +7,7 @@ import BasicForm from "@/components/BasicForm"
 import InputText from "@/components/InputText"
 import LayoutTitle from "@/components/LayoutTitle"
 import type { AddCarrierProps, CarrierDetail, CarrierFormValues, FormConfig } from "@/interface"
+import { pickFormValues } from "@/utils/form"
 import { showMessage } from "@/utils/methods"
 import FileUrlUpload from "../../components/FileUrlUpload"
 import { CARRIER_LEVEL_OPTIONS, CARRIER_TYPE_OPTIONS, COOP_STATUS_OPTIONS, SETTLE_TYPE_OPTIONS } from "../../constants"
@@ -16,10 +17,41 @@ type CarrierFormModel = Omit<CarrierFormValues, "region" | "contractSigned"> & {
   contractSigned?: boolean | string
 }
 
+const CARRIER_FIELDS = [
+  "carrierName",
+  "shortName",
+  "legalPerson",
+  "carrierType",
+  "carrierLevel",
+  "taxRegNo",
+  "region",
+  "companyAddress",
+  "companyEmail",
+  "businessLicenseNo",
+  "businessLicenseUrl",
+  "roadPermitNo",
+  "roadPermitUrl",
+  "contactName",
+  "contactPhone",
+  "contactDept",
+  "contactTitle",
+  "contactEmail",
+  "contactWechat",
+  "invoiceTitle",
+  "taxNo",
+  "bankName",
+  "bankAccountName",
+  "bankAccountNo",
+  "contractExpireDate",
+  "contractFileUrl",
+  "remark",
+] as const
+
 const initialValues: CarrierFormModel = {
   status: "0",
   settleType: "monthly",
   contractSigned: true,
+  ...Object.fromEntries(CARRIER_FIELDS.map((key) => [key, undefined])),
 }
 
 /**
@@ -55,13 +87,11 @@ function joinCsv(value?: string[]) {
  */
 
 function mapDetailToForm(data?: CarrierDetail): CarrierFormModel {
-  return {
-    ...initialValues,
-    ...data,
-    region: splitCsv(data?.region),
-    status: data?.status != null ? String(data.status) : "0",
-    contractSigned: data?.contractSigned == null ? true : String(data.contractSigned) === "1",
-  }
+  const next = pickFormValues(initialValues, data, { skip: ["region", "contractSigned"] })
+  next.region = splitCsv(data?.region)
+  next.status = `${next.status ?? "0"}`
+  next.contractSigned = data?.contractSigned == null || data?.contractSigned === "1"
+  return next
 }
 
 export type { AddCarrierProps } from "@/interface"
@@ -318,7 +348,7 @@ export default function AddCarrier(props: AddCarrierProps) {
         contractForm.setFieldsValue({ ...initialValues })
         if (!isEdit || !carrierId) return
         const data = await getCarrierDetail(carrierId)
-        const formValues = mapDetailToForm(data || {})
+        const formValues = mapDetailToForm(data ?? {})
         baseInfoForm.setFieldsValue(formValues)
         contactForm.setFieldsValue(formValues)
         financeForm.setFieldsValue(formValues)
@@ -346,7 +376,7 @@ export default function AddCarrier(props: AddCarrierProps) {
       const values = [baseInfoForm, contactForm, financeForm, contractForm]
         .map((form) => form.getFieldsValue(true))
         .reduce((acc, curr) => ({ ...acc, ...curr }), {}) as CarrierFormModel
-      const signed = values.contractSigned === true || String(values.contractSigned) === "1"
+      const signed = values.contractSigned === true || values.contractSigned === "1"
       const payload: Record<string, unknown> = {
         ...(isEdit && carrierId ? { carrierId } : {}),
         ...values,

@@ -33,7 +33,7 @@ export function isBoundDriverFree(vehicle: VehicleRow, occupiedDriverIds: Readon
   const boundId = vehicle.driverId
   if (boundId == null || boundId === "") return false
   if (!isIdleDriver(vehicle.driverStatus)) return false
-  return !occupiedDriverIds.has(String(boundId))
+  return !occupiedDriverIds.has(`${boundId}`)
 }
 
 /**
@@ -57,10 +57,10 @@ function sortByOptionOrder(values: string[], options: Array<{ value: string }>) 
 export function buildGrabCascadeOptions(): CascadeOption[] {
   return DISPATCH_VEHICLE_TYPE_OPTIONS.map((type) => ({
     label: type.label,
-    value: String(type.value),
+    value: `${type.value}`,
     children: DISPATCH_VEHICLE_LENGTH_OPTIONS.map((length) => ({
       label: length.label,
-      value: String(length.value),
+      value: `${length.value}`,
     })),
   }))
 }
@@ -74,7 +74,8 @@ export function buildGrabCascadeOptions(): CascadeOption[] {
  */
 
 function leafLabel(vehicle: VehicleRow, boundDriverFree: boolean) {
-  const plate = vehicle.plateNo?.trim() || `车辆${vehicle.vehicleId}`
+  const plateText = vehicle.plateNo?.trim()
+  const plate = plateText || `车辆${vehicle?.vehicleId}`
   const driver = vehicle.driverName?.trim()
   if (!driver) return `未绑定司机（${plate}）`
   if (boundDriverFree) return `${driver}（${plate}）`
@@ -101,7 +102,7 @@ export function buildAssignCascadeOptions(
     const length = vehicle.vehicleLength?.trim()
     if (!type || !length) continue
     const boundDriverFree = isBoundDriverFree(vehicle, occupiedDriverIds)
-    metaByVehicleId.set(String(vehicle.vehicleId), { vehicle, boundDriverFree })
+    metaByVehicleId.set(`${vehicle.vehicleId}`, { vehicle, boundDriverFree })
     if (!grouped.has(type)) grouped.set(type, new Map())
     const byLength = grouped.get(type)!
     if (!byLength.has(length)) byLength.set(length, [])
@@ -120,7 +121,7 @@ export function buildAssignCascadeOptions(
           const aFree = isBoundDriverFree(a, occupiedDriverIds) ? 0 : 1
           const bFree = isBoundDriverFree(b, occupiedDriverIds) ? 0 : 1
           if (aFree !== bFree) return aFree - bFree
-          return String(a.driverName || a.plateNo || "").localeCompare(String(b.driverName || b.plateNo || ""), "zh-CN")
+          return `${a.driverName ?? a.plateNo ?? ""}`.localeCompare(`${b.driverName ?? b.plateNo ?? ""}`, "zh-CN")
         })
         return {
           label: length,
@@ -129,7 +130,7 @@ export function buildAssignCascadeOptions(
             const boundDriverFree = isBoundDriverFree(vehicle, occupiedDriverIds)
             return {
               label: leafLabel(vehicle, boundDriverFree),
-              value: String(vehicle.vehicleId),
+              value: `${vehicle.vehicleId}`,
             }
           }),
         }

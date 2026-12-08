@@ -32,7 +32,7 @@ type MenuTableRow = MenuRow & {
  */
 function normalizeMenuTree(list: MenuTableRow[] = []): MenuTableRow[] {
   for (const item of list) {
-    item.menuId = String(item.menuId) as MenuTableRow["menuId"]
+    item.menuId = `${item.menuId}` as MenuTableRow["menuId"]
     if (Array.isArray(item.children) && item.children.length) {
       normalizeMenuTree(item.children)
     } else {
@@ -126,14 +126,14 @@ export default function MenuPage() {
         minWidth: 140,
         align: "center",
         ellipsis: true,
-        cell: ({ row }) => row.perms || "—",
+        cell: ({ row }) => row.perms ?? "—",
       },
       {
         title: "类型",
         colKey: "menuType",
         width: 88,
         align: "center",
-        cell: ({ row }) => (row.menuType ? MENU_TYPE_LABEL[row.menuType] : undefined) ?? "—",
+        cell: ({ row }) => (row?.menuType && MENU_TYPE_LABEL[row.menuType]) || "—",
       },
       {
         title: "状态",
@@ -141,7 +141,7 @@ export default function MenuPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === 0 || row.status === "0" ? (
             <Tag theme="primary" variant="light">
               正常
             </Tag>
@@ -165,7 +165,7 @@ export default function MenuPage() {
                 label: "修改",
                 visible: permissions.includes("system:menu:edit"),
                 onClick: () =>
-                  setDialog({ visible: true, title: "修改菜单", menuId: String(row.menuId) }),
+                  setDialog({ visible: true, title: "修改菜单", menuId: `${row.menuId}` }),
               },
               {
                 key: "add",
@@ -175,7 +175,7 @@ export default function MenuPage() {
                   setDialog({
                     visible: true,
                     title: "新增菜单",
-                    menuId: String(row.menuId),
+                    menuId: `${row.menuId}`,
                     parentName: row.menuName,
                   }),
               },
@@ -232,7 +232,7 @@ export default function MenuPage() {
    * @param row 当前展开行
    */
   const loadChildMenus = useCallback(async (row: MenuTableRow) => {
-    const key = String(row.menuId)
+    const key = `${row.menuId}`
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
     loadingChildrenRef.current.add(key)
     try {
@@ -306,7 +306,7 @@ export default function MenuPage() {
           columns={columns}
           showPagination={false}
           request={async (params) => {
-            const keyword = String(params.menuName ?? "").trim()
+            const keyword = `${params.menuName ?? ""}`.trim()
             if (keyword) {
               const data = await getMenus(params)
               const rows = normalizeMenuTree(Array.isArray(data) ? (data as MenuTableRow[]) : [])

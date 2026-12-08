@@ -20,7 +20,7 @@ export function markLazyChildren<T extends Record<string, unknown>>(
     const hasChildren = Boolean(item[hasChildrenKey])
     const next: Record<string, unknown> = {
       ...item,
-      [idKey]: id == null ? id : String(id),
+      [idKey]: (id != null && `${id}`) || id,
     }
     if (Array.isArray(nested) && nested.length) {
       next[childrenKey] = markLazyChildren(nested as T[], options)

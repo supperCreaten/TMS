@@ -52,15 +52,11 @@ export type DispatchCargoRow = {
  * @param list 省市区文案数组
  * @returns 展示文案
  */
-export function formatRegionText(list?: unknown) {
-  if (!Array.isArray(list) || list.length === 0) return "-"
+export function formatRegionText(list?: Array<string | number | null | undefined>) {
+  if (!list?.length) return "-"
   const texts = list.flatMap((item) => {
-    if (item == null) return []
-    if (typeof item === "string" || typeof item === "number" || typeof item === "bigint" || typeof item === "boolean") {
-      const text = `${item}`
-      return text ? [text] : []
-    }
-    return []
+    if (item == null || item === "") return []
+    return [`${item}`]
   })
   return texts.length ? texts.join(" · ") : "-"
 }
@@ -71,9 +67,9 @@ export function formatRegionText(list?: unknown) {
  * @param phone 手机号
  * @returns 脱敏后的号码
  */
-export function maskPhone(phone?: string) {
-  if (!phone) return ""
-  const raw = String(phone)
+export function maskPhone(phone?: string | number | null) {
+  if (phone == null || phone === "") return ""
+  const raw = `${phone}`
   if (raw.length < 7) return raw
   return `${raw.slice(0, 3)}****${raw.slice(-4)}`
 }

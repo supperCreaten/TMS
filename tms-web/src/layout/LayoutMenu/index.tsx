@@ -112,7 +112,7 @@ export default function LayoutMenu({ mode = "vertical", handleMenuSelect, menus 
   /** TDesign Menu 选中变化时转发到布局级菜单导航 */
   const onMenuChange = useCallback(
     (value: string | number) => {
-      handleMenuSelect?.(String(value), mode as MenuMode)
+      handleMenuSelect?.(`${value}`, mode as MenuMode)
     },
     [handleMenuSelect, mode],
   )

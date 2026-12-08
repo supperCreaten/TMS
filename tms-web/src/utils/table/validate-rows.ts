@@ -17,14 +17,13 @@ export type {
 
 function isEmptyValue(value: unknown) {
   if (value == null) return true
-  if (typeof value === "string") return value.trim() === ""
   if (Array.isArray(value)) return value.length === 0
-  return false
+  return `${value}`.trim() === ""
 }
 
 function resolveRequiredMessage(rule: TableFieldRule<TableRowData>) {
-  if (typeof rule.required === "string") return rule.required
-  return `${rule.field}不能为空`
+  if (!rule.required || rule.required === true) return `${rule.field}不能为空`
+  return rule.required
 }
 
 /**

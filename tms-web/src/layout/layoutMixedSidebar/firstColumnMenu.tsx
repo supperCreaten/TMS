@@ -60,7 +60,7 @@ export default function FirstColumnMenu({
                 <li key={item.key} className="mb-1">
                   <button
                     type="button"
-                    title={String(item.label ?? item.meta?.title ?? "")}
+                    title={item.meta?.title ?? ""}
                     className={clsx(
                       "box-border flex w-full cursor-pointer flex-col items-center justify-center gap-1 border border-solid px-1 py-2.5 text-center transition-colors",
                       "rounded-[8px] text-[12px] leading-[1.2] font-normal",

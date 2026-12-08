@@ -180,7 +180,17 @@ export default function ThemeSetting() {
         <span>圆角</span>
         <span className="tabular-nums text-td-text-placeholder">{themeRadius}px</span>
       </div>
-      <Slider min={0} max={16} step={1} value={themeRadius} onChange={(value) => setThemeRadius(Number(value))} />
+      <Slider
+        min={0}
+        max={16}
+        step={1}
+        value={themeRadius}
+        onChange={(value) => {
+          const next = Array.isArray(value) ? value[0] : value
+          if (next == null) return
+          setThemeRadius(next)
+        }}
+      />
     </>
   )
 }

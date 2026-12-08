@@ -3,6 +3,7 @@ import type { TabStateType } from "@/store/modules/tabs";
 
 export type TabRenderItem = TabStateType & {
   icon?: ReactNode;
+  display: ReactNode;
 };
 
 /**
@@ -19,7 +20,8 @@ export function useTabItems(openTabs: Map<string, TabStateType>) {
         return {
           ...item,
           icon: withIcon.icon,
-          label: item.newTabTitle ?? item.label,
+          label: item.label,
+          display: item.newTabTitle ?? item.label,
         } as TabRenderItem;
       }),
     [openTabs],

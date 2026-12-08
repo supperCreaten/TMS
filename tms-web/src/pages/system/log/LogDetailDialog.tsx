@@ -41,7 +41,7 @@ function renderField(field: LogDetailField) {
   }
   return (
     <pre className="m-0 max-h-40 overflow-auto whitespace-pre-wrap break-all font-sans text-[13px] leading-5">
-      {formatLogText(field.value == null ? "" : String(field.value))}
+      {formatLogText(field.value)}
     </pre>
   )
 }

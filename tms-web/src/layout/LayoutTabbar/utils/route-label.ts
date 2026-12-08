@@ -8,11 +8,13 @@ import { isValidElement } from "react";
  * @returns 用于标签展示的纯文本
  */
 export function extractRouteLabel(routeTitle: ReactNode | undefined): string {
-  if (routeTitle == null) return "";
+  if (routeTitle == null || routeTitle === false || routeTitle === true) return "";
   if (isValidElement(routeTitle)) {
-    return `${(routeTitle as ReactElement<{ children?: ReactNode }>).props?.children ?? ""}`;
+    const children = (routeTitle as ReactElement<{ children?: ReactNode }>).props?.children;
+    if (children == null || children === false || children === true || isValidElement(children)) return "";
+    return `${children}`;
   }
-  return typeof routeTitle === "string" ? routeTitle : `${routeTitle}`;
+  return `${routeTitle}`;
 }
 
 /**

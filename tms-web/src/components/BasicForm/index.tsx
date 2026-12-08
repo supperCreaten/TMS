@@ -66,7 +66,7 @@ function renderFieldListItem(
   return (
     <Col
       {...(colProps ?? DEFAULT_FORM_COL)}
-      key={String(itemName)}
+      key={`${itemName}`}
       className={clsx("basic-form__col", colProps?.className)}
     >
       {bare ? (

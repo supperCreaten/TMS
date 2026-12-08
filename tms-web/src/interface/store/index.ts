@@ -1,4 +1,5 @@
 import type store from "@/store"
+import type { SessionUser } from "@/interface/common"
 import type { MenuItemType } from "@/interface/menu"
 
 export type AppDispatch = typeof store.dispatch
@@ -11,7 +12,7 @@ export interface MenuInitialState {
 }
 
 export interface UserInfoPayload {
-  userInfo: Record<string, unknown>
+  userInfo: SessionUser
   permissions: string[]
   roles: string[]
 }

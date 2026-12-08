@@ -63,7 +63,7 @@ export const CARGO_TABLE_RULES: TableFieldRule<CargoRow>[] = [
     required: "数量不能为空",
     validator: (value) => {
       if (value == null || value === "") return undefined
-      return formartPositiveInteger(String(value)) === String(value) ? undefined : "数量不能为空"
+      return formartPositiveInteger(`${value}`) === `${value}` ? undefined : "数量不能为空"
     },
   },
   { field: "unit", required: "单位不能为空" },
@@ -89,13 +89,13 @@ export function getOrderStatusTagTheme(status?: string) {
 export function toCargoRow(item: OrderCargoItem): CargoRow {
   return {
     id: item.cargoId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    cargoName: item?.cargoName || "",
-    cargoType: item?.cargoType || "",
-    cargoTypeText: item?.cargoTypeText || "",
-    quantity: item?.quantity || "",
-    unit: item?.unit || "",
-    unitText: item?.unitText || "",
-    weight: item?.weight || "",
+    cargoName: item?.cargoName ?? "",
+    cargoType: item?.cargoType ?? "",
+    cargoTypeText: item?.cargoTypeText ?? "",
+    quantity: item?.quantity ?? "",
+    unit: item?.unit ?? "",
+    unitText: item?.unitText ?? "",
+    weight: item?.weight ?? "",
   }
 }
 
@@ -138,8 +138,9 @@ export function calcCargoTotals(rows: CargoRow[]): CargoTotals {
  */
 export function formatCargoTotal(value: number, decimalPlaces?: number) {
   if (!Number.isFinite(value) || value === 0) return "0"
-  if (decimalPlaces == null) return String(NP.round(value, 0))
-  return trimTrailingZeros(NP.round(value, decimalPlaces).toFixed(decimalPlaces)) || "0"
+  if (decimalPlaces == null) return `${NP.round(value, 0)}`
+  const text = trimTrailingZeros(NP.round(value, decimalPlaces).toFixed(decimalPlaces))
+  return text || "0"
 }
 
 /**

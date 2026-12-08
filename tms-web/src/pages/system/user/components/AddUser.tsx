@@ -9,6 +9,7 @@ import PasswordStrength from "@/components/PasswordStrength"
 import { validatePasswordStrength } from "@/components/PasswordStrength/validate"
 import type { AddUserProps, FormConfig, UserDetail, UserFormValues } from "@/interface"
 import type { RootState } from "@/store"
+import { pickFormValues } from "@/utils/form"
 import { showMessage } from "@/utils/methods"
 import { UserCompanyField, UserDeptField, UserPostField, UserRoleField } from "./AddUserFields"
 
@@ -30,10 +31,21 @@ const ORG_TYPE_OPTIONS = [
 ]
 
 const initialValues: UserFormValues = {
+  nickName: undefined,
+  deptId: undefined,
+  deptName: undefined,
+  phone: undefined,
+  email: undefined,
+  account: undefined,
+  password: undefined,
   sex: "男",
   status: "0",
+  postId: undefined,
   roleIds: [],
   remark: "",
+  companyType: "platform",
+  companyId: undefined,
+  companyName: undefined,
 }
 
 type AddUserState = {
@@ -50,28 +62,21 @@ function addUserReducer(state: AddUserState, patch: Partial<AddUserState>): AddU
   return { ...state, ...patch }
 }
 
-function asOptionValue(value?: string | number, fallback = "") {
-  return value == null || value === "" ? fallback : `${value}`
-}
-
 function mapDetailToForm(data?: UserDetail): UserFormValues {
-  return {
-    nickName: data?.nickName,
-    deptId: data?.deptId != null && data.deptId !== "" ? String(data.deptId) : undefined,
-    deptName: data?.deptName,
-    phone: data?.phone,
-    email: data?.email,
-    account: data?.account || data?.userName,
-    password: undefined,
-    sex: data?.sex || "男",
-    status: asOptionValue(data?.status, "0"),
-    postId: data?.postId != null && data.postId !== "" ? String(data.postId) : undefined,
-    roleIds: (data?.roleIds ?? []).map((id) => String(id)),
-    remark: data?.remark ?? "",
-    companyType: data?.companyType || "platform",
-    companyId: data?.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
-    companyName: data?.companyName,
-  }
+  const next = pickFormValues(
+    initialValues,
+    {
+      ...data,
+      account: data?.account || data?.userName,
+      roleIds: data?.roleIds?.map((id) => `${id}`),
+    },
+    { skip: ["password"] },
+  )
+  next.deptId != null && next.deptId !== "" && (next.deptId = `${next.deptId}`)
+  next.postId != null && next.postId !== "" && (next.postId = `${next.postId}`)
+  next.companyId != null && next.companyId !== "" && (next.companyId = `${next.companyId}`)
+  next.status = `${next.status ?? "0"}`
+  return next
 }
 
 /**
@@ -81,7 +86,7 @@ function mapDetailToForm(data?: UserDetail): UserFormValues {
  * @returns 密码强度条；密码为空时不渲染
  */
 function PasswordStrengthTips({ form }: { form: ReturnType<typeof Form.useForm>[0] }) {
-  const password = (Form.useWatch("password", form) as string) || ""
+  const password = (Form.useWatch("password", form) as string | undefined) ?? ""
   if (!password) return null
   return <PasswordStrength password={password} />
 }
@@ -100,9 +105,9 @@ export default function AddUser(props: AddUserProps) {
   const [state, dispatch] = useReducer(addUserReducer, initialAddUserState)
   const { loading, submitting } = state
   const isEdit = Boolean(userId) && title.includes("修改")
-  const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
+  const loginOrgType = useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform"
   const isPlatformOperator = loginOrgType !== "customer" && loginOrgType !== "carrier"
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const showOrgType = isPlatformOperator
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
@@ -123,7 +128,7 @@ export default function AddUser(props: AddUserProps) {
             { max: 20, message: "密码长度不能超过20位" },
             {
               validator: (val: unknown) =>
-                !val || validatePasswordStrength(String(val)).ok,
+                !val || validatePasswordStrength(`${val}`).ok,
               message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
             },
           ]
@@ -132,7 +137,7 @@ export default function AddUser(props: AddUserProps) {
             { min: 6, message: "密码长度不能少于6位" },
             { max: 20, message: "密码长度不能超过20位" },
             {
-              validator: (val: unknown) => validatePasswordStrength(String(val ?? "")).ok,
+              validator: (val: unknown) => validatePasswordStrength(`${val ?? ""}`).ok,
               message: "密码强度过弱，请包含大小写字母、数字或特殊字符",
             },
           ],
@@ -272,9 +277,9 @@ export default function AddUser(props: AddUserProps) {
         loadedOrgType.current = "platform"
 
         if (!isEdit || !userId) return
-        const detail = (await getUserDetail({ userId })) || {}
+        const detail = await getUserDetail({ userId })
         form.setFieldsValue(mapDetailToForm(detail))
-        loadedOrgType.current = detail.companyType || "platform"
+        loadedOrgType.current = detail?.companyType ?? "platform"
       } finally {
         dispatch({ loading: false })
       }
@@ -307,7 +312,7 @@ export default function AddUser(props: AddUserProps) {
       prevOrgId.current = undefined
       return
     }
-    const current = selectedOrgId ? String(selectedOrgId) : undefined
+    const current = (selectedOrgId && `${selectedOrgId}`) || undefined
     if (prevOrgId.current && prevOrgId.current !== current) {
       form.setFieldsValue({ deptId: undefined, deptName: undefined, postId: undefined, roleIds: [] })
     }
@@ -323,7 +328,7 @@ export default function AddUser(props: AddUserProps) {
     dispatch({ submitting: true })
     try {
       const values = form.getFieldsValue(true) as UserFormValues
-      const selectedType = values.companyType || (isEdit ? loadedOrgType.current : companyType)
+      const selectedType = values.companyType || (isEdit && loadedOrgType.current) || companyType
       const payload: Record<string, unknown> = {
         ...(isEdit && userId ? { userId } : {}),
         nickName: values.nickName?.trim(),
@@ -333,16 +338,16 @@ export default function AddUser(props: AddUserProps) {
         email: values.email?.trim() || undefined,
         account: values.account?.trim(),
         userName: values.account?.trim(),
-        sex: values.sex || "男",
+        sex: values.sex ?? "男",
         status: values.status ?? "0",
         postId: values.postId ?? "",
-        roleIds: (values.roleIds ?? []).map((id) => Number(id)),
+        roleIds: values.roleIds ?? [],
         remark: values.remark ?? "",
       }
       if (isPlatformOperator) {
         payload.companyType = selectedType
         payload.companyId =
-          selectedType === "customer" || selectedType === "carrier" ? Number(values.companyId) : 0
+          selectedType === "customer" || selectedType === "carrier" ? values.companyId : 0
       }
       if (!isEdit || values.password) {
         payload.password = values.password

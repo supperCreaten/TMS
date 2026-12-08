@@ -5,6 +5,7 @@ import BasicDialog from "@/components/BasicDialog"
 import BasicForm from "@/components/BasicForm"
 import InputText from "@/components/InputText"
 import type { AddDictProps, DictDetail, DictItem, FormConfig, FormFieldListOperation, FormFieldListRow } from "@/interface"
+import { pickFormValues } from "@/utils/form"
 import { showMessage } from "@/utils/methods"
 import { DICT_STATUS_OPTIONS, asDictStatus } from "../constants"
 import "./AddDict.css"
@@ -12,6 +13,8 @@ import "./AddDict.css"
 const { FormItem } = Form
 
 const initialValues = {
+  dictName: undefined as string | undefined,
+  dictCode: undefined as string | undefined,
   status: "0",
   remark: "",
   items: [] as DictItem[],
@@ -156,10 +159,8 @@ export default function AddDict(props: AddDictProps) {
         if (!isEdit || !dictId) return
         const data = (await getDictDetail(dictId)) as DictDetail
         form.setFieldsValue({
-          dictName: data?.dictName,
-          dictCode: data?.dictCode,
+          ...pickFormValues(initialValues, data, { skip: ["items"] }),
           status: asDictStatus(data?.status),
-          remark: data?.remark ?? "",
           items: mapItems(data?.items),
         })
       } finally {

@@ -7,6 +7,7 @@ import BasicForm from "@/components/BasicForm"
 import InputText from "@/components/InputText"
 import LayoutTitle from "@/components/LayoutTitle"
 import type { AddCustomerProps, CustomerDetail, CustomerFormValues, FormConfig } from "@/interface"
+import { pickFormValues } from "@/utils/form"
 import { showMessage } from "@/utils/methods"
 import FileUrlUpload from "../../components/FileUrlUpload"
 import {
@@ -23,10 +24,38 @@ type CustomerFormModel = Omit<CustomerFormValues, "customerTags" | "region"> & {
   region?: string[]
 }
 
+const CUSTOMER_FIELDS = [
+  "customerName",
+  "shortName",
+  "industry",
+  "customerTags",
+  "customerSource",
+  "salesUserName",
+  "region",
+  "companyAddress",
+  "businessLicenseNo",
+  "businessLicenseUrl",
+  "contactName",
+  "contactPhone",
+  "contactDept",
+  "contactTitle",
+  "contactEmail",
+  "contactWechat",
+  "creditLimit",
+  "payPeriodDays",
+  "invoiceTitle",
+  "taxNo",
+  "bankName",
+  "bankAccountName",
+  "bankAccountNo",
+  "remark",
+] as const
+
 const initialValues: CustomerFormModel = {
   status: "0",
   customerLevel: "normal",
   settleType: "monthly",
+  ...Object.fromEntries(CUSTOMER_FIELDS.map((key) => [key, undefined])),
 }
 
 /**
@@ -62,13 +91,11 @@ function joinCsv(value?: string[]) {
  */
 
 function mapDetailToForm(data?: CustomerDetail): CustomerFormModel {
-  return {
-    ...initialValues,
-    ...data,
-    region: splitCsv(data?.region),
-    customerTags: splitCsv(data?.customerTags),
-    status: data?.status != null ? String(data.status) : "0",
-  }
+  const next = pickFormValues(initialValues, data, { skip: ["region", "customerTags"] })
+  next.region = splitCsv(data?.region)
+  next.customerTags = splitCsv(data?.customerTags)
+  next.status = `${next.status ?? "0"}`
+  return next
 }
 
 export type { AddCustomerProps } from "@/interface"
@@ -315,7 +342,7 @@ export default function AddCustomer(props: AddCustomerProps) {
         financeForm.setFieldsValue({ ...initialValues })
         if (!isEdit || !customerId) return
         const data = await getCustomerDetail(customerId)
-        const formValues = mapDetailToForm(data || {})
+        const formValues = mapDetailToForm(data ?? {})
         baseInfoForm.setFieldsValue(formValues)
         contactForm.setFieldsValue(formValues)
         financeForm.setFieldsValue(formValues)

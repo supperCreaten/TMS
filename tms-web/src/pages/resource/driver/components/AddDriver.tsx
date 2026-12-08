@@ -16,7 +16,7 @@ import {
   MOBILE_RULES,
   resolveCompanyFields,
 } from "../../constants"
-import { mergeFormValues, resetForms, setFormsValues } from "@/utils/form"
+import { pickFormValues, mergeFormValues, resetForms, setFormsValues } from "@/utils/form"
 
 export type { AddDriverProps } from "@/interface"
 
@@ -169,8 +169,8 @@ export default function AddDriver(props: AddDriverProps) {
       const data = await getDriverDetail(driverId).finally(() => {
         setLoading(false)
       })
-      const values = { ...(data || {}) }
-      if (values.status != null) values.status = String(values.status)
+      const values = pickFormValues({ ...(data ?? {}), status: "0" }, data)
+      values.status = `${values.status ?? "0"}`
       setFormsValues([
         { form: baseInfoForm, values },
         { form: credentialForm, values },

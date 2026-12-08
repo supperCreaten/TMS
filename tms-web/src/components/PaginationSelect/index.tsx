@@ -34,10 +34,13 @@ type OptValue = string | number
  * @returns 非空的选项值列表
  */
 function toValues(value: SelectValue<SelectOption> | undefined): OptValue[] {
-  if (value == null || value === "") return []
-  return (Array.isArray(value) ? value : [value]).filter(
-    (v): v is OptValue => typeof v === "string" || typeof v === "number",
-  )
+  if (value == null || value === "" || value === true || value === false) return []
+  const list = Array.isArray(value) ? value : [value]
+  return list.flatMap((item) => {
+    if (item == null || item === "" || item === true || item === false) return []
+    if (Array.isArray(item) || (item as SelectOption).label != null) return []
+    return [item]
+  })
 }
 
 /**
@@ -118,7 +121,7 @@ export default function PaginationSelect<T extends object, IdKey extends keyof T
     const current = toValues(value)
     if (!fallbackLabel || current.length !== 1) return page
     const selectedValue = current[0]
-    if (page.some((item) => item.value === selectedValue || String(item.value) === String(selectedValue))) return page
+    if (page.some((item) => item.value === selectedValue || `${item.value}` === `${selectedValue}`)) return page
     return [
       {
         label: fallbackLabel,

@@ -88,18 +88,11 @@ export const DRIVER_STATUS_OPTIONS = [
  * @returns Tag theme
  */
 export function getDriverStatusTagTheme(status?: string | number) {
-  switch (String(status ?? "")) {
-    case "0":
-      return "success" as const
-    case "1":
-      return "warning" as const
-    case "3":
-      return "primary" as const
-    case "4":
-      return "danger" as const
-    default:
-      return "default" as const
-  }
+  if (status === 0 || status === "0") return "success" as const
+  if (status === 1 || status === "1") return "warning" as const
+  if (status === 3 || status === "3") return "primary" as const
+  if (status === 4 || status === "4") return "danger" as const
+  return "default" as const
 }
 
 /** 合作状态 */

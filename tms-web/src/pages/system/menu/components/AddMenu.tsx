@@ -6,6 +6,7 @@ import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import BasicForm from "@/components/BasicForm"
 import { createIconList } from "@/icons"
 import type { AddMenuProps, FormConfig, MenuDetail, MenuFormValues, MenuTreeNode } from "@/interface"
+import { pickFormValues } from "@/utils/form"
 import { showMessage } from "@/utils/methods"
 import { markLazyChildren } from "@/utils/tree/lazy"
 import {
@@ -28,18 +29,18 @@ export type { MenuTreeNode } from "@/interface"
 const SELECT_SCROLL = { type: "virtual" as const }
 
 const initialValues: MenuFormValues = {
+  parentId: "0",
+  parentName: "主类目",
   menuType: MENU_TYPE.DIRECTORY,
+  icon: undefined,
+  menuName: undefined,
+  orderNum: 0,
+  path: undefined,
+  perms: undefined,
   isFrame: "1",
   hidden: "0",
   keepAlive: "1",
   status: "0",
-  orderNum: 0,
-  parentId: "0",
-  parentName: "主类目",
-}
-
-function asOptionValue(value?: string | number, fallback = "0") {
-  return value == null || value === "" ? fallback : `${value}`
 }
 
 function toLazyMenuNodes(list: MenuTreeNode[] = []): MenuTreeNode[] {
@@ -60,21 +61,17 @@ function hideColHalf(hidden: boolean, span = 6): FormConfig["colProps"] {
 }
 
 function mapDetailToForm(data?: MenuDetail): MenuFormValues {
-  const parentId = data?.parentId != null && data.parentId !== "" ? String(data.parentId) : "0"
-  return {
-    parentId,
-    parentName: data?.parentName || (parentId === "0" ? "主类目" : ""),
-    menuType: data?.menuType ?? "",
-    icon: data?.icon || undefined,
-    menuName: data?.menuName,
-    orderNum: data?.orderNum ?? 0,
-    path: data?.path || undefined,
-    perms: data?.perms || undefined,
-    isFrame: asOptionValue(data?.isFrame, "1"),
-    hidden: asOptionValue(data?.visible ?? data?.hidden, "0"),
-    status: asOptionValue(data?.status, "0"),
-    keepAlive: isCacheToKeepAlive(data?.isCache ?? data?.keepAlive),
-  }
+  const next = pickFormValues(initialValues, {
+    ...data,
+    hidden: data?.visible ?? data?.hidden,
+  })
+  next.parentId = `${next.parentId ?? "0"}`
+  next.parentName = data?.parentName || (next.parentId === "0" && "主类目") || ""
+  next.isFrame = `${next.isFrame ?? "1"}`
+  next.hidden = `${next.hidden ?? "0"}`
+  next.status = `${next.status ?? "0"}`
+  next.keepAlive = isCacheToKeepAlive(data?.isCache ?? data?.keepAlive)
+  return next
 }
 
 function buildSubmitPayload(values?: MenuFormValues, menuId?: string) {
@@ -309,12 +306,12 @@ export default function AddMenu(props: AddMenuProps) {
       setLoading(true)
       try {
         if (menuId && title === "新增菜单") {
-          form.setFieldsValue({ parentId: String(menuId), parentName: parentName || "" })
+          form.setFieldsValue({ parentId: `${menuId}`, parentName: parentName ?? "" })
           return
         }
         if (!isEdit || !menuId) return
         const data = await getMenuDetail({ menuId })
-        form.setFieldsValue(mapDetailToForm(data || {}))
+        form.setFieldsValue(mapDetailToForm(data ?? {}))
       } finally {
         setLoading(false)
       }

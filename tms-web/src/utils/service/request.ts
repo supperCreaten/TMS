@@ -60,16 +60,13 @@ function getErrorMessage(error: unknown, fallback = DEFAULT_ERROR_MSG) {
     message?: string;
     response?: { data?: { msg?: string } };
   };
-  return e.response?.data?.msg || e.msg || e.message || fallback;
+  return e.response?.data?.msg ?? e.msg ?? e.message ?? fallback;
 }
 
 /** 走 service；refresh 401 由 isRefreshRequest 直接 logout，不再触发二次刷新 */
 async function refreshAccessToken() {
   // 拦截器解包后，data 即为 accessToken 字符串
-  const accessToken = await (service.get(REFRESH_URL) as Promise<unknown>).then((res) => {
-    if (typeof res === "string") return res;
-    return (res as ApiBody)?.data;
-  });
+  const accessToken = await (service.get(REFRESH_URL) as Promise<string | undefined>);
   if (!accessToken) {
     throw new Error("刷新 access token 失败");
   }
@@ -97,7 +94,7 @@ export async function tryRestoreSession(): Promise<boolean> {
         timeout: 1000 * 15,
       });
       if (data?.code !== 200) return false;
-      const accessToken = typeof data.data === "string" ? data.data : "";
+      const accessToken = data?.data ?? "";
       if (!accessToken) return false;
       setAccessToken(accessToken);
       return true;
@@ -166,7 +163,7 @@ service.interceptors.request.use(
     if (config.data instanceof FormData) {
       // 交给浏览器/axios 生成带 boundary 的 multipart；勿手写 multipart/form-data
       config.headers.delete("Content-Type");
-      config.timeout = Math.max(config.timeout || 0, FORM_DATA_MIN_TIMEOUT);
+      config.timeout = Math.max(config.timeout ?? 0, FORM_DATA_MIN_TIMEOUT);
     }
     return config;
   },

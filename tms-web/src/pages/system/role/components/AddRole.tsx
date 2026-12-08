@@ -7,6 +7,7 @@ import BasicForm from "@/components/BasicForm"
 import OrgCompanySelect from "@/components/OrgCompanySelect"
 import type { AddRoleProps, AddRoleState as AddRoleStateBase, FormConfig, MenuTreeNode } from "@/interface"
 import type { RootState } from "@/store"
+import { pickFormValues } from "@/utils/form"
 import { showMessage } from "@/utils/methods"
 import { ORG_TYPE_OPTIONS, isPlatformOperator } from "@/utils/org"
 import InputText from "@/components/InputText"
@@ -14,10 +15,22 @@ import { getRoleMenuTree } from "../menuTreeCache"
 
 export type { AddRoleProps } from "@/interface"
 
+const initialRoleValues = {
+  roleCode: undefined as string | undefined,
+  roleKey: undefined as string | undefined,
+  roleName: undefined as string | undefined,
+  status: true,
+  roleSort: 0,
+  remark: undefined as string | undefined,
+  companyType: "platform",
+  companyId: undefined as string | undefined,
+  companyName: undefined as string | undefined,
+}
+
 function toMenuIds(keys: Array<string | number>): string[] {
   return keys.flatMap((key) => {
     const text = `${key}`
-    return text ? [text] : []
+    return (text && [text]) || []
   })
 }
 
@@ -37,10 +50,10 @@ function collectExpandKeys(
   result: Set<string> = new Set(),
 ): Set<string> {
   for (const node of nodes) {
-    const id = String(node.menuId)
+    const id = `${node.menuId}`
     const children = Array.isArray(node.children) ? node.children : []
     if (checked.has(id) || children.some((child) => hasCheckedDescendant(child, checked))) {
-      parentIds.forEach((pid) => result.add(String(pid)))
+      parentIds.forEach((pid) => result.add(`${pid}`))
       result.add(id)
     }
     if (children.length) {
@@ -51,7 +64,7 @@ function collectExpandKeys(
 }
 
 function hasCheckedDescendant(node: MenuTreeNode, checked: Set<string>): boolean {
-  if (checked.has(String(node.menuId))) return true
+  if (checked.has(`${node.menuId}`)) return true
   const children = Array.isArray(node.children) ? node.children : []
   return children.some((child) => hasCheckedDescendant(child, checked))
 }
@@ -87,9 +100,9 @@ export default function AddRole(props: AddRoleProps) {
   const [state, dispatch] = useReducer(addRoleReducer, initialAddRoleState)
   const { menuTree, checkedKeys, expandedKeys, treeLoading, loading, submitting } = state
   const isEdit = title === "修改角色"
-  const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
+  const loginOrgType = useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform"
   const platform = isPlatformOperator(loginOrgType)
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
   const loadedOrgType = useRef("platform")
   const prevOrgType = useRef(companyType)
@@ -182,8 +195,8 @@ export default function AddRole(props: AddRoleProps) {
   const loadMenuConfig = useCallback(async (tree: MenuTreeNode[]) => {
     if (!roleId) return
     try {
-      const res = (await getMenuConfig({ roleId })) || {}
-      const keys = (res.checkedKeys ?? []).map((id) => String(id))
+      const res = (await getMenuConfig({ roleId })) ?? {}
+      const keys = (res.checkedKeys ?? []).map((id) => `${id}`)
       const expandSet = collectExpandKeys(tree, new Set(keys))
       dispatch({
         checkedKeys: keys,
@@ -208,19 +221,15 @@ export default function AddRole(props: AddRoleProps) {
           dispatch({ checkedKeys: [], expandedKeys: [] })
           return
         }
-        const data = (await getRoleDetail({ roleId })) || {}
-        loadedOrgType.current = data.companyType || "platform"
-        form.setFieldsValue({
-          roleCode: data.roleCode,
-          roleKey: data.roleKey,
-          roleName: data.roleName,
-          status: data.status === 0 || data.status === "0",
-          roleSort: data.roleSort ?? data.orderNum ?? 0,
-          remark: data.remark,
-          companyType: data.companyType || "platform",
-          companyId: data.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
-          companyName: data.companyName,
+        const data = await getRoleDetail({ roleId })
+        loadedOrgType.current = data?.companyType ?? "platform"
+        const next = pickFormValues(initialRoleValues, {
+          ...data,
+          status: data?.status === 0 || data?.status === "0",
+          roleSort: data?.roleSort ?? data?.orderNum,
         })
+        next.companyId != null && next.companyId !== "" && (next.companyId = `${next.companyId}`)
+        form.setFieldsValue(next)
         await loadMenuConfig(tree)
       } finally {
         dispatch({ loading: false })
@@ -264,7 +273,7 @@ export default function AddRole(props: AddRoleProps) {
         companyType?: string
         companyId?: string
       }
-      const selectedType = values.companyType || (isEdit ? loadedOrgType.current : companyType)
+      const selectedType = values.companyType || (isEdit && loadedOrgType.current) || companyType
       const params: Record<string, unknown> = {
         roleName: values.roleName,
         roleKey: values.roleKey?.trim(),
@@ -276,7 +285,7 @@ export default function AddRole(props: AddRoleProps) {
       if (platform) {
         params.companyType = selectedType
         params.companyId =
-          selectedType === "customer" || selectedType === "carrier" ? Number(values.companyId) : 0
+          selectedType === "customer" || selectedType === "carrier" ? values.companyId : 0
       }
       if (isEdit) {
         // 编辑不改角色编码，权限字符随表单提交

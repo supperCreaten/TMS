@@ -182,7 +182,7 @@ export function findRootMenuByPath(
  * @returns 带 icon 的菜单树；无可见项时返回 undefined
  */
 export function addMenuIcon(data: MenuItemType[]): MenuItemType[] | undefined {
-  const menuList = data?.filter((v) => !v.hidden) || [];
+  const menuList = data?.filter((v) => !v.hidden) ?? [];
   if (!menuList?.length) return;
   return menuList?.map((item) => {
     const temp: MenuItemType & { icon: React.ReactNode } = { ...item, icon: null };
@@ -206,7 +206,7 @@ export function getPathToMenuTitle(menuList: MenuItemType[], url: string): strin
     if (cur.key === url) {
       pre = cur.label as string;
     } else {
-      const childTitle = getPathToMenuTitle(cur.children || [], url);
+      const childTitle = getPathToMenuTitle(cur.children ?? [], url);
       if (childTitle) {
         pre = childTitle;
       }

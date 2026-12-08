@@ -8,6 +8,7 @@ import LazyNameTreeSelect from "@/components/LazyNameTreeSelect"
 import OrgCompanySelect from "@/components/OrgCompanySelect"
 import type { AddDeptProps, DeptDetail, DeptFormValues, DeptTreeNode, FormConfig } from "@/interface"
 import type { RootState } from "@/store"
+import { pickFormValues } from "@/utils/form"
 import { showMessage } from "@/utils/methods"
 import { ORG_TYPE_OPTIONS, isPlatformOperator, orgScopeQuery } from "@/utils/org"
 import { markLazyChildren } from "@/utils/tree/lazy"
@@ -25,13 +26,15 @@ const ROOT_DEPT_TREE: DeptTreeNode[] = [{ deptId: "0", deptName: "主类目", ch
 const initialValues: DeptFormValues = {
   parentId: "0",
   parentName: "主类目",
+  deptName: undefined,
   orderNum: 0,
+  leader: undefined,
+  phone: undefined,
+  email: undefined,
   status: "0",
   companyType: "platform",
-}
-
-function asOptionValue(value?: string | number, fallback = "0") {
-  return value == null || value === "" ? fallback : `${value}`
+  companyId: undefined,
+  companyName: undefined,
 }
 
 function toLazyDeptNodes(list: DeptTreeNode[] = []): DeptTreeNode[] {
@@ -44,20 +47,12 @@ async function loadDeptChildren(parentId: string | number, org?: Record<string, 
 }
 
 function mapDetailToForm(data?: DeptDetail): DeptFormValues {
-  const parentId = data?.parentId != null && data.parentId !== "" ? String(data.parentId) : "0"
-  return {
-    parentId,
-    parentName: data?.parentName || (parentId === "0" ? "主类目" : ""),
-    deptName: data?.deptName,
-    orderNum: data?.orderNum ?? 0,
-    leader: data?.leader || undefined,
-    phone: data?.phone || undefined,
-    email: data?.email || undefined,
-    status: asOptionValue(data?.status, "0"),
-    companyType: data?.companyType || "platform",
-    companyId: data?.companyId != null && data.companyId !== "" ? String(data.companyId) : undefined,
-    companyName: data?.companyName,
-  }
+  const next = pickFormValues(initialValues, data)
+  next.parentId = `${next.parentId ?? "0"}`
+  next.parentName = data?.parentName || (next.parentId === "0" && "主类目") || ""
+  next.companyId != null && next.companyId !== "" && (next.companyId = `${next.companyId}`)
+  next.status = `${next.status ?? "0"}`
+  return next
 }
 
 export type { AddDeptProps } from "@/interface"
@@ -76,7 +71,7 @@ function ParentDeptField({
   form: ReturnType<typeof Form.useForm>[0]
   platform: boolean
 }) {
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const watchedParentId = Form.useWatch("parentId", form) as string | undefined
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
@@ -109,9 +104,9 @@ export default function AddDept(props: AddDeptProps) {
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = Boolean(deptId) && title.includes("修改")
-  const loginOrgType = String(useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform")
+  const loginOrgType = useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform"
   const platform = isPlatformOperator(loginOrgType)
-  const companyType = (Form.useWatch("companyType", form) as string) || "platform"
+  const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
   const loadedOrgType = useRef("platform")
   const prevOrgType = useRef(companyType)
@@ -209,12 +204,12 @@ export default function AddDept(props: AddDeptProps) {
         form.setFieldsValue({ ...initialValues })
         loadedOrgType.current = "platform"
         if (parentId && !isEdit) {
-          form.setFieldsValue({ parentId, parentName: parentName || "" })
+          form.setFieldsValue({ parentId, parentName: parentName ?? "" })
         }
         if (!isEdit || !deptId) return
         const data = await getDeptDetail({ deptId })
-        form.setFieldsValue(mapDetailToForm(data || {}))
-        loadedOrgType.current = data?.companyType || "platform"
+        form.setFieldsValue(mapDetailToForm(data ?? {}))
+        loadedOrgType.current = data?.companyType ?? "platform"
       } finally {
         setLoading(false)
       }
@@ -244,7 +239,7 @@ export default function AddDept(props: AddDeptProps) {
     setSubmitting(true)
     try {
       const values = form.getFieldsValue(true) as DeptFormValues
-      const selectedType = values.companyType || (isEdit ? loadedOrgType.current : companyType)
+      const selectedType = values.companyType || (isEdit && loadedOrgType.current) || companyType
       const payload: Record<string, unknown> = {
         ...(isEdit && deptId ? { deptId } : {}),
         parentId: values.parentId ?? "0",
@@ -259,7 +254,7 @@ export default function AddDept(props: AddDeptProps) {
       if (platform && !isEdit) {
         payload.companyType = selectedType
         payload.companyId =
-          selectedType === "customer" || selectedType === "carrier" ? Number(values.companyId) : 0
+          selectedType === "customer" || selectedType === "carrier" ? values.companyId : 0
       }
       if (isEdit) {
         await updateDept(payload)

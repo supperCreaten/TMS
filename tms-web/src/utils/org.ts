@@ -65,16 +65,19 @@ export function orgScopeQuery(platform: boolean, companyType?: string, companyId
 export function pickListOrg(
   platform: boolean,
   loginOrgId: string | number | undefined,
-  fields: Record<string, unknown> = {},
+  fields: { companyType?: unknown; companyId?: unknown } = {},
 ) {
   if (!platform) {
     return loginOrgId != null && loginOrgId !== "" ? { companyId: loginOrgId } : {}
   }
-  const companyType = typeof fields.companyType === "string" ? fields.companyType : ""
+  const companyType =
+    fields.companyType === "platform" || fields.companyType === "customer" || fields.companyType === "carrier"
+      ? fields.companyType
+      : ""
   if (companyType === "customer" || companyType === "carrier") {
     const selected = fields.companyId
-    if (selected == null || selected === "") return { companyType }
-    return { companyType, companyId: selected }
+    if (selected == null || selected === "" || selected === true || selected === false) return { companyType }
+    return { companyType, companyId: selected as string | number }
   }
   if (companyType === "platform") return { companyType: "platform" }
   return {}

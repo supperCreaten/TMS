@@ -33,8 +33,8 @@ type DeptTableRow = DeptRow & {
  */
 function normalizeDeptTree(list: DeptTableRow[] = []): DeptTableRow[] {
   for (const item of list) {
-    item.deptId = String(item.deptId) as DeptTableRow["deptId"]
-    item.parentId = item.parentId != null ? (String(item.parentId) as DeptTableRow["parentId"]) : undefined
+    item.deptId = `${item.deptId}` as DeptTableRow["deptId"]
+    item.parentId = (item?.parentId != null && (`${item.parentId}` as DeptTableRow["parentId"])) || undefined
     if (Array.isArray(item.children) && item.children.length) {
       normalizeDeptTree(item.children)
     } else {
@@ -119,14 +119,14 @@ export default function DeptPage() {
               colKey: "companyType",
               width: 110,
               align: "center" as const,
-              cell: ({ row }: { row: DeptTableRow }) => companyTypeLabel(String(row.companyType ?? "")),
+              cell: ({ row }: { row: DeptTableRow }) => companyTypeLabel(`${row.companyType ?? ""}`),
             },
             {
               title: "公司",
               colKey: "companyName",
               minWidth: 160,
               ellipsis: true,
-              cell: ({ row }: { row: DeptTableRow }) => (row.companyName ? String(row.companyName) : "-"),
+              cell: ({ row }: { row: DeptTableRow }) => `${row?.companyName ?? ""}` || "-",
             },
           ]
         : []),
@@ -142,7 +142,7 @@ export default function DeptPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === 0 || row.status === "0" ? (
             <Tag theme="primary" variant="light">
               正常
             </Tag>
@@ -164,7 +164,7 @@ export default function DeptPage() {
                 key: "edit",
                 label: "修改",
                 visible: permissions.includes("system:dept:edit"),
-                onClick: () => setDialog({ visible: true, title: "修改部门", deptId: String(row.deptId) }),
+                onClick: () => setDialog({ visible: true, title: "修改部门", deptId: `${row.deptId}` }),
               },
               {
                 key: "add",
@@ -174,7 +174,7 @@ export default function DeptPage() {
                   setDialog({
                     visible: true,
                     title: "添加部门",
-                    parentId: String(row.deptId),
+                    parentId: `${row.deptId}`,
                     parentName: row.deptName,
                   }),
               },
@@ -231,7 +231,7 @@ export default function DeptPage() {
    * @param row 当前展开的行
    */
   const loadChildDepts = useCallback(async (row: DeptTableRow) => {
-    const key = String(row.deptId)
+    const key = `${row.deptId}`
     if ((row.children as unknown) !== true || loadingChildrenRef.current.has(key)) return
     loadingChildrenRef.current.add(key)
     try {
@@ -305,7 +305,7 @@ export default function DeptPage() {
           columns={columns}
           showPagination={false}
           request={async (params) => {
-            const keyword = String(params.deptName ?? "").trim()
+            const keyword = `${params.deptName ?? ""}`.trim()
             if (keyword) {
               const data = await getDepts(params)
               const rows = normalizeDeptTree(Array.isArray(data) ? (data as DeptTableRow[]) : [])

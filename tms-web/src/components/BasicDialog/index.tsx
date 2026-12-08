@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type ReactNode } from "react"
+import { isValidElement, useState, type MouseEvent, type ReactNode } from "react"
 import { Button, Dialog, type DialogProps } from "tdesign-react"
 import { clsx } from "clsx"
 import type { BasicDialogProps } from "@/interface"
@@ -15,14 +15,14 @@ export type { BasicDialogProps } from "@/interface"
 function renderHeader(header: DialogProps["header"]): ReactNode {
   if (header === false || header == null) return false
   if (header === true) return true
-  if (typeof header === "string" || typeof header === "number") {
-    return (
-      <div className="basic-dialog__header-inner">
-        <span className="basic-dialog__title">{header}</span>
-      </div>
-    )
+  if (isValidElement(header)) {
+    return <div className="basic-dialog__header-inner">{header}</div>
   }
-  return <div className="basic-dialog__header-inner">{header as ReactNode}</div>
+  return (
+    <div className="basic-dialog__header-inner">
+      <span className="basic-dialog__title">{header}</span>
+    </div>
+  )
 }
 
 /**

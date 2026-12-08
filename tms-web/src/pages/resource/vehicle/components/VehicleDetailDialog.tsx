@@ -86,7 +86,7 @@ export default function VehicleDetailDialog(props: VehicleDetailDialogProps) {
       setLoading(true)
       resetForms([baseInfoForm, otherForm])
       try {
-        const values = (await getVehicleDetail(vehicleId)) || {}
+        const values = (await getVehicleDetail(vehicleId)) ?? {}
         setFormsValues([
           { form: baseInfoForm, values },
           { form: otherForm, values },

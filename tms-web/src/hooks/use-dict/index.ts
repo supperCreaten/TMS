@@ -20,7 +20,7 @@ function normalizeDictList(
   return response.map((item) => ({
     label: item?.dictLabel ?? "",
     value: item?.dictValue ?? "",
-    id: String(item?.id ?? item?.dictId ?? ""),
+    id: `${item?.id ?? item?.dictId ?? ""}`,
   }))
 }
 
@@ -67,7 +67,7 @@ export default function useDict(codes: string[]) {
           if (dictCache[code]) {
             return [code, dictCache[code]] as const
           }
-          const response = (await getDictByCode({ dictCode: code })) || []
+          const response = (await getDictByCode({ dictCode: code })) ?? []
           const options = normalizeDictList(response)
           dictCache[code] = options
           return [code, options] as const

@@ -122,12 +122,33 @@ export interface AppRequest {
   patch<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
 }
 
+/** 登录用户在会话里用到的字段 */
+export interface SessionUser {
+  account?: string
+  userName?: string
+  nickName?: string
+  realName?: string
+  name?: string
+  phone?: string
+  email?: string
+  sex?: string
+  companyName?: string
+  companyType?: string
+  companyId?: string | number
+  deptName?: string
+  postName?: string
+  createTime?: string
+  roleName?: string
+  avatar?: string
+  fullAvatar?: string
+}
+
 /** 登录用户信息（兼容若依 { permissions, roles, user } 与扁平结构） */
 export type UserInfoRes = {
   permissions?: string[]
   roles?: string[]
-  user?: Record<string, unknown>
-} & Record<string, unknown>
+  user?: SessionUser
+} & SessionUser
 
 /** 上传结果 */
 export interface UploadResult {

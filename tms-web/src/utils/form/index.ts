@@ -28,6 +28,45 @@ export function setFormsValues(entries: SetFormValuesEntry[]) {
   })
 }
 
+export type PickFormValuesOptions<T extends object> = {
+  /** 表单字段 <- 详情字段；仅换名，不改值 */
+  alias?: Partial<Record<keyof T & string, string>>
+  /** 不参与回填的字段（如 password） */
+  skip?: Array<keyof T & string>
+}
+
+/**
+ * 按表单初始结构从详情取值，供 setFieldsValue 使用。
+ * 只保留 initial 已有 key；null / undefined / "" 不覆盖初始值；保留 0 / false。
+ * 不做类型转换。
+ *
+ * @param initial 表单初始值（同时作为字段白名单）
+ * @param source 详情数据
+ * @param options 别名、跳过字段
+ * @returns 可直接 setFieldsValue 的新对象
+ */
+export function pickFormValues<T extends object>(
+  initial: T,
+  source?: object | null,
+  options?: PickFormValuesOptions<T>,
+): T {
+  const src = (source || {}) as Record<string, unknown>
+  const alias = (options?.alias || {}) as Partial<Record<string, string>>
+  const skip = new Set((options?.skip || []) as string[])
+  const next = { ...initial } as Record<string, unknown>
+
+  for (const key of Object.keys(initial)) {
+    if (skip.has(key)) continue
+    const fromKey = alias[key] || key
+    const value = src[fromKey]
+    if (value != null && value !== "") {
+      next[key] = value
+    }
+  }
+
+  return next as T
+}
+
 /**
  * 合并多个表单的 getFieldsValue(true) 结果为单个对象。
  *

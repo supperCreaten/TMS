@@ -113,7 +113,7 @@ export default function LoginLogPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === 0 || row.status === "0" ? (
             <Tag theme="success" variant="light">
               成功
             </Tag>
@@ -223,7 +223,7 @@ export default function LoginLogPage() {
 
   const detailFields = useMemo<LogDetailField[]>(() => {
     const row = detail.row
-    const success = String(row?.status ?? "") === "0"
+    const success = row?.status === 0 || row?.status === "0"
     const ua = parseUserAgent(row?.userAgent)
     return [
       { label: "访问编号", value: row?.infoId },
@@ -247,12 +247,14 @@ export default function LoginLogPage() {
   const detailSummary = detail.row ? (
     <div className="mb-4 flex items-start justify-between gap-4 rounded border border-(--td-component-border) bg-(--td-bg-color-secondarycontainer) px-4 py-3">
       <div className="min-w-0">
-        <div className="text-base font-medium">{detail.row.userName || "-"}</div>
+        <div className="text-base font-medium">{detail.row.userName ?? "-"}</div>
         <div className="mt-1 text-sm text-(--td-text-color-secondary)">
-          {[detail.row.loginTime, detail.row.ipaddr, detail.row.loginLocation].filter(Boolean).join(" · ") || "-"}
+          {[detail.row?.loginTime, detail.row?.ipaddr, detail.row?.loginLocation]
+            .filter((part) => part != null && part !== "")
+            .join(" · ") || "-"}
         </div>
       </div>
-      {logStatusTag(String(detail.row.status) === "0")}
+      {logStatusTag(detail.row.status === 0 || detail.row.status === "0")}
     </div>
   ) : null
 

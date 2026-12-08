@@ -7,7 +7,7 @@ const DEFAULT_MAX_CONCURRENT = 6;
 function parseMaxConcurrent() {
   const raw = import.meta.env.VITE_API_MAX_CONCURRENT;
   if (raw == null || raw === "") return DEFAULT_MAX_CONCURRENT;
-  const n = raw == null || raw === "" ? NaN : typeof raw === "string" ? parseFloat(raw) : NaN;
+  const n = Number.parseFloat(raw);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_MAX_CONCURRENT;
 }
 

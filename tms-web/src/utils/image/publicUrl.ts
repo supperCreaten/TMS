@@ -50,14 +50,8 @@ function tryPureBase64ImageToDataUrl(s: string): string | undefined {
  * @param path 后端下发的路径或图片内容
  * @returns 可展示的 URL；无效或空输入时返回 undefined
  */
-export function resolvePublicUrl(path?: unknown): string | undefined {
-  if (path == null || path === "") {
-    return undefined;
-  }
-  if (typeof path !== "string") {
-    return undefined;
-  }
-  const s = path.trim();
+export function resolvePublicUrl(path?: string | null): string | undefined {
+  const s = path?.trim() ?? "";
   if (!s) {
     return undefined;
   }

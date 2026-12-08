@@ -110,7 +110,7 @@ export default function TabulationList() {
           row.orderNo && row.orderId ? (
             <TableLink onClick={() => navigate(`/order/detail/?orderId=${row.orderId}`)}>{row.orderNo}</TableLink>
           ) : (
-            row.orderNo || "-"
+            row.orderNo ?? "-"
           ),
       },
       {
@@ -120,7 +120,7 @@ export default function TabulationList() {
         align: "center",
         cell: ({ row }) => (
           <Tag theme={getTabulationStatusTagTheme(row.waybillStatus)} variant="light">
-            {row.waybillStatusText || row.waybillStatus || "-"}
+            {row.waybillStatusText ?? row.waybillStatus ?? "-"}
           </Tag>
         ),
       },
@@ -209,7 +209,7 @@ export default function TabulationList() {
                 onClick={async () => {
                   try {
                     const detail = await getTabulationDetail(row.waybillId)
-                    showMessage(`运单 ${detail?.waybillNo || row.waybillNo || ""}`, "info")
+                    showMessage(`运单 ${detail?.waybillNo ?? row.waybillNo ?? ""}`, "info")
                   } catch {
                     /* 请求层已提示 */
                   }

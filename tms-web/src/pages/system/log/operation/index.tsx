@@ -124,7 +124,7 @@ export default function OperLogPage() {
         width: 88,
         align: "center",
         cell: ({ row }) =>
-          String(row.status) === "0" ? (
+          row.status === 0 || row.status === "0" ? (
             <Tag theme="success" variant="light">
               成功
             </Tag>
@@ -245,12 +245,12 @@ export default function OperLogPage() {
       { label: "系统模块", value: row?.title },
       { label: "操作类型", value: businessTypeLabel(row?.businessType) },
       { label: "请求方式", value: row?.requestMethod },
-      { label: "操作类别", value: OPERATOR_TYPE_LABEL[String(row?.operatorType ?? "")] ?? "-" },
+      { label: "操作类别", value: OPERATOR_TYPE_LABEL[`${row?.operatorType ?? ""}`] ?? "-" },
       { label: "操作人员", value: row?.operName },
       { label: "部门", value: row?.deptName },
       { label: "主机", value: row?.operIp },
       { label: "操作地点", value: row?.operLocation },
-      { label: "操作状态", content: row ? logStatusTag(String(row.status) === "0") : "-" },
+      { label: "操作状态", content: row ? logStatusTag(row.status === 0 || row.status === "0") : "-" },
       { label: "耗时", value: row?.costTime == null ? "-" : `${row.costTime} ms` },
       { label: "操作时间", value: row?.operTime },
       { label: "请求地址", value: row?.operUrl, block: true },

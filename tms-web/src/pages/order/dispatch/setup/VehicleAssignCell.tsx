@@ -85,7 +85,7 @@ export const VehicleAssignCell = memo(function VehicleAssignCell(props: VehicleA
 
   const cascadeValue = useMemo(() => {
     if (!row.vehicleId || !row.vehicleType || !row.vehicleLength) return undefined
-    return [row.vehicleType, row.vehicleLength, String(row.vehicleId)]
+    return [row.vehicleType, row.vehicleLength, `${row.vehicleId}`]
   }, [row.vehicleId, row.vehicleType, row.vehicleLength])
 
   const needPickDriver = Boolean(row.vehicleId) && (row.driverId == null || row.driverId === "")
@@ -106,7 +106,7 @@ export const VehicleAssignCell = memo(function VehicleAssignCell(props: VehicleA
             onCommitRef.current(rowId, clearTripPatch())
             return
           }
-          const vehicleId = String(value[2])
+          const vehicleId = `${value[2]}`
           const meta = metaByVehicleId.get(vehicleId)
           if (!meta) {
             onCommitRef.current(rowId, clearTripPatch())
@@ -166,8 +166,8 @@ export const GrabVehicleCascader = memo(function GrabVehicleCascader(props: Grab
           return
         }
         onCommitRef.current(rowId, {
-          vehicleType: String(next[0]),
-          vehicleLength: String(next[1]),
+          vehicleType: `${next[0]}`,
+          vehicleLength: `${next[1]}`,
         })
       }}
     />
@@ -213,7 +213,7 @@ export const TripDriverCell = memo(function TripDriverCell(props: TripDriverCell
           })
           return
         }
-        const opt = options.find((item) => item.value === nextValue || String(item.value) === String(nextValue))
+        const opt = options.find((item) => item.value === nextValue || `${item.value}` === `${nextValue}`)
         const driver = opt?.row
         if (!driver) return
         onCommitRef.current(rowId, {

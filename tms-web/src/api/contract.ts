@@ -16,7 +16,7 @@ export const updateCsgnContract = (data: Record<string, unknown>) =>
   request.post<void>("/api/csgnContract/update", data)
 
 /** 托运合同详情 */
-export const getCsgnContractDetail = (id: string | number) =>
+export const getCsgnContractDetail = (id: string) =>
   request.post<ConsignmentRow>(`/api/csgnContract/queryById/${id}`)
 
 /** 删除托运合同 */

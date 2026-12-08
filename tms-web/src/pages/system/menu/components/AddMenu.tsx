@@ -100,14 +100,18 @@ export type { AddMenuProps } from "@/interface"
 function ParentMenuField({
   form,
   loadMenuChildren,
+  value,
+  onChange,
 }: {
   form: ReturnType<typeof Form.useForm>[0]
   loadMenuChildren: (parentId: string | number) => Promise<MenuTreeNode[]>
+  value?: string
+  onChange?: (name: string) => void
 }) {
-  const parentId = Form.useWatch("parentId", form) as string | undefined
   return (
     <LazyNameTreeSelect
-      nodeId={parentId}
+      value={value}
+      onChange={onChange}
       onNodeId={(id) => form.setFieldsValue({ parentId: id })}
       data={ROOT_PARENT_TREE as never}
       idKey="menuId"

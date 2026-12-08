@@ -1,0 +1,45 @@
+.basic-descriptions {
+  width: 100%;
+  --basic-descriptions-label-width: 120px;
+}
+
+.basic-descriptions .t-descriptions__label {
+  color: var(--td-text-color-secondary, #5e6d82);
+  text-align: right;
+}
+
+.basic-descriptions .t-descriptions__content {
+  color: var(--td-text-color-primary, #152433);
+  min-width: 0;
+}
+
+/* fixed 布局下收窄 label 列，把宽度留给 content */
+.basic-descriptions .t-descriptions__body--fixed .t-descriptions__label {
+  width: var(--basic-descriptions-label-width);
+  max-width: var(--basic-descriptions-label-width);
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.basic-descriptions__ellipsis {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  box-sizing: border-box;
+}
+
+.basic-descriptions__ellipsis--block {
+  display: block;
+  width: 100%;
+}
+
+.basic-descriptions__tooltip {
+  display: inline-block;
+  max-width: 420px;
+  white-space: normal;
+  word-break: break-all;
+  line-height: 1.5;
+}

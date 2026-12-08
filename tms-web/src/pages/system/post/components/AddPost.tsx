@@ -88,13 +88,16 @@ function PostCompanyField({
 function PostDeptField({
   form,
   platform,
+  value,
+  onChange,
 }: {
   form: ReturnType<typeof Form.useForm>[0]
   platform: boolean
+  value?: string
+  onChange?: (name: string) => void
 }) {
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
-  const watchedDeptId = Form.useWatch("deptId", form) as string | undefined
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
   const scopeQuery = orgScopeQuery(platform, companyType, selectedOrgId)
   const [deptTree, setDeptTree] = useState<DeptTreeNode[]>([])
@@ -108,7 +111,8 @@ function PostDeptField({
   return (
     <LazyNameTreeSelect
       key={`${companyType}-${selectedOrgId ?? ""}`}
-      nodeId={watchedDeptId}
+      value={value}
+      onChange={onChange}
       onNodeId={(id) => form.setFieldsValue({ deptId: id })}
       data={deptTree as never}
       idKey="deptId"

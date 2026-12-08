@@ -67,20 +67,24 @@ export type { AddDeptProps } from "@/interface"
 function ParentDeptField({
   form,
   platform,
+  value,
+  onChange,
 }: {
   form: ReturnType<typeof Form.useForm>[0]
   platform: boolean
+  value?: string
+  onChange?: (name: string) => void
 }) {
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
-  const watchedParentId = Form.useWatch("parentId", form) as string | undefined
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
   const scopeQuery = orgScopeQuery(platform, companyType, selectedOrgId)
 
   return (
     <LazyNameTreeSelect
       key={`${companyType}-${selectedOrgId ?? ""}`}
-      nodeId={watchedParentId}
+      value={value}
+      onChange={onChange}
       onNodeId={(id) => form.setFieldsValue({ parentId: id })}
       data={ROOT_DEPT_TREE as never}
       idKey="deptId"

@@ -1,22 +1,25 @@
-import { useCallback, useMemo, useRef } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import { TreeSelect, type TreeSelectProps } from "tdesign-react"
 
 type TreeLoad = NonNullable<NonNullable<TreeSelectProps["treeProps"]>["load"]>
 type TreeRows = Awaited<ReturnType<TreeLoad>>
 type TreeNode = Record<string, unknown>
 
+function readText(value: unknown) {
+  return (value != null && value !== "" && `${value}`) || ""
+}
+
 /**
- * 懒加载树选择：输入框回显中文名称，onNodeId 接收节点 id。
+ * 懒加载树选择：选中值与回显都是中文名称，再按名称找到节点 id。
  *
  * 展开节点时请求子级，结果与进行中的请求均缓存，避免重复请求接口。
  *
- * @param props 树数据、字段键名、loadChildren 及受控 name/id
+ * @param props 树数据、字段键名、loadChildren 及受控名称
  * @returns TDesign TreeSelect
  */
 export default function LazyNameTreeSelect(props: {
-  value?: string
+  value?: string | number
   onChange?: (name: string) => void
-  nodeId?: string
   onNodeId?: (id: string) => void
   data: TreeSelectProps["data"]
   idKey: string
@@ -26,44 +29,93 @@ export default function LazyNameTreeSelect(props: {
   placeholder?: string
   onPopupVisibleChange?: (visible: boolean) => void
 }) {
-  const { value, onChange, nodeId, onNodeId, data, idKey, nameKey, loadChildren, disabled, placeholder, onPopupVisibleChange } = props
+  const { value, onChange, onNodeId, data, idKey, nameKey, loadChildren, disabled, placeholder, onPopupVisibleChange } = props
   const cache = useRef(new Map<string, Promise<TreeRows>>())
+  const nameToId = useRef(new Map<string, string>())
   const loadChildrenRef = useRef(loadChildren)
   loadChildrenRef.current = loadChildren
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const onNodeIdRef = useRef(onNodeId)
   onNodeIdRef.current = onNodeId
+  const idKeyRef = useRef(idKey)
+  idKeyRef.current = idKey
+  const nameKeyRef = useRef(nameKey)
+  nameKeyRef.current = nameKey
+  const valueRef = useRef(value)
+  valueRef.current = value
+  const lastIdRef = useRef<string | undefined>(undefined)
 
-  /** TreeSelect 字段映射：label、value、children */
+  const indexRows = useCallback((rows: unknown) => {
+    if (!Array.isArray(rows)) return
+    const currentNameKey = nameKeyRef.current
+    const currentIdKey = idKeyRef.current
+    for (const row of rows) {
+      if (row == null || typeof row !== "object") continue
+      const record = row as TreeNode
+      const name = readText(record[currentNameKey])
+      const id = readText(record[currentIdKey])
+      name && id && nameToId.current.set(name, id)
+      Array.isArray(record.children) && indexRows(record.children)
+    }
+  }, [])
+
+  const emitId = useCallback((id: string) => {
+    if (lastIdRef.current === id) return
+    lastIdRef.current = id
+    onNodeIdRef.current?.(id)
+  }, [])
+
+  const syncIdByName = useCallback(
+    (name?: string | number) => {
+      const text = readText(name)
+      if (!text) return
+      const id = nameToId.current.get(text)
+      id && emitId(id)
+    },
+    [emitId],
+  )
+
+  useEffect(() => {
+    indexRows(data)
+    syncIdByName(value)
+  }, [data, value, indexRows, syncIdByName])
+
+  /** 选中值用中文名称，便于未展开时也能回显 */
   const keys = useMemo(
-    () => ({ label: nameKey, value: idKey, children: "children" as const }),
-    [idKey, nameKey],
+    () => ({ label: nameKey, value: nameKey, children: "children" as const }),
+    [nameKey],
   )
 
   /**
-   * 懒加载子节点，相同 parentId 复用缓存或进行中的 Promise。
+   * 按节点 id 懒加载子级，相同 parentId 复用缓存或进行中的 Promise。
    *
    * @param node 当前展开节点
    * @returns 子节点列表 Promise
    */
-  const load = useCallback<TreeLoad>(async (node) => {
-    const raw = node.value
-    const parentId = raw == null || raw === "" ? "" : `${raw}`
-    const key = parentId
-    const cached = cache.current.get(key)
-    if (cached) return cached
-    const pending = loadChildrenRef.current(parentId)
-      .then((rows) => rows as TreeRows)
-      .catch((error: unknown) => {
-        cache.current.delete(key)
-        throw error
-      })
-    cache.current.set(key, pending)
-    return pending
-  }, [])
+  const load = useCallback<TreeLoad>(
+    async (node) => {
+      const row = (node as { data?: TreeNode }).data
+      const parentId = readText(row?.[idKeyRef.current]) || nameToId.current.get(readText(node.value)) || ""
+      const cached = cache.current.get(parentId)
+      if (cached) return cached
+      const pending = loadChildrenRef
+        .current(parentId)
+        .then((rows) => {
+          indexRows(rows)
+          syncIdByName(valueRef.current)
+          return rows as TreeRows
+        })
+        .catch((error: unknown) => {
+          cache.current.delete(parentId)
+          throw error
+        })
+      cache.current.set(parentId, pending)
+      return pending
+    },
+    [indexRows, syncIdByName],
+  )
 
-  /** 开启懒加载并绑定 load 回调 */
   const treeProps = useMemo(
     () => ({
       lazy: true as const,
@@ -72,23 +124,23 @@ export default function LazyNameTreeSelect(props: {
     [load],
   )
 
-  /** 受控展示中文名称而非 id */
-  const valueDisplay = useCallback(() => (value ? <span>{value}</span> : null), [value])
-
   /**
-   * 选中变更时分别回写展示名称与节点 id。
+   * 选中中文名称后，从节点或名称索引取出 id。
    *
-   * @param id 选中节点 id
+   * @param name 选中的中文名称
    * @param context TDesign 节点上下文
    */
-  const handleChange = useCallback((id: unknown, context: { node?: { data?: TreeNode; label?: unknown } }) => {
-    const row = context?.node?.data
-    const rawLabel = row?.[nameKey] ?? context?.node?.label
-    const label = rawLabel == null || rawLabel === "" ? "" : `${rawLabel}`
-    const nextId = id == null || id === "" ? "" : `${id}`
-    onChangeRef.current?.(nextId ? label : "")
-    onNodeIdRef.current?.(nextId)
-  }, [nameKey])
+  const handleChange = useCallback(
+    (name: unknown, context: { node?: { data?: TreeNode } }) => {
+      const text = readText(name)
+      const rowId = readText(context?.node?.data?.[idKeyRef.current])
+      const id = rowId || (text && nameToId.current.get(text)) || ""
+      text && id && nameToId.current.set(text, id)
+      onChangeRef.current?.(text)
+      emitId((text && id) || "")
+    },
+    [emitId],
+  )
 
   return (
     <TreeSelect
@@ -98,8 +150,7 @@ export default function LazyNameTreeSelect(props: {
       placeholder={placeholder}
       data={data}
       keys={keys}
-      value={nodeId || undefined}
-      valueDisplay={valueDisplay}
+      value={readText(value) || undefined}
       treeProps={treeProps}
       onPopupVisibleChange={onPopupVisibleChange}
       onChange={handleChange}

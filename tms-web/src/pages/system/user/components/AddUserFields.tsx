@@ -50,13 +50,16 @@ export function UserCompanyField({ form }: { form: FormInstanceFunctions }) {
 export function UserDeptField({
   form,
   isPlatformOperator,
+  value,
+  onChange,
 }: {
   form: FormInstanceFunctions
   isPlatformOperator: boolean
+  value?: string
+  onChange?: (name: string) => void
 }) {
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
-  const selectedDeptId = Form.useWatch("deptId", form) as string | undefined
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
   const orgReady = !showCompany || Boolean(selectedOrgId)
   const scopeQuery = orgScopeQuery(isPlatformOperator, companyType, selectedOrgId)
@@ -71,8 +74,12 @@ export function UserDeptField({
   return (
     <LazyNameTreeSelect
       key={`${companyType}-${selectedOrgId ?? ""}`}
-      nodeId={selectedDeptId}
-      onNodeId={(id) => form.setFieldsValue({ deptId: id, postId: undefined })}
+      value={value}
+      onChange={(name) => {
+        onChange?.(name)
+        form.setFieldsValue({ postId: undefined })
+      }}
+      onNodeId={(id) => form.setFieldsValue({ deptId: id })}
       data={deptTree as never}
       idKey="deptId"
       nameKey="deptName"

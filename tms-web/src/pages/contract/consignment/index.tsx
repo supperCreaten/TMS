@@ -10,7 +10,7 @@ import TableSection from "@/components/TableSection"
 import type { BasicTableRef, FormConfig, SearchBoxRef } from "@/interface"
 import type { ConsignmentRow } from "@/interface/contract/consignment"
 import { getParams } from "@/utils/methods"
-import { contractStatusType } from "./constants"
+import { ContractInfoContext, contractStatusType } from "./constants"
 import MoreActions from "@/components/MoreActions"
 import ConsignmentDetail from "./detail"
 
@@ -191,7 +191,7 @@ export default function consignmentContract() {
                   //   PLATFORM === userInfo?.companyType,
                   // visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
                   onClick: () => {
-                    navigate(`/order/edit/?orderId=${row?.orderId}`)
+                    navigate(`/contract/consignment/sign/?id=${row?.orderId}`)
                   },
                 },
                 {
@@ -202,9 +202,9 @@ export default function consignmentContract() {
                   //   row?.orderStatus === "pending_accept" &&
                   //   PLATFORM === userInfo?.companyType,
                   // visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
-                  onClick: () => {
-                    navigate(`/order/edit/?orderId=${row?.orderId}`)
-                  },
+                  // onClick: () => {
+                  //   navigate(`/contract/consignment/edit/?orderId=${row?.orderId}`)
+                  // },
                 },
               ]}
             />
@@ -255,9 +255,11 @@ export default function consignmentContract() {
             tableLayout: "fixed",
           }}
         />
-        {contractInfo.open && (
-          <ConsignmentDetail contractInfo={contractInfo} onClose={() => setContractInfo((pre) => ({ ...pre, open: false }))} />
-        )}
+        <ContractInfoContext
+          value={{ ...contractInfo, onClose: () => setContractInfo((pre) => ({ ...pre, open: false })) }}
+        >
+          {contractInfo.open && <ConsignmentDetail />}
+        </ContractInfoContext>
       </TableSection.Content>
     </TableSection>
   )

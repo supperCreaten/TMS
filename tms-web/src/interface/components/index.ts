@@ -8,6 +8,7 @@ import type { ReactNode } from "react"
 import type {
   ButtonProps,
   CascaderProps,
+  DescriptionsProps,
   DialogProps,
   DropdownProps,
   EnhancedTableProps,
@@ -96,6 +97,29 @@ export type BasicDialogProps = Omit<DialogProps, "onConfirm"> & {
   onConfirm?: DialogProps["onConfirm"]
   confirmText?: string
   cancelText?: string
+}
+
+/** Descriptions items 单项原始类型 */
+type DescriptionsItemBase = NonNullable<DescriptionsProps["items"]>[number]
+
+/** BasicDescriptions 单项；ellipsis 可覆盖组件级开关 */
+export type BasicDescriptionsItem = DescriptionsItemBase & {
+  /** 单项是否超长省略并 Tooltip；默认跟随组件 ellipsis */
+  ellipsis?: boolean
+}
+
+export type BasicDescriptionsProps = Omit<DescriptionsProps, "items"> & {
+  items?: BasicDescriptionsItem[]
+  /** 是否对 label/content 超长省略并悬停展示全文，默认 true */
+  ellipsis?: boolean
+  /** label 列宽（table 列），默认 120 */
+  labelWidth?: number | string
+  /** label 文本省略最大宽度，默认跟随 labelWidth */
+  labelMaxWidth?: number | string
+  /** content 文本省略最大宽度，默认 100%（随单元格） */
+  contentMaxWidth?: number | string
+  /** 空内容占位，默认 "-" */
+  emptyText?: string
 }
 
 export interface ImportCommitResult {

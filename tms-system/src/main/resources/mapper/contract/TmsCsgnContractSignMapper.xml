@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tms.system.contract.mapper.TmsCsgnContractSignMapper">
+
+    <resultMap type="com.tms.system.contract.domain.vo.TmsCsgnContractSignVO" id="TmsCsgnContractSignResult">
+        <id     property="id"         column="id" />
+        <result property="contractId" column="contract_id" />
+        <result property="party"      column="party" />
+        <result property="signUrl"    column="sign_url" />
+        <result property="sealUrl"    column="seal_url" />
+        <result property="signTime"   column="sign_time" />
+        <result property="signBy"     column="sign_by" />
+    </resultMap>
+
+    <select id="selectByContractId" resultMap="TmsCsgnContractSignResult">
+        select id, contract_id, party, sign_url, seal_url, sign_time, sign_by
+        from tms_csgn_contract_sign
+        where contract_id = #{contractId} and is_del = '0'
+        order by party asc
+    </select>
+
+    <select id="selectByContractIdAndParty" resultMap="TmsCsgnContractSignResult">
+        select id, contract_id, party, sign_url, seal_url, sign_time, sign_by
+        from tms_csgn_contract_sign
+        where contract_id = #{contractId} and party = #{party} and is_del = '0'
+        limit 1
+    </select>
+
+    <insert id="insertSign" parameterType="com.tms.system.contract.domain.dto.TmsCsgnContractSignSaveDTO"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into tms_csgn_contract_sign(
+            contract_id, party, sign_url, seal_url, sign_time, sign_by,
+            is_del, create_by, update_by, create_time, update_time
+        ) values (
+            #{contractId}, #{party}, #{signUrl}, #{sealUrl}, #{signTime}, #{signBy},
+            '0', #{createBy}, #{updateBy}, sysdate(), sysdate()
+        )
+    </insert>
+
+    <update id="updateSign" parameterType="com.tms.system.contract.domain.dto.TmsCsgnContractSignSaveDTO">
+        update tms_csgn_contract_sign
+        <set>
+            <if test="signUrl != null">sign_url = #{signUrl},</if>
+            <if test="sealUrl != null">seal_url = #{sealUrl},</if>
+            <if test="signTime != null">sign_time = #{signTime},</if>
+            <if test="signBy != null and signBy != ''">sign_by = #{signBy},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where id = #{id} and is_del = '0'
+    </update>
+</mapper>

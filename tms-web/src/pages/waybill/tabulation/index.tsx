@@ -1,17 +1,25 @@
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
 import { useNavigate } from "react-router-dom"
 import { FileExportIcon } from "tdesign-icons-react"
-import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
+import { Button, DateRangePicker, DialogPlugin, Tag, type TableProps } from "tdesign-react"
 import { getTabulationDetail, deleteTabulation, exportTabulation, tabulationPageQuery } from "@/api/tabulation"
 import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
+import BasicTab from "@/components/BasicTab"
 import InputText from "@/components/InputText"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableLink from "@/components/TableLink"
 import TableSection from "@/components/TableSection"
 import type { FormConfig, TabulationRow } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
-import { TABULATION_STATUS_OPTIONS, downloadBlob, getTabulationStatusTagTheme } from "./constants"
+import { TABULATION_STATUS_TABS, downloadBlob, getTabulationStatusTagTheme } from "./constants"
+
+function isSameTotalInfo(a: Record<string, string>, b: Record<string, string>) {
+  const keysA = Object.keys(a)
+  const keysB = Object.keys(b)
+  if (keysA.length !== keysB.length) return false
+  return keysA.every((key) => a[key] === b[key])
+}
 
 /**
  * 运单列表（查询、导出、删除）
@@ -20,8 +28,20 @@ export default function TabulationList() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<TabulationRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
+  const [totalInfo, setTotalInfo] = useState<Record<string, string>>({})
+  const [activeTab, setActiveTab] = useState<string>("all")
+  const skipStatusRefreshRef = useRef(true)
   const navigate = useNavigate()
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
+
+  /** 状态筛选变化后重查列表（跳过首屏，避免与表格 autoRequest 重复） */
+  useEffect(() => {
+    if (skipStatusRefreshRef.current) {
+      skipStatusRefreshRef.current = false
+      return
+    }
+    void tableRef.current?.refresh({ resetCurrent: true })
+  }, [activeTab])
 
   /**
    * 搜索区表单项配置
@@ -40,11 +60,6 @@ export default function TabulationList() {
         label: "订单号",
         name: "orderNo",
         component: <InputText clearable placeholder="请输入订单号" />,
-      },
-      {
-        label: "运单状态",
-        name: "waybillStatus",
-        component: <Select clearable options={TABULATION_STATUS_OPTIONS} placeholder="全部" />,
       },
       {
         label: "车牌号",
@@ -220,7 +235,7 @@ export default function TabulationList() {
             )}
             {permissions.includes("waybill:tabulation:delete") && (
               <Button theme="danger" variant="text" onClick={() => handleDelete([row.waybillId], row.waybillNo)}>
-                删除
+                关闭
               </Button>
             )}
           </div>
@@ -230,13 +245,29 @@ export default function TabulationList() {
     [navigate, permissions],
   )
 
+  const tabList = useMemo(
+    () =>
+      TABULATION_STATUS_TABS.map((tab) => ({
+        value: tab.value,
+        label: `${tab.label} (${totalInfo[tab.value] || 0})`,
+      })),
+    [totalInfo],
+  )
+
+  const requestTabulationPage = useCallback(async (params: Record<string, unknown>) => {
+    const data = await tabulationPageQuery<TabulationRow>(params)
+    const nextInfo = data?.totalInfo ?? {}
+    setTotalInfo((prev) => (isSameTotalInfo(prev, nextInfo) ? prev : nextInfo))
+    return data
+  }, [])
+
   /**
    * 从搜索表单组装分页查询参数
    *
    * @returns 接口查询参数
    */
 
-  const buildSearchParams = () => {
+  const buildSearchParams = useCallback(() => {
     const raw = (searchRef.current?.getFieldsValue(true) ?? {}) as Record<string, unknown>
     const { createTimeRange, ...rest } = raw
     const params = getParams(rest)
@@ -244,8 +275,12 @@ export default function TabulationList() {
       params.beginCreateTime = createTimeRange[0]
       params.endCreateTime = createTimeRange[1]
     }
+    params.waybillStatus = ""
+    if (activeTab !== "all") {
+      params.waybillStatus = activeTab
+    }
     return params
-  }
+  }, [activeTab])
 
   /**
    * 触发列表重新查询（重置到第一页）
@@ -325,24 +360,32 @@ export default function TabulationList() {
       <TableSection.Header>
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
-      <TableSection.ToolbarRight>
-        {permissions.includes("waybill:tabulation:delete") && selectedKeys.length > 0 && (
-          <Button theme="danger" variant="outline" onClick={() => handleDelete(selectedKeys)}>
-            批量删除
-          </Button>
-        )}
-        {permissions.includes("waybill:tabulation:export") && (
-          <Button variant="outline" icon={<FileExportIcon />} onClick={() => void handleExport()}>
-            导出
-          </Button>
-        )}
-      </TableSection.ToolbarRight>
       <TableSection.Content>
+        <TableSection.ToolbarLeft>
+          <BasicTab
+            value={activeTab}
+            list={tabList}
+            ariaLabel="运单状态筛选"
+            onChange={(value) => setActiveTab(String(value))}
+          />
+        </TableSection.ToolbarLeft>
+        <TableSection.ToolbarRight>
+          {permissions.includes("waybill:tabulation:delete") && selectedKeys.length > 0 && (
+            <Button theme="danger" variant="outline" onClick={() => handleDelete(selectedKeys)}>
+              批量删除
+            </Button>
+          )}
+          {permissions.includes("waybill:tabulation:export") && (
+            <Button variant="outline" icon={<FileExportIcon />} onClick={() => void handleExport()}>
+              导出
+            </Button>
+          )}
+        </TableSection.ToolbarRight>
         <BasicTable<TabulationRow>
           ref={tableRef}
           rowKey="waybillId"
           columns={columns}
-          request={tabulationPageQuery}
+          request={requestTabulationPage}
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />

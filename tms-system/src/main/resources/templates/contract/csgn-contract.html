@@ -1,0 +1,270 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+  <style type="text/css">
+    @page { size: A4; margin: 14mm 12mm 16mm 12mm; }
+    body {
+      font-family: ContractChinese, sans-serif;
+      font-size: 11px;
+      color: #1f2937;
+      line-height: 1.7;
+      margin: 0;
+      padding: 0;
+    }
+    .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+    .meta-table td { font-size: 10px; color: #6b7280; padding: 0; }
+    .meta-right { text-align: right; }
+    .hr { border: 0; border-top: 1px solid #d1d5db; margin: 6px 0 12px; height: 0; }
+    h1 {
+      text-align: center;
+      font-size: 20px;
+      margin: 2px 0 4px;
+      letter-spacing: 6px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .subtitle {
+      text-align: center;
+      color: #6b7280;
+      font-size: 11px;
+      margin: 0 0 12px;
+    }
+    .party-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+    }
+    .party-table th {
+      width: 64px;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      vertical-align: middle;
+      padding: 8px 4px;
+      font-weight: 700;
+      font-size: 11px;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .party-table td {
+      border: 1px solid #d1d5db;
+      padding: 8px 10px;
+      vertical-align: top;
+    }
+    .party-name { font-weight: 700; font-size: 12px; margin-bottom: 3px; }
+    .party-line { color: #4b5563; font-size: 10.5px; line-height: 1.55; }
+    .preamble {
+      margin: 8px 0 10px;
+      text-indent: 2em;
+      font-size: 11px;
+      line-height: 1.75;
+    }
+    .section-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #111827;
+      margin: 12px 0 6px;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin-bottom: 4px;
+    }
+    .data-table th, .data-table td {
+      border: 1px solid #d1d5db;
+      padding: 5px 4px;
+      text-align: center;
+      font-size: 10px;
+    }
+    .data-table th {
+      background: #f3f4f6;
+      font-weight: 700;
+    }
+    .data-table td.name {
+      text-align: left;
+      padding-left: 6px;
+    }
+    .note {
+      color: #6b7280;
+      font-size: 9.5px;
+      margin: 3px 0 8px;
+      line-height: 1.5;
+    }
+    .clause {
+      margin: 3px 0;
+      font-size: 11px;
+      line-height: 1.75;
+      text-align: justify;
+    }
+    .clause-label { font-weight: 700; }
+    .sign-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      table-layout: fixed;
+    }
+    .sign-table td {
+      width: 50%;
+      vertical-align: top;
+      padding: 8px 10px;
+      border: 1px solid #e5e7eb;
+    }
+    .sign-title { font-weight: 700; margin-bottom: 4px; font-size: 11px; }
+    .sign-line { font-size: 10.5px; margin: 2px 0; }
+    .sign-box {
+      height: 84px;
+      border: 1px dashed #9ca3af;
+      margin: 6px 0;
+      text-align: center;
+      vertical-align: middle;
+      position: relative;
+    }
+    .sign-placeholder {
+      color: #9ca3af;
+      font-size: 10px;
+      padding-top: 32px;
+    }
+    .sign-img {
+      max-height: 68px;
+      max-width: 170px;
+      margin-top: 8px;
+    }
+    .seal-img {
+      position: absolute;
+      right: 6px;
+      top: 2px;
+      width: 72px;
+      height: 72px;
+    }
+    .footer-line {
+      border: 0;
+      border-top: 1px solid #d1d5db;
+      margin: 14px 0 6px;
+      height: 0;
+    }
+    .footer {
+      color: #6b7280;
+      font-size: 9.5px;
+    }
+    .status-badge {
+      text-align: center;
+      margin: 0 0 10px;
+    }
+    .status-badge span {
+      display: inline-block;
+      padding: 2px 12px;
+      border: 1px solid #93c5fd;
+      color: #2563eb;
+      font-size: 11px;
+      letter-spacing: 2px;
+      background: #eff6ff;
+    }
+  </style>
+</head>
+<body>
+  <table class="meta-table">
+    <tr>
+      <td>合同编号：{{contractNo}}</td>
+      <td class="meta-right">签署方式：电子签名 / 电子签章</td>
+    </tr>
+  </table>
+  <div class="hr"></div>
+  <h1>货物托运合同</h1>
+  <div class="subtitle">（公路运输 · 电子签署版）</div>
+  {{watermark}}
+
+  <table class="party-table">
+    <tr>
+      <th>甲方<br/>托运方</th>
+      <td>
+        <div class="party-name">{{partyAName}}</div>
+        <div class="party-line">统一社会信用代码：{{partyATaxNo}}</div>
+        <div class="party-line">地址：{{partyAAddress}}</div>
+        <div class="party-line">联系人：{{partyAContact}}　电话：{{partyAPhone}}</div>
+      </td>
+    </tr>
+    <tr>
+      <th>乙方<br/>承运方</th>
+      <td>
+        <div class="party-name">{{partyBName}}</div>
+        <div class="party-line">统一社会信用代码：{{partyBTaxNo}}</div>
+        <div class="party-line">地址：{{partyBAddress}}</div>
+        <div class="party-line">联系人：{{partyBContact}}　电话：{{partyBPhone}}</div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="preamble">
+    依据《中华人民共和国民法典》合同编、《中华人民共和国道路运输条例》及相关法律法规，甲乙双方本着平等自愿、公平诚信的原则，就甲方委托乙方承运货物事宜，经充分协商，订立本合同，以资共同遵守。
+  </div>
+
+  <div class="section-title">第一条 货物信息</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:40px;">序号</th>
+        <th>货物名称</th>
+        <th style="width:88px;">货物类型</th>
+        <th style="width:88px;">数量</th>
+        <th style="width:72px;">重量(kg)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{cargoRows}}
+      <tr>
+        <td colspan="3" style="text-align:right;font-weight:700;padding-right:8px;">合计</td>
+        <td style="font-weight:700;">{{totalQuantity}}</td>
+        <td style="font-weight:700;">{{totalWeight}}</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="note">备注：乙方应按货物属性采取相应防护措施，确保运输过程安全完好。</div>
+
+  <div class="section-title">第二条 运输要求</div>
+  <div class="clause"><span class="clause-label">2.1 起讫：</span>{{routeText}}</div>
+  <div class="clause"><span class="clause-label">2.2 方式：</span>{{transportTypeText}}</div>
+  <div class="clause"><span class="clause-label">2.3 时限：</span>合同有效期 {{contractStartTime}} 至 {{contractEndTime}}；期望送达时间 {{expectArriveTime}}。逾期送达按运费日万分之五计付违约金。</div>
+  <div class="clause"><span class="clause-label">2.4 跟踪：</span>发车后 2 小时内上传运单信息；送达前 4 小时预约收货。</div>
+
+  <div class="section-title">第三条 费用与结算</div>
+  <div class="clause"><span class="clause-label">3.1 费用合计：</span>运费（含税）人民币 {{amount}} 元（大写：{{amountChinese}}）。</div>
+  <div class="clause"><span class="clause-label">3.2 结算方式：</span>货物签收验收合格后 3 个工作日内，甲方一次性电汇支付；乙方须开具增值税专用发票。</div>
+  <div class="clause"><span class="clause-label">3.3 其他费用：</span>除另有约定外，装卸费、路桥费、燃油附加费已包含在运费中，乙方不得另行收取。</div>
+
+  <div class="section-title">第四条 双方权利与义务</div>
+  <div class="clause"><span class="clause-label">4.1 </span>甲方应如实申报货物名称、重量、数量与属性，包装符合运输要求，并提供必要单证。</div>
+  <div class="clause"><span class="clause-label">4.2 </span>乙方应保证车辆手续齐全、驾驶员资质合规，运输途中妥善保管货物，不得私自开箱或转委托第三方。</div>
+  <div class="clause"><span class="clause-label">4.3 </span>交货时双方共同查验外包装；甲方指定收货人签收即视为交付完成，隐蔽损坏可在收货后 48 小时内提出异议。</div>
+
+  <div class="section-title">第五条 违约责任</div>
+  <div class="clause"><span class="clause-label">5.1 </span>因乙方过错造成货损、短少的，乙方按实际损失赔偿；不可抗力、货物自然属性或甲方包装缺陷造成的损失，乙方不承担责任。</div>
+  <div class="clause"><span class="clause-label">5.2 </span>任何一方擅自解除合同，应向对方支付合同总运费百分之二十的违约金；违约金不足以弥补实际损失的，应补足差额。</div>
+
+  <div class="section-title">第六条 争议解决与其他</div>
+  <div class="clause"><span class="clause-label">6.1 </span>因本合同引起的争议，双方应友好协商；协商不成的，向甲方所在地有管辖权的人民法院起诉。</div>
+  <div class="clause"><span class="clause-label">6.2 </span>双方同意采用电子签名或电子签章签署本合同。可靠电子签名与手写签名或盖章具有同等法律效力。</div>
+  <div class="clause"><span class="clause-label">6.3 </span>本合同一式两份，甲乙双方各执一份，自双方完成电子签署之日起生效。</div>
+
+  <table class="sign-table">
+    <tr>
+      <td>
+        <div class="sign-title">甲方（托运方）：{{partyAName}}</div>
+        <div class="sign-line">授权代表：{{partyASignBy}}</div>
+        <div class="sign-box">{{partyASignBlock}}</div>
+        <div class="sign-line">签署日期：{{partyASignDate}}</div>
+      </td>
+      <td>
+        <div class="sign-title">乙方（承运方）：{{partyBName}}</div>
+        <div class="sign-line">授权代表：{{partyBSignBy}}</div>
+        <div class="sign-box">{{partyBSignBlock}}</div>
+        <div class="sign-line">签署日期：{{partyBSignDate}}</div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="footer-line"></div>
+  <div class="footer">本合同由云链电子签约平台生成 · 存证编号 {{evidenceNo}}　　第 1 页 / 共 1 页</div>
+</body>
+</html>

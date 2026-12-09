@@ -9,6 +9,7 @@ import com.tms.system.contract.mapper.TmsCsgnContractMapper;
 import com.tms.system.contract.service.TmsCsgnContractService;
 import com.tms.system.order.domain.dto.*;
 import com.tms.system.order.domain.enums.OrderStatus;
+import com.tms.system.order.domain.vo.OrderStatusCount;
 import com.tms.system.order.domain.vo.TmsOrderCargoVo;
 import com.tms.system.order.domain.vo.TmsOrderTakeResultVo;
 import com.tms.system.order.domain.vo.TmsOrderVo;
@@ -658,5 +659,22 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             this.vehicle = vehicle;
             this.driver = driver;
         }
+    }
+
+    @Override
+    public Map<String, String> countFormOrderStatus() {
+        Map<String, OrderStatusCount> raw = tmsOrderMapper.countFormOrderStatus();
+        Map<String, String> result = new LinkedHashMap<>();
+        if (raw == null || raw.isEmpty()) {
+            return result;
+        }
+        raw.forEach((status, row) -> {
+            if (status == null) {
+                return;
+            }
+            Long count = row == null ? null : row.getCount();
+            result.put(status, count == null ? "0" : String.valueOf(count));
+        });
+        return result;
     }
 }

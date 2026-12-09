@@ -1,6 +1,8 @@
 package com.tms.system.tabulation.controller;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -45,7 +47,10 @@ public class TmsTabulationController extends BaseController {
         TmsTabulationQuery q = query == null ? new TmsTabulationQuery() : query;
         startPage();
         List<TmsTabulationVo> list = tabulationService.selectTabulationList(q);
-        return getDataTable(list);
+        Map<String, String> totalInfo = tabulationService.countFormWaybillStatus();
+        Map<String, Object> extra = new HashMap<>();
+        extra.put("totalInfo", totalInfo);
+        return getDataTable(list, extra);
     }
 
     /**

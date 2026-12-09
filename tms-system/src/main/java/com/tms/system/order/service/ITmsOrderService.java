@@ -9,6 +9,7 @@ import com.tms.system.order.domain.vo.TmsOrderTakeResultVo;
 import com.tms.system.order.domain.vo.TmsOrderVo;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 订单 业务层
@@ -87,4 +88,11 @@ public interface ITmsOrderService {
      * @return 可选司机列表
      */
     List<TmsDriverVo> selectAvailableDrivers(TmsDriverQuery query);
+
+    /**
+     * 按照状态统计数量
+     *
+     * @return 统计数量
+     */
+    Map<String, String> countFormOrderStatus();
 }

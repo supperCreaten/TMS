@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { DatePicker, DateRangePicker, Select, Tag, type TableProps } from "tdesign-react"
+import { DatePicker, DateRangePicker, Tag, type TableProps } from "tdesign-react"
 import { csgnContractPageQuery } from "@/api/contract"
 import BasicTable from "@/components/BasicTable"
+import BasicTab from "@/components/BasicTab"
 import InputText from "@/components/InputText"
 import SearchBox from "@/components/SearchBox"
 import TableLink from "@/components/TableLink"
@@ -10,18 +11,29 @@ import TableSection from "@/components/TableSection"
 import type { BasicTableRef, FormConfig, SearchBoxRef } from "@/interface"
 import type { ConsignmentRow } from "@/interface/contract/consignment"
 import { getParams } from "@/utils/methods"
-import { ContractInfoContext, contractStatusType } from "./constants"
+import {
+  ContractStatus,
+  CONTRACT_STATUS_TABS,
+  ContractInfoContext,
+  getContractStatusLabel,
+} from "./constants"
 import MoreActions from "@/components/MoreActions"
 import ConsignmentDetail from "./detail"
 
-const statusLabelMap = Object.fromEntries(contractStatusType.map((item) => [item.value, item.label]))
-
 const statusThemeMap: Record<string, "default" | "warning" | "success" | "primary" | "danger"> = {
-  "0": "default",
-  "1": "warning",
-  "2": "success",
-  "3": "primary",
-  "4": "danger",
+  [ContractStatus.PendingBoth]: "warning",
+  [ContractStatus.PendingA]: "warning",
+  [ContractStatus.PendingB]: "warning",
+  [ContractStatus.Signed]: "success",
+  [ContractStatus.Changing]: "primary",
+  [ContractStatus.Voided]: "danger",
+}
+
+function isSameTotalInfo(a: Record<string, string>, b: Record<string, string>) {
+  const keysA = Object.keys(a)
+  const keysB = Object.keys(b)
+  if (keysA.length !== keysB.length) return false
+  return keysA.every((key) => a[key] === b[key])
 }
 
 /**
@@ -30,18 +42,29 @@ const statusThemeMap: Record<string, "default" | "warning" | "success" | "primar
 export default function consignmentContract() {
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<ConsignmentRow>>(null)
+  const [totalInfo, setTotalInfo] = useState<Record<string, string>>({})
+  const [activeTab, setActiveTab] = useState<string>("all")
+  const skipStatusRefreshRef = useRef(true)
   const [contractInfo, setContractInfo] = useState<Partial<ConsignmentRow> & { open: boolean }>({
     id: "",
     open: false,
   })
   const navigate = useNavigate()
 
+  /** 状态筛选变化后重查列表（跳过首屏，避免与表格 autoRequest 重复） */
+  useEffect(() => {
+    if (skipStatusRefreshRef.current) {
+      skipStatusRefreshRef.current = false
+      return
+    }
+    tableRef.current?.refresh({ resetCurrent: true })
+  }, [activeTab])
+
   /**
    * 搜索区表单项配置
    *
    * @returns 查询表单字段列表
    */
-
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -53,11 +76,6 @@ export default function consignmentContract() {
         label: "合同名称",
         name: "contractName",
         component: <InputText clearable placeholder="请输入合同名称" />,
-      },
-      {
-        label: "合同状态",
-        name: "contractStatus",
-        component: <Select clearable placeholder="请选择合同状态" options={contractStatusType} />,
       },
       {
         label: "合同有效期",
@@ -93,7 +111,6 @@ export default function consignmentContract() {
    *
    * @returns 表格 columns
    */
-
   const columns = useMemo<TableProps<ConsignmentRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
@@ -149,7 +166,7 @@ export default function consignmentContract() {
           const value = row.contractStatus
           return (
             <Tag theme={statusThemeMap[value] ?? "default"} variant="light">
-              {statusLabelMap[value] ?? value ?? "-"}
+              {getContractStatusLabel(value)}
             </Tag>
           )
         },
@@ -185,26 +202,17 @@ export default function consignmentContract() {
                 {
                   key: "sign",
                   label: "签署",
-                  // visible:
-                  //   permissions.includes("order:edit") &&
-                  //   row?.orderStatus === "pending_accept" &&
-                  //   PLATFORM === userInfo?.companyType,
-                  // visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
+                  visible:
+                    row?.contractStatus === ContractStatus.PendingBoth ||
+                    row?.contractStatus === ContractStatus.PendingA ||
+                    row?.contractStatus === ContractStatus.PendingB,
                   onClick: () => {
-                    navigate(`/contract/consignment/sign/?id=${row?.orderId}`)
+                    navigate(`/contract/consignment/sign/?id=${row?.id}`)
                   },
                 },
                 {
                   key: "change",
                   label: "变更",
-                  // visible:
-                  //   permissions.includes("order:edit") &&
-                  //   row?.orderStatus === "pending_accept" &&
-                  //   PLATFORM === userInfo?.companyType,
-                  // visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
-                  // onClick: () => {
-                  //   navigate(`/contract/consignment/edit/?orderId=${row?.orderId}`)
-                  // },
                 },
               ]}
             />
@@ -215,21 +223,28 @@ export default function consignmentContract() {
     [navigate],
   )
 
-  /**
-   * 触发列表重新查询（重置到第一页）
-   */
+  const tabList = useMemo(
+    () =>
+      CONTRACT_STATUS_TABS.map((tab) => ({
+        value: tab.value,
+        label: `${tab.label} (${totalInfo[tab.value] || 0})`,
+      })),
+    [totalInfo],
+  )
 
-  const handleSearch = () => {
-    tableRef.current?.refresh({ resetCurrent: true })
-  }
+  const requestContractPage = useCallback(async (params: Record<string, unknown>) => {
+    const data = await csgnContractPageQuery<ConsignmentRow>(params)
+    const nextInfo = data?.totalInfo ?? {}
+    setTotalInfo((prev) => (isSameTotalInfo(prev, nextInfo) ? prev : nextInfo))
+    return data
+  }, [])
 
   /**
    * 从搜索表单组装分页查询参数
    *
    * @returns 接口查询参数
    */
-
-  const buildSearchParams = () => {
+  const buildSearchParams = useCallback(() => {
     const raw = searchRef.current?.getFieldsValue(true) ?? {}
     const { contractTimeRange, ...rest } = raw as Record<string, unknown>
     const params = getParams(rest)
@@ -237,7 +252,18 @@ export default function consignmentContract() {
       params.contractStartTimeBegin = contractTimeRange[0]
       params.contractStartTimeEnd = contractTimeRange[1]
     }
+    params.contractStatus = ""
+    if (activeTab !== "all") {
+      params.contractStatus = activeTab
+    }
     return params
+  }, [activeTab])
+
+  /**
+   * 触发列表重新查询（重置到第一页）
+   */
+  const handleSearch = () => {
+    tableRef.current?.refresh({ resetCurrent: true })
   }
 
   return (
@@ -246,10 +272,18 @@ export default function consignmentContract() {
         <SearchBox ref={searchRef} formConfig={formConfig} formProps={{ labelWidth: 100 }} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.Content>
+        <TableSection.ToolbarLeft>
+          <BasicTab
+            value={activeTab}
+            list={tabList}
+            ariaLabel="合同状态筛选"
+            onChange={(value) => setActiveTab(String(value))}
+          />
+        </TableSection.ToolbarLeft>
         <BasicTable<ConsignmentRow>
           ref={tableRef}
           columns={columns}
-          request={csgnContractPageQuery}
+          request={requestContractPage}
           searchParams={buildSearchParams}
           tableProps={{
             tableLayout: "fixed",

@@ -185,7 +185,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<include refid="selectOrderVo"/>
 		where o.order_id = #{orderId} and o.is_del = '0'
 	</select>
-
+	<select id="countFormOrderStatus" resultType="com.tms.system.order.domain.vo.OrderStatusCount">
+		SELECT COALESCE(t.order_status, 'all') AS orderStatus,
+		       COUNT(*) AS count
+		FROM tms_order t
+		WHERE t.is_del = '0'
+		GROUP BY t.order_status WITH ROLLUP
+	</select>
 	<!-- 接单校验用轻量查询：不扫货物聚合/字典，避免批量接单超时 -->
 	<select id="selectOrderByIds" resultMap="TmsOrderVoResult">
 		SELECT

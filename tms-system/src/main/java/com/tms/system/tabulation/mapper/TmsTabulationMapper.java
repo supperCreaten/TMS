@@ -1,10 +1,13 @@
 package com.tms.system.tabulation.mapper;
 
 import java.util.List;
+import java.util.Map;
+import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Param;
 import com.tms.system.tabulation.domain.dto.TmsTabulationQuery;
 import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
 import com.tms.system.tabulation.domain.vo.TmsTabulationVo;
+import com.tms.system.tabulation.domain.vo.WaybillStatusCount;
 
 /**
  * 运单列表 数据层
@@ -26,14 +29,14 @@ public interface TmsTabulationMapper {
     String selectMaxWaybillNoByPrefix(@Param("prefix") String prefix);
 
     /**
-     * 司机是否已有待发车或运输中的运单
+     * 司机是否已有指定状态的运单
      */
-    int countOccupiedByDriverId(@Param("driverId") Long driverId);
+    int countOccupiedByDriverId(@Param("driverId") Long driverId, @Param("statuses") List<String> statuses);
 
     /**
-     * 当前被待发车、运输中运单占用的司机
+     * 当前被指定状态运单占用的司机
      */
-    List<Long> selectOccupiedDriverIds();
+    List<Long> selectOccupiedDriverIds(@Param("statuses") List<String> statuses);
 
     /**
      * 新增运单
@@ -49,4 +52,12 @@ public interface TmsTabulationMapper {
      * 批量逻辑删除
      */
     int deleteTabulationByIds(@Param("waybillIds") Long[] waybillIds);
+
+    /**
+     * 统计运单各个状态数量（含 ROLLUP 汇总行，状态为 all）
+     *
+     * @return key 为 waybillStatus，value 为数量对象
+     */
+    @MapKey("waybillStatus")
+    Map<String, WaybillStatusCount> countFormWaybillStatus();
 }

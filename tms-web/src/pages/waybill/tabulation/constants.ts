@@ -1,14 +1,17 @@
 import type { TagProps } from "tdesign-react"
+import {
+  TabulationStatus,
+  TABULATION_STATUS_OPTIONS,
+  TABULATION_STATUS_TABS,
+  getTabulationStatusLabel,
+} from "@/interface/tabulation/status"
 
-/** 运单状态选项（与 tms_waybill.waybill_status 一致） */
-export const TABULATION_STATUS_OPTIONS = [
-  { label: "待派车", value: "pending_dispatch" },
-  { label: "待发车", value: "pending_depart" },
-  { label: "运输中", value: "in_transit" },
-  { label: "已签收", value: "signed" },
-  { label: "已取消", value: "canceled" },
-  { label: "异常", value: "exception" },
-]
+export {
+  TabulationStatus,
+  TABULATION_STATUS_OPTIONS,
+  TABULATION_STATUS_TABS,
+  getTabulationStatusLabel,
+}
 
 /**
  * 运单状态 Tag 主题
@@ -18,16 +21,16 @@ export const TABULATION_STATUS_OPTIONS = [
  */
 export function getTabulationStatusTagTheme(status?: string): TagProps["theme"] {
   switch (status) {
-    case "pending_dispatch":
-    case "pending_depart":
+    case TabulationStatus.PendingDispatch:
+    case TabulationStatus.PendingDepart:
       return "warning"
-    case "in_transit":
+    case TabulationStatus.InTransit:
       return "primary"
-    case "signed":
+    case TabulationStatus.Signed:
       return "success"
-    case "canceled":
+    case TabulationStatus.Canceled:
       return "default"
-    case "exception":
+    case TabulationStatus.Exception:
       return "danger"
     default:
       return "default"

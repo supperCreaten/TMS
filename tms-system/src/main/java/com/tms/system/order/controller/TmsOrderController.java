@@ -17,7 +17,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 订单管理
@@ -41,7 +43,10 @@ public class TmsOrderController extends BaseController {
     public AjaxResult pageQuery(@RequestBody TmsOrderQuery query) {
         startPage();
         List<TmsOrderVo> list = orderService.selectPageQuery(query);
-        return getDataTable(list);
+        Map<String,String> totalInfo = orderService.countFormOrderStatus();
+        Map<String, Object> extra = new HashMap<>();
+        extra.put("totalInfo",totalInfo);
+        return getDataTable(list,extra);
     }
 
     /**

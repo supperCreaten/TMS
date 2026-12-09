@@ -1,7 +1,10 @@
 package com.tms.system.contract.controller;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +19,7 @@ import com.tms.common.enums.BusinessType;
 import com.tms.common.utils.poi.ExcelUtil;
 import com.tms.system.contract.domain.dto.TmsCsgnContractQueryDTO;
 import com.tms.system.contract.domain.dto.TmsCsgnContractSaveDTO;
+import com.tms.system.contract.domain.dto.TmsCsgnContractSignReq;
 import com.tms.system.contract.domain.vo.TmsCsgnContractVO;
 import com.tms.system.contract.service.TmsCsgnContractService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,27 +36,18 @@ public class TmsCsgnContractController extends BaseController {
     @Autowired
     private TmsCsgnContractService csgnContractService;
 
-    /**
-     * 根据条件分页查询托运合同
-     *
-     * @param query 托运合同查询条件
-     * @return 分页数据
-     */
     @PreAuthorize("@ss.hasPermi('contract:consignment:list')")
     @Operation(summary = "托运合同分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsCsgnContractQueryDTO query) {
         startPage();
         List<TmsCsgnContractVO> list = csgnContractService.selectCsgnContractList(query);
-        return getDataTable(list);
+        Map<String, String> totalInfo = csgnContractService.countFormContractStatus();
+        Map<String, Object> extra = new HashMap<>();
+        extra.put("totalInfo", totalInfo);
+        return getDataTable(list, extra);
     }
 
-    /**
-     * 新增托运合同
-     *
-     * @param req 托运合同保存信息
-     * @return 操作结果
-     */
     @PreAuthorize("@ss.hasPermi('contract:consignment:create')")
     @Log(title = "托运合同", businessType = BusinessType.INSERT)
     @Operation(summary = "新增托运合同")
@@ -61,12 +56,6 @@ public class TmsCsgnContractController extends BaseController {
         return toAjax(csgnContractService.insertCsgnContract(req));
     }
 
-    /**
-     * 修改托运合同
-     *
-     * @param req 托运合同保存信息
-     * @return 操作结果
-     */
     @PreAuthorize("@ss.hasPermi('contract:consignment:edit')")
     @Log(title = "托运合同", businessType = BusinessType.UPDATE, bizId = "#req.id")
     @Operation(summary = "修改托运合同")
@@ -78,12 +67,6 @@ public class TmsCsgnContractController extends BaseController {
         return toAjax(csgnContractService.updateCsgnContract(req));
     }
 
-    /**
-     * 根据合同编号查询托运合同详情
-     *
-     * @param id 合同编号
-     * @return 托运合同详情信息
-     */
     @PreAuthorize("@ss.hasPermi('contract:consignment:detail')")
     @Operation(summary = "托运合同详情")
     @PostMapping("/queryById/{id}")
@@ -92,11 +75,52 @@ public class TmsCsgnContractController extends BaseController {
     }
 
     /**
-     * 批量删除托运合同
+     * 签署页聚合详情。
      *
-     * @param ids 合同编号数组
-     * @return 操作结果
+     * @param id 合同主键
+     * @return data = {@link com.tms.system.contract.domain.vo.TmsCsgnContractSignDetailVO}
      */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:sign')")
+    @Operation(summary = "托运合同签署详情（可顺带生成首份PDF）")
+    @PostMapping("/querySignDetail/{id}")
+    public AjaxResult querySignDetail(@PathVariable("id") Long id) {
+        return success(csgnContractService.selectSignDetail(id));
+    }
+
+    /**
+     * 预览合同 PDF：优先返回已落库文件；缺失时再渲染。
+     *
+     * @param id       合同主键
+     * @param response 直接写入 application/pdf 流
+     */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:sign')")
+    @Operation(summary = "预览合同PDF（优先读落库文件，前端转 blob URL）")
+    @PostMapping("/previewPdf/{id}")
+    public void previewPdf(@PathVariable("id") Long id, HttpServletResponse response) throws Exception {
+        byte[] pdf = csgnContractService.previewPdf(id);
+        response.reset();
+        response.setContentType(MediaType.APPLICATION_PDF_VALUE);
+        response.setHeader("Content-Disposition", "inline; filename=\"csgn-contract.pdf\"");
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        response.setContentLength(pdf.length);
+        response.getOutputStream().write(pdf);
+        response.getOutputStream().flush();
+    }
+
+    /**
+     * 甲/乙方电子签署。
+     *
+     * @param req 签署入参
+     * @return data = 最新签署详情
+     */
+    @PreAuthorize("@ss.hasPermi('contract:consignment:sign')")
+    @Log(title = "托运合同签署", businessType = BusinessType.UPDATE, bizId = "#req.contractId")
+    @Operation(summary = "签署托运合同（落签后重渲PDF）")
+    @PostMapping("/sign")
+    public AjaxResult sign(@Validated @RequestBody TmsCsgnContractSignReq req) {
+        return success(csgnContractService.sign(req));
+    }
+
     @PreAuthorize("@ss.hasPermi('contract:consignment:delete')")
     @Log(title = "托运合同", businessType = BusinessType.DELETE)
     @Operation(summary = "删除托运合同")
@@ -105,12 +129,6 @@ public class TmsCsgnContractController extends BaseController {
         return toAjax(csgnContractService.deleteCsgnContractByIds(ids));
     }
 
-    /**
-     * 按查询条件导出托运合同 Excel
-     *
-     * @param response HTTP 响应
-     * @param query 托运合同查询条件
-     */
     @PreAuthorize("@ss.hasPermi('contract:consignment:export')")
     @Log(title = "托运合同", businessType = BusinessType.EXPORT)
     @Operation(summary = "导出托运合同")

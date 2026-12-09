@@ -1,17 +1,25 @@
 import { createContext } from "react"
 import type { ConsignmentRow } from "@/interface/contract/consignment"
+import {
+  ContractStatus,
+  CONTRACT_STATUS_OPTIONS,
+  CONTRACT_STATUS_TABS,
+  getContractStatusLabel,
+} from "@/interface/contract/status"
+
 export type ContractInfoContextValue = Partial<ConsignmentRow> & {
   open: boolean
   onClose: () => void
 }
 
-/** 合同状态选项 */
-export const contractStatusType = [
-  { label: "草稿", value: "0" },
-  { label: "待签署", value: "1" },
-  { label: "已签署", value: "2" },
-  { label: "变更中", value: "3" },
-  { label: "已作废", value: "4" },
-]
+export {
+  ContractStatus,
+  CONTRACT_STATUS_OPTIONS,
+  CONTRACT_STATUS_TABS,
+  getContractStatusLabel,
+}
+
+/** 合同状态选项（兼容旧命名） */
+export const contractStatusType = CONTRACT_STATUS_OPTIONS
 
 export const ContractInfoContext = createContext<ContractInfoContextValue | null>(null)

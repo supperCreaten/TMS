@@ -20,6 +20,8 @@ export * from "./resource"
 export * from "./order"
 
 export * from "./tabulation"
+/** 托运合同状态枚举 */
+export * from "./contract/status"
 /** 登录 */
 export * from "./login"
 /** 个人中心 */

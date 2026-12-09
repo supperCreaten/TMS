@@ -1,3 +1,11 @@
+export {
+  TabulationStatus,
+  TABULATION_STATUS_LABEL,
+  TABULATION_STATUS_OPTIONS,
+  TABULATION_STATUS_TABS,
+  getTabulationStatusLabel,
+} from "./status"
+
 /** 运单列表行 */
 export interface TabulationRow {
   waybillId: number | string

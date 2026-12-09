@@ -35,8 +35,8 @@ public class TmsCsgnContractVO implements Serializable {
     @Excel(name = "合同名称")
     private String contractName;
 
-    /** 合同状态（0草稿 1待签署 2已签署 3变更中 4已作废） */
-    @Excel(name = "合同状态", readConverterExp = "0=草稿,1=待签署,2=已签署,3=变更中,4=已作废")
+    /** 合同状态（0待双方签署 1待甲方签署 2待乙方签署 3已签署 4变更中 5已作废） */
+    @Excel(name = "合同状态", readConverterExp = "0=待双方签署,1=待甲方签署,2=待乙方签署,3=已签署,4=变更中,5=已作废")
     private String contractStatus;
 
     /** 甲方 */
@@ -64,6 +64,18 @@ public class TmsCsgnContractVO implements Serializable {
     /** 客户报价(元) */
     @Excel(name = "客户报价(元)")
     private BigDecimal customerQuote;
+
+    /** 备注 */
+    private String remark;
+
+    /** 合同PDF访问路径 */
+    private String pdfUrl;
+
+    /** 合同PDF文件ID */
+    private Long pdfFileId;
+
+    /** 电子签署存证编号 */
+    private String evidenceNo;
 
     /** 创建人 */
     @Excel(name = "创建人")

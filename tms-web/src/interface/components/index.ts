@@ -224,3 +224,20 @@ export interface TableSectionProps {
   children: ReactNode
   className?: string
 }
+
+/** BasicTab 选项 */
+export interface BasicTabItem {
+  label: ReactNode
+  value: string | number
+  disabled?: boolean
+}
+
+/** 列表状态筛选条（CSS 下划线，不依赖 Tabs ink-bar 测量） */
+export interface BasicTabProps {
+  list: BasicTabItem[]
+  value: string | number
+  onChange?: (value: string | number) => void
+  className?: string
+  /** nav 无障碍标签 */
+  ariaLabel?: string
+}

@@ -50,6 +50,10 @@ logging:
   level:
     com.tms: debug
     org.springframework: warn
+    # 合同 PDF 渲染过程日志过碎，默认只保留告警
+    com.openhtmltopdf: warn
+    org.apache.fontbox: error
+    org.apache.pdfbox: warn
 
 # 用户配置
 user:

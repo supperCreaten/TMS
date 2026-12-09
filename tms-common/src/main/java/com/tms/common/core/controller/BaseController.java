@@ -79,13 +79,37 @@ public class BaseController {
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     protected AjaxResult getDataTable(List<?> list) {
-        return getDataTable(list, new PageInfo(list));
+        return getDataTable(list, new PageInfo(list), null);
+    }
+
+    /**
+     * 响应请求分页数据，并附带自定义字段（与分页字段平铺在 data 下）
+     * <pre>
+     * data: {
+     *   total, pageNum, pageSize, startRow, endRow, rows, ...extra
+     * }
+     * </pre>
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    protected AjaxResult getDataTable(List<?> list, Map<String, Object> extra) {
+        return getDataTable(list, new PageInfo(list), extra);
     }
 
     /**
      * 响应请求分页数据（列表行与 PageInfo 分离，便于 VO 转换后仍保留分页元信息）
      */
     protected AjaxResult getDataTable(List<?> rows, PageInfo<?> pageInfo) {
+        return getDataTable(rows, pageInfo, null);
+    }
+
+    /**
+     * 响应请求分页数据（列表行与 PageInfo 分离），并附带自定义字段
+     *
+     * @param rows     列表数据（可为 VO）
+     * @param pageInfo 分页元信息
+     * @param extra    自定义字段，会平铺合并进 data；勿覆盖 total/pageNum/pageSize/startRow/endRow/rows
+     */
+    protected AjaxResult getDataTable(List<?> rows, PageInfo<?> pageInfo, Map<String, Object> extra) {
         try {
             Map<String, Object> page = new LinkedHashMap<>(8);
             // total 用 Integer：全局 Jackson 会把 Long 序列化成字符串
@@ -95,6 +119,9 @@ public class BaseController {
             page.put("startRow", Integer.valueOf((int) pageInfo.getStartRow()));
             page.put("endRow", Integer.valueOf((int) pageInfo.getEndRow()));
             page.put("rows", rows);
+            if (extra != null && !extra.isEmpty()) {
+                page.putAll(extra);
+            }
             return AjaxResult.success(page);
         } finally {
             // 防止线程池复用时 PageHelper ThreadLocal 泄漏到后续请求

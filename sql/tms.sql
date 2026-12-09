@@ -1,6 +1,10 @@
--- TMS 全量脚本：建库、建表（含字段注释）与业务数据
+-- TMS 全量脚本：建库、建表（含字段注释）与业务数据（含托运合同签署/状态最终结构）
 -- sys_login_log、sys_oper_log 只建表，不插入日志数据
--- 使用方式：DBeaver 中用 UTF-8 打开，按 Alt+X「执行 SQL 脚本」。
+-- 使用方式（DBeaver 一次性执行）：
+--   1) 用 UTF-8 打开本文件
+--   2) 菜单「SQL 编辑器」→「执行 SQL 脚本」（快捷键通常为 Alt+X）
+--   3) 不要用「执行 SQL 语句」(Ctrl+Enter)，否则只会跑选中/光标处一条
+-- 说明：本文件为全量重建脚本（DROP+CREATE），勿再叠加 alter_*.sql，否则会因列/表已存在而失败。
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -444,7 +448,9 @@ INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `menu_path`, `perms`, `icon`, `p
 (122,'删除','delete','system:loginLog:remove',NULL,34,2,0,1,1,0,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
 (123,'列表','list','system:operLog:list',NULL,35,2,0,1,0,0,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
 (124,'详情','detail','system:operLog:detail',NULL,35,2,0,1,0,0,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
-(125,'删除','delete','system:operLog:remove',NULL,35,2,0,1,1,0,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00');
+(125,'删除','delete','system:operLog:remove',NULL,35,2,0,1,1,0,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
+(126,'合同签署','sign','contract:consignment:sign',NULL,9,3,1,1,0,0,0,'admin','admin','2026-12-09 09:30:00','2026-12-09 09:30:00'),
+(127,'签署','sign','contract:consignment:sign','#',9,2,0,0,7,0,0,'admin','admin','2026-12-09 09:30:00','2026-12-09 09:30:00');
 
 
 -- ----------------------------
@@ -962,7 +968,7 @@ CREATE TABLE `sys_role_menu` (
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=264 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统角色菜单关联表：角色与菜单权限多对多绑定';
+) ENGINE=InnoDB AUTO_INCREMENT=375 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统角色菜单关联表：角色与菜单权限多对多绑定';
 
 INSERT INTO `sys_role_menu` (`id`, `role_id`, `menu_id`, `is_parent`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES
 (1,'1',1,0,'admin','admin','2026-11-05 16:19:01','2026-11-05 16:19:01'),
@@ -1103,7 +1109,11 @@ INSERT INTO `sys_role_menu` (`id`, `role_id`, `menu_id`, `is_parent`, `create_by
 (260,'1',122,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
 (261,'1',123,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
 (262,'1',124,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
-(263,'1',125,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00');
+(263,'1',125,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
+(370,'6',126,0,'admin','admin','2026-12-09 09:40:00','2026-12-09 09:40:00'),
+(371,'12',126,0,'admin','admin','2026-12-09 09:40:00','2026-12-09 09:40:00'),
+(373,'6',127,0,'admin','admin','2026-12-09 09:40:00','2026-12-09 09:40:00'),
+(374,'12',127,0,'admin','admin','2026-12-09 09:40:00','2026-12-09 09:40:00');
 
 
 -- ----------------------------
@@ -1540,7 +1550,7 @@ CREATE TABLE `tms_csgn_contract` (
   `order_id` bigint DEFAULT NULL COMMENT '关联订单ID',
   `order_no` varchar(50) DEFAULT NULL COMMENT '关联订单号',
   `contract_name` varchar(100) NOT NULL COMMENT '合同名称',
-  `contract_status` varchar(32) DEFAULT '0' COMMENT '合同状态（0草稿 1待签署 2已签署 3变更中 4已作废）',
+  `contract_status` varchar(32) DEFAULT '0' COMMENT '合同状态（0待双方签署 1待甲方签署 2待乙方签署 3已签署 4变更中 5已作废）',
   `party_a` varchar(100) NOT NULL COMMENT '甲方',
   `party_b` varchar(100) NOT NULL COMMENT '乙方',
   `contract_amount` decimal(18,2) NOT NULL DEFAULT '0.00' COMMENT '合同金额',
@@ -1548,6 +1558,9 @@ CREATE TABLE `tms_csgn_contract` (
   `contract_end_time` date NOT NULL COMMENT '合同结束时间',
   `customer_quote` decimal(18,2) DEFAULT NULL COMMENT '客户报价(元)',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `pdf_url` varchar(500) DEFAULT NULL COMMENT '合同PDF访问路径',
+  `pdf_file_id` bigint DEFAULT NULL COMMENT '合同PDF文件ID',
+  `evidence_no` varchar(64) DEFAULT NULL COMMENT '电子签署存证编号',
   `is_del` char(1) NOT NULL DEFAULT '0' COMMENT '删除标志（0存在 1删除）',
   `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
   `create_time` datetime DEFAULT NULL COMMENT '创建时间',
@@ -1564,6 +1577,28 @@ CREATE TABLE `tms_csgn_contract` (
 INSERT INTO `tms_csgn_contract` (`id`, `contract_no`, `order_id`, `order_no`, `contract_name`, `contract_status`, `party_a`, `party_b`, `contract_amount`, `contract_start_time`, `contract_end_time`, `customer_quote`, `remark`, `is_del`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
 (1,'YS202612040001',151,'YWDD202612020150','银川塞上建材有限公司-杭沪物流运输有限公司托运合同','0','银川塞上建材有限公司','杭沪物流运输有限公司',646.76,'2026-12-04','2026-12-09',646.76,NULL,'0','马建国','2026-12-04 16:00:05','马建国','2026-12-04 16:00:05'),
 (2,'YS202612040002',1,'YWDD202611220001','杭州云启科技有限公司-杭沪物流运输有限公司托运合同','0','杭州云启科技有限公司','杭沪物流运输有限公司',10538.60,'2026-12-04','2026-11-19',10538.60,NULL,'0','马建国','2026-12-04 17:08:33','马建国','2026-12-04 17:08:33');
+
+-- ----------------------------
+-- tms_csgn_contract_sign（甲/乙各方一条签署记录）
+-- ----------------------------
+DROP TABLE IF EXISTS `tms_csgn_contract_sign`;
+CREATE TABLE `tms_csgn_contract_sign` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `contract_id` bigint NOT NULL COMMENT '托运合同ID',
+  `party` char(1) NOT NULL COMMENT '签署方（A甲方 B乙方）',
+  `sign_url` varchar(500) DEFAULT NULL COMMENT '手写签名图',
+  `seal_url` varchar(500) DEFAULT NULL COMMENT '电子章图（乙方常用）',
+  `sign_time` datetime DEFAULT NULL COMMENT '签署时间',
+  `sign_by` varchar(64) DEFAULT NULL COMMENT '签署人',
+  `is_del` char(1) NOT NULL DEFAULT '0' COMMENT '删除标志（0存在 1删除）',
+  `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_contract_party` (`contract_id`, `party`),
+  KEY `idx_contract_id` (`contract_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='托运合同签署记录';
 
 -- ----------------------------
 -- tms_customer

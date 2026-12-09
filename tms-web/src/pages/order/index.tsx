@@ -1,10 +1,11 @@
 import BasicTable, { BasicTableRef } from "@/components/BasicTable"
+import BasicTab from "@/components/BasicTab"
 import TableSection from "@/components/TableSection"
 import SearchBox, { SearchBoxRef } from "@/components/SearchBox"
 import MoreActions from "@/components/MoreActions"
 import InputText from "@/components/InputText"
 import TableLink from "@/components/TableLink"
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AddIcon, DeleteIcon, FileExportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, MessagePlugin, Tag, type TableProps } from "tdesign-react"
 import type { FormConfig, OrderRow, OrderTakeResult } from "@/interface"
@@ -12,15 +13,15 @@ import { takeOrder, deleteOrder, orderPageQuery } from "@/api/order"
 import { getParams } from "@/utils/methods"
 import DispatchMethod from "./dispatch/method"
 import { useNavigate } from "react-router-dom"
-import { getOrderStatusTagTheme } from "./constants"
+import { getOrderStatusTagTheme, ORDER_STATUS_TABS } from "./constants"
 import { useSelector } from "react-redux"
 import { selectUserScope } from "@/store/modules/user"
 import DispatchSetup from "./dispatch/setup"
 import { SCHEDULING_METHOD, type SchedulingMethod } from "./dispatch/constants"
+import RelatedWaybillsDialog from "./components/RelatedWaybillsDialog"
 
 const ORDER_ACTION_BTN_STYLE = { padding: "0 4px" }
 const ORDER_ACTION_BTN_PROPS = { size: "small" as const, style: ORDER_ACTION_BTN_STYLE }
-
 /**
  * 根据接单/取消接单接口结果弹出对应提示
  *
@@ -55,9 +56,22 @@ export default function order() {
   const [nextVisible, setNextVisible] = useState(false)
   const [dispatchOrderId, setDispatchOrderId] = useState<string | number>()
   const [schedulingMethod, setSchedulingMethod] = useState<SchedulingMethod | "">("")
-  const [dispatchTitle, setDispatchTitle] = useState("")
+  const [dispatchTitle, setDispatchTitle] = useState<string>("")
+  const [totalInfo, setTotalInfo] = useState<Record<string, string>>({})
+  const [activeTab, setActiveTab] = useState<string>("all")
+  const [waybillOrder, setWaybillOrder] = useState<Pick<OrderRow, "orderId" | "orderNo"> | null>(null)
+  const skipStatusRefreshRef = useRef(true)
   const navigate = useNavigate()
   const { permissions } = useSelector(selectUserScope)
+
+  /** 状态筛选变化后重查列表（跳过首屏，避免与表格 autoRequest 重复） */
+  useEffect(() => {
+    if (skipStatusRefreshRef.current) {
+      skipStatusRefreshRef.current = false
+      return
+    }
+    tableRef.current?.refresh({ resetCurrent: true })
+  }, [activeTab])
   /**
    * 搜索区表单项配置
    *
@@ -120,9 +134,13 @@ export default function order() {
         align: "center",
         ellipsis: true,
         cell: ({ row }) => {
-          if (!row?.waybillNo) return "-"
-          const length = row.waybillNo.split(",").filter(Boolean).length
-          return <TableLink title={row.waybillNo}>{length}</TableLink>
+          if (!row.waybillNo) return "-"
+          const count = row.waybillNo.split(",").filter(Boolean).length
+          return (
+            <TableLink title={row.waybillNo} onClick={() => setWaybillOrder({ orderId: row.orderId, orderNo: row.orderNo })}>
+              {count}
+            </TableLink>
+          )
         },
       },
       {
@@ -289,12 +307,31 @@ export default function order() {
     [navigate, permissions],
   )
   /**
-   * 从搜索表单组装分页查询参数
+   * 状态统计数据
    *
-   * @returns 接口查询参数
+   * @returns 状态统计数据
    */
+  const tabList = useMemo(() => {
+    return ORDER_STATUS_TABS.map((tab) => ({
+      ...tab,
+      label: `${tab.label} (${totalInfo[tab.value] || 0})`,
+    }))
+  }, [totalInfo])
 
-  const buildSearchParams = () => {
+  const requestOrderPage = useCallback(async (params: Record<string, unknown>) => {
+    const data = await orderPageQuery<OrderRow>(params)
+    const nextInfo = data?.totalInfo ?? {}
+    setTotalInfo((prev) => {
+      const keysA = Object.keys(prev)
+      const keysB = Object.keys(nextInfo)
+      if (keysA.length === keysB.length && keysA.every((key) => prev[key] === nextInfo[key])) {
+        return prev
+      }
+      return nextInfo
+    })
+    return data
+  }, [])
+  const buildSearchParams = useCallback(() => {
     const raw = searchRef.current?.getFieldsValue(true) ?? {}
     const { orderTimeRange, ...rest } = raw as Record<string, unknown>
     const params = getParams(rest)
@@ -302,8 +339,12 @@ export default function order() {
       params.beginOrderTime = orderTimeRange[0]
       params.endOrderTime = orderTimeRange[1]
     }
+    params.orderStatus = ""
+    if (activeTab !== "all") {
+      params.orderStatus = activeTab
+    }
     return params
-  }
+  }, [activeTab])
   /**
    * 触发列表重新查询（重置到第一页）
    */
@@ -401,6 +442,14 @@ export default function order() {
         />
       </TableSection.Header>
       <TableSection.Content>
+        <TableSection.ToolbarLeft>
+          <BasicTab
+            value={activeTab}
+            list={tabList}
+            ariaLabel="订单状态筛选"
+            onChange={(value) => setActiveTab(String(value))}
+          />
+        </TableSection.ToolbarLeft>
         <TableSection.ToolbarRight>
           {permissions.includes("order:create") && (
             <Button theme="primary" icon={<AddIcon />} onClick={() => navigate("/order/create")}>
@@ -422,7 +471,7 @@ export default function order() {
           ref={tableRef}
           rowKey="orderId"
           columns={columns}
-          request={orderPageQuery}
+          request={requestOrderPage}
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />
@@ -436,6 +485,13 @@ export default function order() {
             onCancel={closeDispatchStep2}
             onBack={backToDispatchStep1}
             onSuccess={onDispatchSuccess}
+          />
+        )}
+        {waybillOrder?.orderId != null && (
+          <RelatedWaybillsDialog
+            orderId={waybillOrder.orderId}
+            orderNo={waybillOrder.orderNo}
+            onClose={() => setWaybillOrder(null)}
           />
         )}
       </TableSection.Content>

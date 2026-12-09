@@ -7,6 +7,7 @@ import com.tms.system.tabulation.domain.dto.TmsTabulationQuery;
 import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
 import com.tms.system.tabulation.domain.enums.TabulationStatus;
 import com.tms.system.tabulation.domain.vo.TmsTabulationVo;
+import com.tms.system.tabulation.domain.vo.WaybillStatusCount;
 import com.tms.system.tabulation.mapper.TmsTabulationMapper;
 import com.tms.system.tabulation.service.ITmsTabulationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,6 +96,9 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
     @Override
     public int insertTabulation(TmsTabulationSaveReq waybill) {
         generatTabulationNo(waybill);
+        if (StringUtils.isEmpty(waybill.getWaybillStatus())) {
+            waybill.setWaybillStatus(TabulationStatus.PENDING_DISPATCH.getCode());
+        }
         return tabulationMapper.insertTabulation(waybill);
     }
 
@@ -135,7 +139,7 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
         if (driverId == null) {
             return 0;
         }
-        return tabulationMapper.countOccupiedByDriverId(driverId);
+        return tabulationMapper.countOccupiedByDriverId(driverId, TabulationStatus.occupiedCodes());
     }
 
         /**
@@ -145,7 +149,7 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
      */
     @Override
     public List<Long> selectOccupiedDriverIds() {
-        List<Long> ids = tabulationMapper.selectOccupiedDriverIds();
+        List<Long> ids = tabulationMapper.selectOccupiedDriverIds(TabulationStatus.occupiedCodes());
         return ids == null ? List.of() : ids;
     }
 
@@ -188,5 +192,22 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
                 vo.setWaybillStatusText(TabulationStatus.getInfoByCode(vo.getWaybillStatus()));
             }
         }
+    }
+
+    @Override
+    public Map<String, String> countFormWaybillStatus() {
+        Map<String, WaybillStatusCount> raw = tabulationMapper.countFormWaybillStatus();
+        Map<String, String> result = new LinkedHashMap<>();
+        if (raw == null || raw.isEmpty()) {
+            return result;
+        }
+        raw.forEach((status, row) -> {
+            if (status == null) {
+                return;
+            }
+            Long count = row == null ? null : row.getCount();
+            result.put(status, count == null ? "0" : String.valueOf(count));
+        });
+        return result;
     }
 }

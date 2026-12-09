@@ -34,6 +34,7 @@
         <springdoc.version>3.0.3</springdoc.version>
         <knife4j.version>5.2.1</knife4j.version>
         <lombok.version>1.18.38</lombok.version>
+        <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
     </properties>
 
     <!-- 依赖声明 -->
@@ -192,6 +193,18 @@
                 <groupId>org.projectlombok</groupId>
                 <artifactId>lombok</artifactId>
                 <version>${lombok.version}</version>
+            </dependency>
+
+            <!-- HTML 转 PDF（托运合同） -->
+            <dependency>
+                <groupId>com.openhtmltopdf</groupId>
+                <artifactId>openhtmltopdf-pdfbox</artifactId>
+                <version>${openhtmltopdf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.openhtmltopdf</groupId>
+                <artifactId>openhtmltopdf-slf4j</artifactId>
+                <version>${openhtmltopdf.version}</version>
             </dependency>
 
         </dependencies>

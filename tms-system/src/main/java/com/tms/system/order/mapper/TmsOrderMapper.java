@@ -1,11 +1,14 @@
 package com.tms.system.order.mapper;
 
 import java.util.List;
+import java.util.Map;
 
 import com.tms.system.order.domain.dto.TmsOrderTakeReq;
+import org.apache.ibatis.annotations.MapKey;
 import org.apache.ibatis.annotations.Param;
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
+import com.tms.system.order.domain.vo.OrderStatusCount;
 import com.tms.system.order.domain.vo.TmsOrderVo;
 
 /**
@@ -94,4 +97,12 @@ public interface TmsOrderMapper {
      * @return 影响行数
      */
     int deleteOrderByIds(List<Long> orderIds);
+
+    /**
+     * 统计订单各个状态数量（含 ROLLUP 汇总行，状态为 all）
+     *
+     * @return key 为 orderStatus，value 为数量对象
+     */
+    @MapKey("orderStatus")
+    Map<String, OrderStatusCount> countFormOrderStatus();
 }

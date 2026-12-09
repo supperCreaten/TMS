@@ -1,6 +1,7 @@
 package com.tms.system.tabulation.service;
 
 import java.util.List;
+import java.util.Map;
 import com.tms.system.tabulation.domain.dto.TmsTabulationQuery;
 import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
 import com.tms.system.tabulation.domain.vo.TmsTabulationVo;
@@ -63,4 +64,11 @@ public interface ITmsTabulationService {
      * @return 司机ID列表
      */
     List<Long> selectOccupiedDriverIds();
+
+    /**
+     * 统计运单各状态数量（含 all 汇总）
+     *
+     * @return key 为运单状态（含 all），value 为数量字符串
+     */
+    Map<String, String> countFormWaybillStatus();
 }

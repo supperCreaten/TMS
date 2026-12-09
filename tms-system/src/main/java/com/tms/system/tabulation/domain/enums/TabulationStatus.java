@@ -1,5 +1,7 @@
 package com.tms.system.tabulation.domain.enums;
 
+import java.util.List;
+
 /**
  * 运单状态（与 tms_waybill.waybill_status 一致）
  */
@@ -48,5 +50,12 @@ public enum TabulationStatus {
     public static String getInfoByCode(String code) {
         TabulationStatus status = fromCode(code);
         return status != null ? status.info : code;
+    }
+
+    /**
+     * 占用司机的运单状态（待发车、运输中）
+     */
+    public static List<String> occupiedCodes() {
+        return List.of(PENDING_DEPART.getCode(), IN_TRANSIT.getCode());
     }
 }

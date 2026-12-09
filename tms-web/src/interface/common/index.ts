@@ -14,6 +14,8 @@ export interface ApiEnvelope<T = unknown> {
 export interface TablePageResult<T> {
   total: number
   rows: T[]
+  /** 状态统计（可选，分页接口可带） */
+  totalInfo?: Record<string, string>
 }
 
 /** 本地加行插入位置 */

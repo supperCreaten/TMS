@@ -78,7 +78,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		from tms_waybill
 		where is_del = '0'
 			and driver_id = #{driverId}
-			and waybill_status in ('pending_depart', 'in_transit')
+			and waybill_status in
+			<foreach collection="statuses" item="status" open="(" separator="," close=")">
+				#{status}
+			</foreach>
 	</select>
 
 	<select id="selectOccupiedDriverIds" resultType="long">
@@ -86,7 +89,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		from tms_waybill
 		where is_del = '0'
 			and driver_id is not null
-			and waybill_status in ('pending_depart', 'in_transit')
+			and waybill_status in
+			<foreach collection="statuses" item="status" open="(" separator="," close=")">
+				#{status}
+			</foreach>
 	</select>
 
 	<select id="selectMaxWaybillNoByPrefix" resultType="String">
@@ -161,4 +167,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			#{waybillId}
 		</foreach>
 	</update>
+
+	<select id="countFormWaybillStatus" resultType="com.tms.system.tabulation.domain.vo.WaybillStatusCount">
+		SELECT COALESCE(t.waybill_status, 'all') AS waybillStatus,
+		       COUNT(*) AS count
+		FROM tms_waybill t
+		WHERE t.is_del = '0'
+		GROUP BY t.waybill_status WITH ROLLUP
+	</select>
 </mapper>

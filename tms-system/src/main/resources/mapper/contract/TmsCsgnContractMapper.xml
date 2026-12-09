@@ -17,6 +17,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="contractStartTime"  column="contract_start_time"  />
         <result property="contractEndTime"    column="contract_end_time"    />
         <result property="customerQuote"      column="customer_quote"       />
+        <result property="remark"             column="remark"               />
+        <result property="pdfUrl"             column="pdf_url"              />
+        <result property="pdfFileId"          column="pdf_file_id"          />
+        <result property="evidenceNo"         column="evidence_no"          />
         <result property="createBy"           column="create_by"            />
         <result property="createTime"         column="create_time"          />
     </resultMap>
@@ -24,7 +28,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <sql id="selectCsgnContractVo">
         select c.id, c.contract_no, c.order_id, c.order_no, c.contract_name, c.contract_status,
                c.party_a, c.party_b, c.contract_amount, c.contract_start_time, c.contract_end_time,
-               c.customer_quote, c.create_by, c.create_time
+               c.customer_quote, c.remark, c.pdf_url, c.pdf_file_id, c.evidence_no,
+               c.create_by, c.create_time
         from tms_csgn_contract c
         left join tms_order o on o.order_id = c.order_id and o.is_del = '0'
     </sql>
@@ -79,7 +84,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectCsgnContractByOrderIds" resultMap="TmsCsgnContractResult">
         SELECT c.id, c.contract_no, c.order_id, c.order_no, c.contract_name, c.contract_status,
                c.party_a, c.party_b, c.contract_amount, c.contract_start_time, c.contract_end_time,
-               c.customer_quote, c.create_by, c.create_time
+               c.customer_quote, c.remark, c.pdf_url, c.pdf_file_id, c.evidence_no,
+               c.create_by, c.create_time
         FROM tms_csgn_contract c
         INNER JOIN (
             SELECT order_id,
@@ -141,6 +147,22 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="contractEndTime != null">contract_end_time = #{contractEndTime},</if>
             customer_quote = #{customerQuote},
             remark = #{remark},
+            <if test="pdfUrl != null">pdf_url = #{pdfUrl},</if>
+            <if test="pdfFileId != null">pdf_file_id = #{pdfFileId},</if>
+            <if test="evidenceNo != null">evidence_no = #{evidenceNo},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where id = #{id} and is_del = '0'
+    </update>
+
+    <update id="updateContractPdfMeta">
+        update tms_csgn_contract
+        <set>
+            <if test="pdfUrl != null">pdf_url = #{pdfUrl},</if>
+            <if test="pdfFileId != null">pdf_file_id = #{pdfFileId},</if>
+            <if test="evidenceNo != null">evidence_no = #{evidenceNo},</if>
+            <if test="contractStatus != null and contractStatus != ''">contract_status = #{contractStatus},</if>
             <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
             update_time = sysdate()
         </set>
@@ -164,4 +186,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{id}
         </foreach>
     </update>
+
+    <select id="countFormContractStatus" resultType="com.tms.system.contract.domain.vo.ContractStatusCount">
+        SELECT COALESCE(c.contract_status, 'all') AS contractStatus,
+               COUNT(*) AS count
+        FROM tms_csgn_contract c
+        WHERE c.is_del = '0'
+        GROUP BY c.contract_status WITH ROLLUP
+    </select>
 </mapper>

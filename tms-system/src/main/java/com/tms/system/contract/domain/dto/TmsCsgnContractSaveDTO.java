@@ -96,4 +96,13 @@ public class TmsCsgnContractSaveDTO extends BaseEntity implements Serializable {
     @Digits(integer = 16, fraction = 2, message = "客户报价格式不正确，最多保留两位小数")
     private BigDecimal customerQuote;
 
+    /** 合同PDF访问路径 */
+    private String pdfUrl;
+
+    /** 合同PDF文件ID */
+    private Long pdfFileId;
+
+    /** 电子签署存证编号 */
+    private String evidenceNo;
+
 }

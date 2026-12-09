@@ -97,6 +97,21 @@
   white-space: nowrap;
 }
 
+.related-waybill-card__no--link {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--td-brand-color);
+  text-align: left;
+  cursor: pointer;
+}
+
+.related-waybill-card__no--link:hover {
+  text-decoration: underline;
+}
+
 .related-waybill-card__sub {
   margin-top: 2px;
   color: var(--td-text-color-placeholder);

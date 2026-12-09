@@ -5,12 +5,18 @@ import BasicDialog from "@/components/BasicDialog"
 import { tabulationPageQuery } from "@/api/tabulation"
 import type { TabulationRow } from "@/interface"
 import { getTabulationStatusTagTheme } from "@/pages/waybill/tabulation/constants"
+import WaybillDetailDialog from "@/pages/waybill/tabulation/components/WaybillDetailDialog"
 import "./index.css"
 
 type RelatedWaybillsDialogProps = {
   orderId: string | number
   orderNo?: string
   onClose: () => void
+}
+
+type DetailTarget = {
+  waybillId: string | number
+  waybillNo?: string
 }
 
 const STATUS_ACCENT: Record<NonNullable<TagProps["theme"]>, string> = {
@@ -30,8 +36,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return <div className="related-waybill-section__title">{children}</div>
 }
 
-function MetaItem(props: { icon: ReactNode; label: string; value: string }) {
-  const { icon, label, value } = props
+function MetaItem({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <div className="related-waybill-meta">
       <span className="related-waybill-meta__icon">{icon}</span>
@@ -45,11 +50,37 @@ function MetaItem(props: { icon: ReactNode; label: string; value: string }) {
   )
 }
 
-function WaybillCard({ row }: { row: TabulationRow }) {
+function Metric({ label, value, extra }: { label: string; value: string; extra: ReactNode }) {
+  return (
+    <div className="related-waybill-metric">
+      <div className="related-waybill-metric__top">
+        <span className="related-waybill-metric__label">{label}</span>
+        {extra}
+      </div>
+      <div className="related-waybill-metric__value">{value}</div>
+    </div>
+  )
+}
+
+function TimelineItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="related-waybill-timeline__item">
+      <span className="related-waybill-timeline__dot" />
+      <div className="related-waybill-timeline__content">
+        <div className="related-waybill-timeline__label">
+          <TimeIcon size={14} />
+          {label}
+        </div>
+        <div className={`related-waybill-timeline__value${value === "—" ? " is-empty" : ""}`}>{value}</div>
+      </div>
+    </div>
+  )
+}
+
+function WaybillCard({ row, onOpenDetail }: { row: TabulationRow; onOpenDetail: (target: DetailTarget) => void }) {
   const theme = getTabulationStatusTagTheme(row.waybillStatus)
   const accent = STATUS_ACCENT[theme ?? "default"]
-  const shipText = text(row.actualShipTime)
-  const receiveText = text(row.actualReceiveTime)
+  const waybillNo = text(row.waybillNo)
 
   return (
     <li className="related-waybill-card" style={{ ["--waybill-accent" as string]: accent }}>
@@ -59,9 +90,14 @@ function WaybillCard({ row }: { row: TabulationRow }) {
             <VehicleIcon size={16} />
           </span>
           <div className="min-w-0">
-            <div className="related-waybill-card__no" title={text(row.waybillNo)}>
-              {text(row.waybillNo)}
-            </div>
+            <button
+              type="button"
+              className="related-waybill-card__no related-waybill-card__no--link"
+              title={waybillNo}
+              onClick={() => onOpenDetail({ waybillId: row.waybillId, waybillNo: row.waybillNo })}
+            >
+              {waybillNo}
+            </button>
             <div className="related-waybill-card__sub">运单摘要</div>
           </div>
         </div>
@@ -71,20 +107,12 @@ function WaybillCard({ row }: { row: TabulationRow }) {
       </div>
 
       <div className="related-waybill-card__metrics">
-        <div className="related-waybill-metric">
-          <div className="related-waybill-metric__top">
-            <span className="related-waybill-metric__label">数量</span>
-            <CartIcon size={14} />
-          </div>
-          <div className="related-waybill-metric__value">{text(row.cargoQuantity)}</div>
-        </div>
-        <div className="related-waybill-metric">
-          <div className="related-waybill-metric__top">
-            <span className="related-waybill-metric__label">重量</span>
-            <span className="related-waybill-metric__unit">kg</span>
-          </div>
-          <div className="related-waybill-metric__value">{text(row.cargoWeight)}</div>
-        </div>
+        <Metric label="数量" value={text(row.cargoQuantity)} extra={<CartIcon size={14} />} />
+        <Metric
+          label="重量"
+          value={text(row.cargoWeight)}
+          extra={<span className="related-waybill-metric__unit">kg</span>}
+        />
       </div>
 
       <div className="related-waybill-card__section">
@@ -100,30 +128,8 @@ function WaybillCard({ row }: { row: TabulationRow }) {
       <div className="related-waybill-card__timeline">
         <SectionTitle>运输节点</SectionTitle>
         <div className="related-waybill-timeline">
-          <div className="related-waybill-timeline__item">
-            <span className="related-waybill-timeline__dot" />
-            <div className="related-waybill-timeline__content">
-              <div className="related-waybill-timeline__label">
-                <TimeIcon size={14} />
-                实际发货
-              </div>
-              <div className={`related-waybill-timeline__value${shipText === "—" ? " is-empty" : ""}`}>
-                {shipText}
-              </div>
-            </div>
-          </div>
-          <div className="related-waybill-timeline__item">
-            <span className="related-waybill-timeline__dot" />
-            <div className="related-waybill-timeline__content">
-              <div className="related-waybill-timeline__label">
-                <TimeIcon size={14} />
-                实际收货
-              </div>
-              <div className={`related-waybill-timeline__value${receiveText === "—" ? " is-empty" : ""}`}>
-                {receiveText}
-              </div>
-            </div>
-          </div>
+          <TimelineItem label="实际发货" value={text(row.actualShipTime)} />
+          <TimelineItem label="实际收货" value={text(row.actualReceiveTime)} />
         </div>
       </div>
     </li>
@@ -137,6 +143,7 @@ export default function RelatedWaybillsDialog(props: RelatedWaybillsDialogProps)
   const { orderId, orderNo, onClose } = props
   const [loading, setLoading] = useState(true)
   const [rows, setRows] = useState<TabulationRow[]>([])
+  const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -156,27 +163,35 @@ export default function RelatedWaybillsDialog(props: RelatedWaybillsDialogProps)
     }
   }, [orderId])
 
-  const header = orderNo
-    ? `关联运单 · ${orderNo}${loading ? "" : `（${rows.length}）`}`
-    : `关联运单${loading ? "" : `（${rows.length}）`}`
+  const countSuffix = loading ? "" : `（${rows.length}）`
+  const header = orderNo ? `关联运单 · ${orderNo}${countSuffix}` : `关联运单${countSuffix}`
 
   return (
-    <BasicDialog visible header={header} width={620} footer={false} destroyOnClose onClose={onClose}>
-      <div className="related-waybill-dialog__body">
-        {loading ? (
-          <div className="related-waybill-dialog__state">
-            <Loading text="加载中..." />
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="related-waybill-dialog__state related-waybill-dialog__state--empty">暂无关联运单</div>
-        ) : (
-          <ul className="related-waybill-dialog__list">
-            {rows.map((row) => (
-              <WaybillCard key={String(row.waybillId)} row={row} />
-            ))}
-          </ul>
-        )}
-      </div>
-    </BasicDialog>
+    <>
+      <BasicDialog visible header={header} width={620} footer={false} onClose={onClose}>
+        <div className="related-waybill-dialog__body">
+          {loading ? (
+            <div className="related-waybill-dialog__state">
+              <Loading text="加载中..." />
+            </div>
+          ) : rows.length === 0 ? (
+            <div className="related-waybill-dialog__state related-waybill-dialog__state--empty">暂无关联运单</div>
+          ) : (
+            <ul className="related-waybill-dialog__list">
+              {rows.map((row) => (
+                <WaybillCard key={String(row.waybillId)} row={row} onOpenDetail={setDetailTarget} />
+              ))}
+            </ul>
+          )}
+        </div>
+      </BasicDialog>
+      {detailTarget != null && (
+        <WaybillDetailDialog
+          waybillId={detailTarget.waybillId}
+          waybillNo={detailTarget.waybillNo}
+          onClose={() => setDetailTarget(null)}
+        />
+      )}
+    </>
   )
 }

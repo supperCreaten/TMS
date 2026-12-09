@@ -3,7 +3,7 @@ import { useSelector } from "react-redux"
 import { useNavigate } from "react-router-dom"
 import { FileExportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Tag, type TableProps } from "tdesign-react"
-import { getTabulationDetail, deleteTabulation, exportTabulation, tabulationPageQuery } from "@/api/tabulation"
+import { deleteTabulation, exportTabulation, tabulationPageQuery } from "@/api/tabulation"
 import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
 import BasicTab from "@/components/BasicTab"
 import InputText from "@/components/InputText"
@@ -13,6 +13,8 @@ import TableSection from "@/components/TableSection"
 import type { FormConfig, TabulationRow } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
 import { TABULATION_STATUS_TABS, downloadBlob, getTabulationStatusTagTheme } from "./constants"
+import MoreActions from "@/components/MoreActions"
+import WaybillDetailDialog from "./components/WaybillDetailDialog"
 
 function isSameTotalInfo(a: Record<string, string>, b: Record<string, string>) {
   const keysA = Object.keys(a)
@@ -30,6 +32,7 @@ export default function TabulationList() {
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
   const [totalInfo, setTotalInfo] = useState<Record<string, string>>({})
   const [activeTab, setActiveTab] = useState<string>("all")
+  const [detailTarget, setDetailTarget] = useState<{ waybillId: string | number; waybillNo?: string } | null>(null)
   const skipStatusRefreshRef = useRef(true)
   const navigate = useNavigate()
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
@@ -98,17 +101,7 @@ export default function TabulationList() {
         ellipsis: true,
         cell: ({ row }) =>
           row.waybillNo ? (
-            <TableLink
-              onClick={async () => {
-                // try {
-                //   const detail = await getTabulationDetail(row.waybillId)
-                //   showMessage(`运单 ${detail?.waybillNo || row.waybillNo}`, "info")
-                // } catch {
-                //   /* 请求层已提示 */
-                // }
-                
-              }}
-            >
+            <TableLink onClick={() => setDetailTarget({ waybillId: row.waybillId, waybillNo: row.waybillNo })}>
               {row.waybillNo}
             </TableLink>
           ) : (
@@ -125,7 +118,7 @@ export default function TabulationList() {
           row.orderNo && row.orderId ? (
             <TableLink onClick={() => navigate(`/order/detail/?orderId=${row.orderId}`)}>{row.orderNo}</TableLink>
           ) : (
-            row.orderNo ?? "-"
+            (row.orderNo ?? "-")
           ),
       },
       {
@@ -216,29 +209,9 @@ export default function TabulationList() {
         align: "center",
         fixed: "right",
         cell: ({ row }) => (
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            {permissions.includes("waybill:tabulation:detail") && (
-              <Button
-                theme="primary"
-                variant="text"
-                onClick={async () => {
-                  try {
-                    const detail = await getTabulationDetail(row.waybillId)
-                    showMessage(`运单 ${detail?.waybillNo ?? row.waybillNo ?? ""}`, "info")
-                  } catch {
-                    /* 请求层已提示 */
-                  }
-                }}
-              >
-                详情
-              </Button>
-            )}
-            {permissions.includes("waybill:tabulation:delete") && (
-              <Button theme="danger" variant="text" onClick={() => handleDelete([row.waybillId], row.waybillNo)}>
-                关闭
-              </Button>
-            )}
-          </div>
+          <MoreActions
+            items={[{ key: "edit", label: "关闭", onClick: () => handleDelete([row.waybillId], row.waybillNo) }]}
+          />
         ),
       },
     ],
@@ -389,6 +362,13 @@ export default function TabulationList() {
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />
+        {detailTarget != null && (
+          <WaybillDetailDialog
+            waybillId={detailTarget.waybillId}
+            waybillNo={detailTarget.waybillNo}
+            onClose={() => setDetailTarget(null)}
+          />
+        )}
       </TableSection.Content>
     </TableSection>
   )

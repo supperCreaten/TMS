@@ -43,6 +43,9 @@ public class TmsOrderQuery extends BaseEntity implements CustomerCarrierScoped {
     /** 订单状态 */
     private String orderStatus;
 
+    /** 运输类型（货源大厅筛选：ftl/ltl/cold_chain 等） */
+    private String transportType;
+
     /** 始发地 */
     private String origin;
 

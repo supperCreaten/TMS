@@ -16,6 +16,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="weight"         column="weight"          />
 		<result property="vehicleId"      column="vehicle_id"          />
 		<result property="waybillId"      column="waybill_id"          />
+		<result property="reqVehicleType" column="req_vehicle_type"    />
+		<result property="reqVehicleLength" column="req_vehicle_length" />
 	</resultMap>
 
 	<sql id="selectCargoVo">
@@ -28,6 +30,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		oc.unit,
 		oc.weight,
 		oc.vehicle_id,
+		oc.req_vehicle_type,
+		oc.req_vehicle_length,
 		dc.dict_label AS cargo_type_text,
 		du.dict_label AS unit_text
 		FROM tms_order_cargo oc
@@ -49,13 +53,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		order by oc.cargo_id asc
 	</select>
 
-	<!-- 按本页订单批量汇总件数/重量，并取首条货物类型 -->
+	<!-- 按本页订单批量汇总件数/重量，并取首条货物类型/名称 -->
 	<select id="selectCargoAggByOrderIds" resultMap="TmsOrderCargoVoResult">
 		SELECT
 			oc.order_id,
 			SUM(oc.quantity) AS quantity,
 			SUM(oc.weight) AS weight,
-			SUBSTRING_INDEX(GROUP_CONCAT(oc.cargo_type ORDER BY oc.cargo_id ASC SEPARATOR ','), ',', 1) AS cargo_type
+			SUBSTRING_INDEX(GROUP_CONCAT(oc.cargo_type ORDER BY oc.cargo_id ASC SEPARATOR ','), ',', 1) AS cargo_type,
+			SUBSTRING_INDEX(GROUP_CONCAT(oc.cargo_name ORDER BY oc.cargo_id ASC SEPARATOR ','), ',', 1) AS cargo_name,
+			SUBSTRING_INDEX(GROUP_CONCAT(IFNULL(oc.req_vehicle_type,'') ORDER BY oc.cargo_id ASC SEPARATOR ','), ',', 1) AS req_vehicle_type,
+			SUBSTRING_INDEX(GROUP_CONCAT(IFNULL(oc.req_vehicle_length,'') ORDER BY oc.cargo_id ASC SEPARATOR ','), ',', 1) AS req_vehicle_length
 		FROM tms_order_cargo oc
 		WHERE oc.is_del = '0'
 		AND oc.order_id IN
@@ -111,6 +118,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="quantity != null">quantity = #{quantity},</if>
 			<if test="unit != null">unit = #{unit},</if>
 			<if test="weight != null">weight = #{weight},</if>
+			<if test="reqVehicleType != null">req_vehicle_type = #{reqVehicleType},</if>
+			<if test="reqVehicleLength != null">req_vehicle_length = #{reqVehicleLength},</if>
 			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
 			update_time = sysdate()
 		</set>

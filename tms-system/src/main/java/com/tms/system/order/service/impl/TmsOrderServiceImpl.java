@@ -205,6 +205,7 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             order.setTotalQuantity(agg.getQuantity() != null ? agg.getQuantity() : BigDecimal.ZERO);
             order.setTotalWeight(agg.getWeight() != null ? agg.getWeight() : BigDecimal.ZERO);
             order.setCargoType(agg.getCargoType());
+            order.setCargoName(agg.getCargoName());
         }
     }
 
@@ -572,7 +573,8 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             waybill.setOrderId(order.getOrderId());
             waybill.setOrderNo(order.getOrderNo());
             waybill.setWaybillStatus(TabulationStatus.PENDING_DEPART.getCode());
-            waybill.setDriverId(first.driver.getDriverId());
+            // 运单按系统用户绑定：社会/公司司机统一写 user_id（未绑定登录账号则 App 不可见）
+            waybill.setUserId(first.driver.getUserId());
             waybill.setDriverName(first.driver.getDriverName());
             waybill.setDriverPhone(first.driver.getPhone());
             waybill.setPlateNo(first.vehicle.getPlateNo());
@@ -592,7 +594,132 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         orderSaveReq.setOrderId(orderId);
         orderSaveReq.setOrderStatus(OrderStatus.PENDING_DEPART.getCode());
         orderSaveReq.setWaybillNo(String.join(",", waybillNos));
+        orderSaveReq.setSchedulingMethod("0");
         tmsOrderMapper.updateOrder(orderSaveReq);
+    }
+
+    /**
+     * 发布社会抢单
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void publishGrab(TmsOrderPublishGrabReq req) {
+        Long orderId = req.getOrderId();
+        TmsOrderVo order = tmsOrderMapper.selectOrderById(orderId);
+        if (order == null) {
+            throw new ServiceException("订单不存在");
+        }
+        if (!OrderStatus.ACCEPTED.getCode().equals(order.getOrderStatus())) {
+            throw new ServiceException("只有已接单的订单可以发布抢单");
+        }
+        Set<Long> orderCargoIds = tmsOrderCargoMapper.selectCargoListByOrderId(orderId).stream()
+                .map(TmsOrderCargoVo::getCargoId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        for (TmsOrderCargoSaveReq cargo : req.getCargoList()) {
+            if (cargo.getCargoId() == null || !orderCargoIds.contains(cargo.getCargoId())) {
+                throw new ServiceException("货物不属于该订单");
+            }
+            String reqType = StringUtils.isNotEmpty(cargo.getReqVehicleType())
+                    ? cargo.getReqVehicleType() : cargo.getVehicleType();
+            String reqLength = StringUtils.isNotEmpty(cargo.getReqVehicleLength())
+                    ? cargo.getReqVehicleLength() : cargo.getVehicleLength();
+            TmsOrderCargoSaveReq update = new TmsOrderCargoSaveReq();
+            update.setCargoId(cargo.getCargoId());
+            update.setReqVehicleType(reqType);
+            update.setReqVehicleLength(reqLength);
+            tmsOrderCargoMapper.updateCargo(update);
+        }
+
+        TmsOrderSaveReq orderSaveReq = new TmsOrderSaveReq();
+        orderSaveReq.setOrderId(orderId);
+        orderSaveReq.setOrderStatus(OrderStatus.OPEN_FOR_GRAB.getCode());
+        orderSaveReq.setSchedulingMethod("1");
+        orderSaveReq.setLoadTime(req.getLoadTime());
+        orderSaveReq.setGrabQuote(req.getQuoteAmount());
+        orderSaveReq.setGrabSettleType(req.getSettleType());
+        orderSaveReq.setDriverRemark(req.getDriverRemark());
+        orderSaveReq.setGrabPublishTime(new Date());
+        tmsOrderMapper.updateOrder(orderSaveReq);
+    }
+
+    /**
+     * 货源大厅分页
+     */
+    @Override
+    public List<TmsOrderVo> selectHallPageQuery(TmsOrderQuery query) {
+        TmsOrderQuery q = query == null ? new TmsOrderQuery() : query;
+        q.setOrderStatus(OrderStatus.OPEN_FOR_GRAB.getCode());
+        List<TmsOrderVo> list = tmsOrderMapper.selectOrderList(q);
+        fillCargoAgg(list);
+        return list;
+    }
+
+    /**
+     * 司机抢单
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void grabOrder(TmsOrderGrabReq req) {
+        Long userId = SecurityUtils.getUserId();
+        TmsDriverVo driver = driverMapper.selectDriverByUserId(userId);
+        if (driver == null) {
+            throw new ServiceException("未找到司机档案，请先完善资料");
+        }
+        if (!"social".equals(driver.getDriverType())) {
+            throw new ServiceException("仅社会司机可抢单");
+        }
+        if (driver.getUserId() == null) {
+            throw new ServiceException("司机未绑定登录账号");
+        }
+
+        Long orderId = req.getOrderId();
+        TmsOrderVo order = tmsOrderMapper.selectOrderById(orderId);
+        if (order == null) {
+            throw new ServiceException("订单不存在");
+        }
+        if (!OrderStatus.OPEN_FOR_GRAB.getCode().equals(order.getOrderStatus())) {
+            throw new ServiceException("手慢了，已被抢走");
+        }
+
+        List<TmsOrderCargoVo> cargoList = tmsOrderCargoMapper.selectCargoListByOrderId(orderId);
+        if (cargoList == null || cargoList.isEmpty()) {
+            throw new ServiceException("订单货物明细为空");
+        }
+
+        TmsVehicleVo vehicle = null;
+        if (req.getVehicleId() != null) {
+            vehicle = vehicleMapper.selectVehicleById(req.getVehicleId());
+            if (vehicle == null) {
+                throw new ServiceException("车辆不存在");
+            }
+        }
+
+        TmsTabulationSaveReq waybill = new TmsTabulationSaveReq();
+        waybill.setOrderId(order.getOrderId());
+        waybill.setOrderNo(order.getOrderNo());
+        waybill.setWaybillStatus(TabulationStatus.PENDING_DEPART.getCode());
+        waybill.setUserId(driver.getUserId());
+        waybill.setDriverName(driver.getDriverName());
+        waybill.setDriverPhone(driver.getPhone());
+        if (vehicle != null) {
+            waybill.setVehicleId(String.valueOf(vehicle.getVehicleId()));
+            waybill.setPlateNo(vehicle.getPlateNo());
+        }
+        tabulationService.insertTabulation(waybill);
+        if (waybill.getWaybillId() == null || StringUtils.isEmpty(waybill.getWaybillNo())) {
+            throw new ServiceException("运单生成失败");
+        }
+
+        String vehicleIdStr = vehicle != null ? String.valueOf(vehicle.getVehicleId()) : null;
+        for (TmsOrderCargoVo cargo : cargoList) {
+            tmsOrderCargoMapper.updateCargoDispatch(cargo.getCargoId(), vehicleIdStr, waybill.getWaybillId());
+        }
+
+        int claimed = tmsOrderMapper.claimOpenForGrab(orderId, waybill.getWaybillNo());
+        if (claimed <= 0) {
+            throw new ServiceException("手慢了，已被抢走");
+        }
     }
 
     /**
@@ -633,7 +760,7 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         if (!DriverStatusEnum.IDLE.getCode().equals(driver.getStatus())) {
             throw new ServiceException(String.format("司机「%s」当前不是空闲状态，请另选司机", driver.getDriverName()));
         }
-        if (tabulationService.countOccupiedByDriverId(driverId) > 0) {
+        if (driver.getUserId() != null && tabulationService.countOccupiedByUserId(driver.getUserId()) > 0) {
             throw new ServiceException(String.format("司机「%s」已有待发车或运输中的运单，请另选司机", driver.getDriverName()));
         }
         return new DispatchAssignment(cargo, vehicle, driver);

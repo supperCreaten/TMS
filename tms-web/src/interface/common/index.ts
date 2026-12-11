@@ -128,7 +128,6 @@ export interface AppRequest {
 export interface SessionUser {
   account?: string
   userName?: string
-  nickName?: string
   realName?: string
   name?: string
   phone?: string

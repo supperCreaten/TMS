@@ -1,15 +1,20 @@
 package com.tms.system.order.domain.enums;
 
+import lombok.Getter;
+
 /**
  * 订单状态
  *
  * @author tms
  */
+@Getter
 public enum OrderStatus {
     /** 待接单 */
     PENDING_ACCEPT("pending_accept", "待接单"),
     /** 已接单：公司已接，尚未绑定司机 */
     ACCEPTED("accepted", "已接单"),
+    /** 待抢单：已发布社会抢单，等待司机抢单 */
+    OPEN_FOR_GRAB("open_for_grab", "待抢单"),
     /** 待发车：司机和运单已确定，尚未发车 */
     PENDING_DEPART("pending_depart", "待发车"),
     /** 运输中 */
@@ -21,26 +26,22 @@ public enum OrderStatus {
     /** 已拒绝 */
     REJECTED("rejected", "已拒绝"),
     /** 已取消 */
-    CANCELED("canceled", "已取消"),
-    /** 异常 */
-    EXCEPTION("exception", "异常");
+    CANCELED("canceled", "已取消");
 
+    /**
+     * -- GETTER --
+     * 状态码
+     */
     private final String code;
+    /**
+     * -- GETTER --
+     * 状态中文
+     */
     private final String info;
 
     OrderStatus(String code, String info) {
         this.code = code;
         this.info = info;
-    }
-
-    /** 状态码 */
-    public String getCode() {
-        return code;
-    }
-
-    /** 状态中文 */
-    public String getInfo() {
-        return info;
     }
 
     /**

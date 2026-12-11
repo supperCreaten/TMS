@@ -105,4 +105,13 @@ public interface TmsOrderMapper {
      */
     @MapKey("orderStatus")
     Map<String, OrderStatusCount> countFormOrderStatus();
+
+    /**
+     * 乐观锁抢单：仅当状态仍为 open_for_grab 时改为 pending_depart
+     *
+     * @param orderId   订单ID
+     * @param waybillNo 生成的运单号
+     * @return 影响行数（0 表示已被抢走）
+     */
+    int claimOpenForGrab(@Param("orderId") Long orderId, @Param("waybillNo") String waybillNo);
 }

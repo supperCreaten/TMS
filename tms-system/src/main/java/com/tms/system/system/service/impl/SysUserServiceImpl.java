@@ -339,7 +339,11 @@ public class SysUserServiceImpl implements ISysUserService {
         SysUserSaveReq req = toSaveReq(user);
         normalizeUser(req);
         fillSensitiveCrypto(req);
-        return userMapper.insertUser(req) > 0;
+        boolean ok = userMapper.insertUser(req) > 0;
+        if (ok) {
+            user.setUserId(req.getUserId());
+        }
+        return ok;
     }
 
     /**
@@ -521,11 +525,11 @@ public class SysUserServiceImpl implements ISysUserService {
     private SysUserSaveReq toSaveReq(SysUserVo user) {
         SysUserSaveReq req = new SysUserSaveReq();
         req.setUserId(user.getUserId());
-        req.setNickName(user.getNickName());
         req.setDeptId(user.getDeptId());
         req.setPhone(user.getPhone());
         req.setEmail(user.getEmail());
         req.setAccount(StringUtils.isNotEmpty(user.getAccount()) ? user.getAccount() : user.getUserName());
+        req.setUserName(user.getUserName());
         req.setPassword(user.getPassword());
         req.setSex(user.getSex());
         req.setStatus(user.getStatus());
@@ -533,7 +537,7 @@ public class SysUserServiceImpl implements ISysUserService {
         req.setRoleIds(user.getRoleIds());
         req.setAge(user.getAge());
         req.setAddress(user.getAddress());
-        req.setEmployeeNo(user.getEmployeeNo());
+        req.setUserCode(user.getUserCode());
         req.setEducation(user.getEducation());
         req.setIdCard(user.getIdCard());
         req.setPhoneCipher(user.getPhoneCipher());
@@ -630,11 +634,13 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 入库前补齐账号字段。昵称缺省用登录账号，性别、年龄、地址、邮箱缺省给空值，避免非空列写入失败。
+     * 入库前补齐账号字段。
+     * App 注册可不填部门/岗位/学历/邮箱/地址等，这里落空串避免非空列失败；
+     * Web 新增仍由前端与 applyUserOrg 强制部门、岗位等必填。
      */
     private void normalizeUser(SysUserSaveReq user) {
-        if (StringUtils.isEmpty(user.getNickName())) {
-            user.setNickName(user.getAccount());
+        if (user.getUserCode() == null) {
+            user.setUserCode("");
         }
         if (StringUtils.isEmpty(user.getSex())) {
             user.setSex("男");
@@ -650,6 +656,18 @@ public class SysUserServiceImpl implements ISysUserService {
         }
         if (user.getPhone() == null) {
             user.setPhone("");
+        }
+        if (user.getIdCard() == null) {
+            user.setIdCard("");
+        }
+        if (user.getEducation() == null) {
+            user.setEducation("");
+        }
+        if (user.getDeptId() == null) {
+            user.setDeptId("");
+        }
+        if (user.getPostId() == null) {
+            user.setPostId("");
         }
     }
 

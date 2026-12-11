@@ -4,7 +4,7 @@
 --   1) 用 UTF-8 打开本文件
 --   2) 菜单「SQL 编辑器」→「执行 SQL 脚本」（快捷键通常为 Alt+X）
 --   3) 不要用「执行 SQL 语句」(Ctrl+Enter)，否则只会跑选中/光标处一条
--- 说明：本文件为全量重建脚本（DROP+CREATE），勿再叠加 alter_*.sql，否则会因列/表已存在而失败。
+-- 说明：本文件为全量重建脚本（DROP+CREATE），单独执行即可。
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -1127,20 +1127,20 @@ CREATE TABLE `sys_user` (
   `user_name` varchar(255) NOT NULL COMMENT '用户名称',
   `sex` varchar(255) NOT NULL DEFAULT '男' COMMENT '性别',
   `age` int NOT NULL DEFAULT '18' COMMENT '年龄',
-  `employee_no` varchar(100) NOT NULL DEFAULT '' COMMENT '员工工号',
+  `user_code` varchar(100) NOT NULL DEFAULT '' COMMENT '用户编码',
   `id_card` varchar(32) NOT NULL DEFAULT '' COMMENT '身份证号',
   `id_card_cipher` varchar(512) NOT NULL DEFAULT '' COMMENT '身份证密文',
   `id_card_secret_key` varchar(128) NOT NULL DEFAULT '' COMMENT '身份证解密密钥',
   `education` varchar(64) NOT NULL DEFAULT '' COMMENT '学历',
-  `dept_id` varchar(255) NOT NULL COMMENT '部门id',
-  `post_id` varchar(255) NOT NULL COMMENT '岗位id',
+  `dept_id` varchar(255) NOT NULL DEFAULT '' COMMENT '部门id',
+  `post_id` varchar(255) NOT NULL DEFAULT '' COMMENT '岗位id',
   `company_type` varchar(20) NOT NULL DEFAULT 'platform' COMMENT '组织类型 platform/customer/carrier',
   `company_id` bigint DEFAULT NULL COMMENT '所属公司ID',
   `phone` varchar(255) NOT NULL COMMENT '手机号码',
   `phone_cipher` varchar(512) NOT NULL DEFAULT '' COMMENT '手机号密文',
   `phone_secret_key` varchar(128) NOT NULL DEFAULT '' COMMENT '手机号解密密钥',
-  `email` varchar(255) NOT NULL COMMENT '邮箱',
-  `address` varchar(255) NOT NULL COMMENT '地址',
+  `email` varchar(255) NOT NULL DEFAULT '' COMMENT '邮箱',
+  `address` varchar(255) NOT NULL DEFAULT '' COMMENT '地址',
   `status` int NOT NULL DEFAULT '0' COMMENT '状态(0:启用,1:禁用)',
   `is_del` int NOT NULL DEFAULT '0' COMMENT '是否删除(0:否,1:是)',
   `create_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '创建人',
@@ -1149,9 +1149,9 @@ CREATE TABLE `sys_user` (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`user_id`),
   KEY `idx_sys_user_company` (`company_type`,`company_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=169 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统用户表：后台管理端登录账号及人员档案';
+) ENGINE=InnoDB AUTO_INCREMENT=175 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统用户表：后台管理端登录账号及人员档案';
 
-INSERT INTO `sys_user` (`user_id`, `account`, `password_hash`, `user_name`, `sex`, `age`, `employee_no`, `id_card`, `id_card_cipher`, `id_card_secret_key`, `education`, `dept_id`, `post_id`, `company_type`, `company_id`, `phone`, `phone_cipher`, `phone_secret_key`, `email`, `address`, `status`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES
+INSERT INTO `sys_user` (`user_id`, `account`, `password_hash`, `user_name`, `sex`, `age`, `user_code`, `id_card`, `id_card_cipher`, `id_card_secret_key`, `education`, `dept_id`, `post_id`, `company_type`, `company_id`, `phone`, `phone_cipher`, `phone_secret_key`, `email`, `address`, `status`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES
 (1,'zhangming','$2a$10$8hC1mALjvZQqfJ/8oc3zA.qnmHd5aXLf/s/cHeMgI4IScoW9YMew.','张明','男',35,'EMP001','310115199001011234','2YnG076tT0qaW8y4GaOoOw==:sSfjf2uicrCeX8mig1DgrECQlasxWov2HW87tu1LAVU=','BNDPFpqYss0xoTUFMQ5PNA==','本科','111','1111','platform',0,'13816782935','g0LkE8zK7T5rkJrhz5iv7Q==:aO887CRnJkDk3XrGBOri1A==','HJyCUh0cm35/DSw0+QJuDQ==','zhangming@tms-logistics.cn','上海市浦东新区世纪大道1000号',0,0,'张明','张明','2026-06-24 10:41:35','2026-12-03 17:13:45'),
 (2,'liwei','$2a$10$wPeMve9cPUlpGbM8qSMdOujFUexO67qjqy9sOYRuT0mAGIVMLRdlG','李伟','男',32,'EMP002','310112199203154321','zGFjSEzf7dGDj6FSMvlVlg==:kUm3vbiatQxxXFGIL9DryZTsh0gYP7ahfBm7W2D4mus=','A2zPGUu3nlyIyxGaxGOeDQ==','硕士','112','1121','platform',0,'13920561847','9pYfsAf7qO0UyNc+RfKzHA==:S8aHWfBpcPxnfDbaPBr4ig==','GvDbA9XjC1Gz1SPN86yHvg==','liwei@tms-logistics.cn','上海市闵行区申长路1688号',0,0,'张明','李伟','2026-06-24 10:41:35','2026-11-26 18:22:41'),
 (3,'wangfang','$2a$10$5Wb8qP/oKEyzmUgWO3Hya.FxML9CPJLkvYcbojt2wpWYZuiqBGvBK','王芳','女',29,'EMP003','320505199605208765','Xl5okLl1CTpgZVgXidSbvA==:b1+Ac8r+BLFmQE1vNan3R/BEG8xyKpmGZvIvS1gyl2E=','6/FIVU3SZ8N3zwieQ+wydg==','本科','121','1211','platform',0,'13788410256','l8lgXlnlllt/Dffc+IvK/Q==:nDtAAZVAZ5MOjvB7/mam8A==','InJbkNI9sbxcisCVqCY5bw==','wangfang@tms-logistics.cn','江苏省苏州市工业园区星湖街328号',0,0,'张明','王芳','2026-06-24 10:41:35','2026-11-12 16:13:03'),
@@ -1233,7 +1233,7 @@ INSERT INTO `sys_user` (`user_id`, `account`, `password_hash`, `user_name`, `sex
 (79,'pengyuanshan','$2a$10$8hC1mALjvZQqfJ/8oc3zA.qnmHd5aXLf/s/cHeMgI4IScoW9YMew.','彭远山','男',35,'HH2026013','','','','大专','161','1637','carrier',1,'13606824013','10oU3nNAQyB1G5t15FPUVQ==:k8WRmzUJ4GtIFSTxKG429Q==','9kMdbMme2N0d4uoFvTFbvg==','pengyuanshan@hanghu-logistics.cn','杭州市余杭区仓前街道物流大道88号',0,0,'admin','admin','2026-11-29 09:26:41','2026-11-29 09:29:19'),
 (80,'cuixiaoman','$2a$10$8hC1mALjvZQqfJ/8oc3zA.qnmHd5aXLf/s/cHeMgI4IScoW9YMew.','崔晓曼','女',28,'HH2026014','','','','大专','161','1638','carrier',1,'13606824014','tBis+cnq+ixFL3PmLS69Dg==:de3pbs2D+xevqSpoU7Oc1g==','MS7Q5OmNf8WPi2jo41Vuiw==','cuixiaoman@hanghu-logistics.cn','杭州市余杭区仓前街道物流大道88号',0,0,'admin','admin','2026-11-29 09:26:41','2026-11-29 09:29:19');
 
-INSERT INTO `sys_user` (`user_id`, `account`, `password_hash`, `user_name`, `sex`, `age`, `employee_no`, `id_card`, `id_card_cipher`, `id_card_secret_key`, `education`, `dept_id`, `post_id`, `company_type`, `company_id`, `phone`, `phone_cipher`, `phone_secret_key`, `email`, `address`, `status`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES
+INSERT INTO `sys_user` (`user_id`, `account`, `password_hash`, `user_name`, `sex`, `age`, `user_code`, `id_card`, `id_card_cipher`, `id_card_secret_key`, `education`, `dept_id`, `post_id`, `company_type`, `company_id`, `phone`, `phone_cipher`, `phone_secret_key`, `email`, `address`, `status`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES
 (81,'dongweiguo','$2a$10$8hC1mALjvZQqfJ/8oc3zA.qnmHd5aXLf/s/cHeMgI4IScoW9YMew.','董卫国','男',42,'HH2026015','','','','大专','179','1640','carrier',1,'13606824015','p4O5Kn/wp/RLOra4ojlK8Q==:2vvRLg/TN8uyNGKqySfMzA==','/Tg3FiMMgCfKy+5Oqe9lMw==','dongweiguo@hanghu-logistics.cn','杭州市余杭区仓前街道物流大道88号',0,0,'admin','admin','2026-11-29 09:26:41','2026-11-29 09:29:19'),
 (82,'fenglishin','$2a$10$8hC1mALjvZQqfJ/8oc3zA.qnmHd5aXLf/s/cHeMgI4IScoW9YMew.','冯立新','男',38,'HH2026016','','','','大专','179','1643','carrier',1,'13606824016','YHwDdKILr7WhV0Hk8jmbQw==:ukb1QazuT2xnnYHCaK2xlQ==','A+ZHdEmXGW3RXerqo0QO+Q==','fenglishin@hanghu-logistics.cn','杭州市余杭区仓前街道物流大道88号',0,0,'admin','admin','2026-11-29 09:26:41','2026-11-29 09:29:19'),
 (83,'jiangpingan','$2a$10$8hC1mALjvZQqfJ/8oc3zA.qnmHd5aXLf/s/cHeMgI4IScoW9YMew.','蒋平安','男',41,'HH2026017','','','','大专','180','1646','carrier',1,'13606824017','aGD46gnF+tZvn4Q4GSlVnw==:v9XyAL4LEC4CYCwTVYmavQ==','sd5i1ZXETYPhFC4qvAgimw==','jiangpingan@hanghu-logistics.cn','杭州市余杭区仓前街道物流大道88号',0,0,'admin','admin','2026-11-29 09:26:41','2026-11-29 09:29:19'),
@@ -1572,7 +1572,7 @@ CREATE TABLE `tms_csgn_contract` (
   KEY `idx_contract_status` (`contract_status`),
   KEY `idx_create_time` (`create_time`),
   KEY `idx_order_id` (`order_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='托运合同';
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='托运合同';
 
 INSERT INTO `tms_csgn_contract` (`id`, `contract_no`, `order_id`, `order_no`, `contract_name`, `contract_status`, `party_a`, `party_b`, `contract_amount`, `contract_start_time`, `contract_end_time`, `customer_quote`, `remark`, `is_del`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
 (1,'YS202612040001',151,'YWDD202612020150','银川塞上建材有限公司-杭沪物流运输有限公司托运合同','0','银川塞上建材有限公司','杭沪物流运输有限公司',646.76,'2026-12-04','2026-12-09',646.76,NULL,'0','马建国','2026-12-04 16:00:05','马建国','2026-12-04 16:00:05'),
@@ -1683,6 +1683,8 @@ INSERT INTO `tms_customer` (`customer_id`, `customer_no`, `customer_name`, `shor
 DROP TABLE IF EXISTS `tms_driver`;
 CREATE TABLE `tms_driver` (
   `driver_id` bigint NOT NULL AUTO_INCREMENT COMMENT '司机ID',
+  `user_id` bigint DEFAULT NULL COMMENT '绑定系统用户ID(sys_user.user_id)',
+  `driver_type` varchar(16) NOT NULL DEFAULT 'company' COMMENT '司机类型(social社会/company公司自有)',
   `driver_no` varchar(32) NOT NULL COMMENT '司机编号',
   `driver_name` varchar(64) NOT NULL COMMENT '司机姓名',
   `id_card_no` varchar(32) DEFAULT NULL COMMENT '身份证号',
@@ -1709,9 +1711,11 @@ CREATE TABLE `tms_driver` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`driver_id`),
   UNIQUE KEY `uk_driver_no` (`driver_no`),
+  UNIQUE KEY `uk_driver_user` (`user_id`),
   KEY `idx_driver_carrier` (`carrier_id`),
   KEY `idx_driver_phone` (`phone`),
-  KEY `idx_driver_status` (`status`)
+  KEY `idx_driver_status` (`status`),
+  KEY `idx_driver_type` (`driver_type`)
 ) ENGINE=InnoDB AUTO_INCREMENT=117 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='司机信息表';
 
 INSERT INTO `tms_driver` (`driver_id`, `driver_no`, `driver_name`, `id_card_no`, `gender`, `phone`, `license_type`, `driving_years`, `emergency_contact`, `emergency_phone`, `carrier_id`, `company_id`, `company_name`, `address`, `id_card_front_url`, `id_card_back_url`, `license_front_url`, `license_back_url`, `status`, `remark`, `is_del`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -1784,7 +1788,7 @@ CREATE TABLE `tms_order` (
   `waybill_no` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL COMMENT '关联运单号',
   `customer_id` bigint DEFAULT NULL COMMENT '客户ID',
   `carrier_id` bigint DEFAULT NULL COMMENT '承运商ID',
-  `order_status` varchar(20) DEFAULT 'pending_accept' COMMENT '订单状态（pending_accept待接单 accepted已接单 pending_depart待发车 in_transit运输中 signed已签收 completed已完成 rejected已拒绝 canceled已取消 exception异常）',
+  `order_status` varchar(20) DEFAULT 'pending_accept' COMMENT '订单状态（pending_accept待接单 accepted已接单 open_for_grab待抢单 pending_depart待发车 in_transit运输中 signed已签收 completed已完成 rejected已拒绝 canceled已取消 exception异常）',
   `order_source` varchar(50) NOT NULL COMMENT '订单来源',
   `transport_type` varchar(50) NOT NULL COMMENT '运输类型/订单类型（如整车）',
   `sender_name` varchar(50) NOT NULL COMMENT '发货人',
@@ -1808,6 +1812,13 @@ CREATE TABLE `tms_order` (
   `expect_arrive_time` datetime NOT NULL COMMENT '期望送达时间',
   `take_order_time` datetime DEFAULT NULL COMMENT '接单时间',
   `customer_quote` decimal(12,2) NOT NULL COMMENT '客户报价',
+  `estimated_mileage` decimal(12,1) DEFAULT NULL COMMENT '预计运输里程(公里)',
+  `scheduling_method` char(1) DEFAULT NULL COMMENT '调度方式(0指派 1社会抢单)',
+  `load_time` datetime DEFAULT NULL COMMENT '要求装货时间',
+  `grab_quote` decimal(12,2) DEFAULT NULL COMMENT '司机报价(元/趟)',
+  `grab_settle_type` varchar(20) DEFAULT NULL COMMENT '结算方式(arrival/receipt/other)',
+  `driver_remark` varchar(500) DEFAULT NULL COMMENT '给司机备注',
+  `grab_publish_time` datetime DEFAULT NULL COMMENT '发布抢单时间',
   `is_del` char(1) NOT NULL COMMENT '删除标志（0存在 1删除）',
   `create_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '创建人',
   `update_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '更新人',
@@ -1821,7 +1832,7 @@ CREATE TABLE `tms_order` (
   KEY `idx_origin_region` (`origin_province`,`origin_city`,`origin_district`),
   KEY `idx_destination_region` (`destination_province`,`destination_city`,`destination_district`),
   KEY `idx_carrier_id` (`carrier_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=152 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单主表';
+) ENGINE=InnoDB AUTO_INCREMENT=162 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单主表';
 
 INSERT INTO `tms_order` (`order_id`, `order_no`, `waybill_no`, `customer_id`, `carrier_id`, `order_status`, `order_source`, `transport_type`, `sender_name`, `sender_phone`, `origin_province`, `origin_city`, `origin_district`, `origin_province_text`, `origin_city_text`, `origin_district_text`, `sender_address`, `receiver_name`, `receiver_phone`, `destination_province`, `destination_city`, `destination_district`, `destination_province_text`, `destination_city_text`, `destination_district_text`, `receiver_address`, `expect_arrive_time`, `take_order_time`, `customer_quote`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
 (1,'YWDD202611220001','YWYD202612040002,YWYD202612040003,YWYD202612040004,YWYD202612040005',1,1,'pending_depart','manual','ftl','陈思远','13800001001','33','3301','330106','浙江省','杭州市','西湖区','浙江省杭州市西湖区文三路488号','刘婉清','13800001002','31','3101','310115','上海市','市辖区','浦东新区','上海市浦东新区张杨路1881号','2026-11-19 21:00:00','2026-12-04 17:08:33',10538.60,'0','张明','马建国','2026-11-22 20:21:46','2026-12-04 17:15:00',NULL),
@@ -1993,6 +2004,8 @@ CREATE TABLE `tms_order_cargo` (
   `quantity` decimal(12,2) NOT NULL COMMENT '数量',
   `unit` varchar(20) NOT NULL COMMENT '单位',
   `weight` decimal(12,3) NOT NULL COMMENT '重量kg',
+  `req_vehicle_type` varchar(50) DEFAULT NULL COMMENT '需求车型',
+  `req_vehicle_length` varchar(50) DEFAULT NULL COMMENT '需求车长',
   `is_del` char(1) NOT NULL COMMENT '删除标志（0存在 1删除）',
   `create_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '创建人',
   `update_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '更新人',
@@ -2001,7 +2014,7 @@ CREATE TABLE `tms_order_cargo` (
   PRIMARY KEY (`cargo_id`),
   KEY `idx_order_id` (`order_id`),
   KEY `idx_order_cargo_waybill` (`waybill_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=1285 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单货物信息子表';
+) ENGINE=InnoDB AUTO_INCREMENT=1295 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单货物信息子表';
 
 INSERT INTO `tms_order_cargo` (`cargo_id`, `order_id`, `vehicle_id`, `waybill_id`, `sort_num`, `cargo_name`, `cargo_type`, `quantity`, `unit`, `weight`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES
 (1,1,'105',14,1,'华为 MatePad 平板（纸箱装）',NULL,120.00,'box',3000.000,'0','张明','马建国','2026-11-22 20:21:54','2026-12-04 17:15:00'),
@@ -2985,10 +2998,11 @@ INSERT INTO `tms_vehicle` (`vehicle_id`, `vehicle_no`, `plate_no`, `vehicle_type
 (116,'CL202611300058','蒙A07PY7','冷藏车','4.2米',2,'黄色','福田',17.50,2800.00,'2022-04-08',4,'北汽福田汽车股份有限公司',116,29,29,'草原绿通物流有限公司',NULL,'0','系统种子数据','0','admin','2026-11-30 16:40:42','admin','2026-11-30 16:40:42');
 
 -- ----------------------------
--- tms_waybill
+-- tms_tabulation（原 tms_waybill，执行司机按 sys_user.user_id 绑定）
 -- ----------------------------
+DROP TABLE IF EXISTS `tms_tabulation`;
 DROP TABLE IF EXISTS `tms_waybill`;
-CREATE TABLE `tms_waybill` (
+CREATE TABLE `tms_tabulation` (
   `waybill_id` bigint NOT NULL AUTO_INCREMENT COMMENT '运单ID',
   `waybill_no` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '运单编号',
   `order_id` bigint NOT NULL COMMENT '订单ID',
@@ -2999,8 +3013,8 @@ CREATE TABLE `tms_waybill` (
   `actual_ship_time` datetime DEFAULT NULL COMMENT '实际发货时间',
   `actual_receive_time` datetime DEFAULT NULL COMMENT '实际收货时间',
   `driver_name` varchar(50) DEFAULT NULL COMMENT '司机姓名',
-  `driver_id` bigint DEFAULT NULL COMMENT '本趟司机ID',
   `driver_phone` varchar(20) DEFAULT NULL COMMENT '司机电话',
+  `user_id` bigint DEFAULT NULL COMMENT '执行司机系统用户ID(sys_user.user_id)',
   `plate_no` varchar(20) DEFAULT NULL COMMENT '车牌号',
   `is_del` char(1) NOT NULL COMMENT '删除标志（0存在 1删除）',
   `create_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '创建人',
@@ -3013,16 +3027,152 @@ CREATE TABLE `tms_waybill` (
   KEY `idx_order_id` (`order_id`),
   KEY `idx_waybill_status` (`waybill_status`),
   KEY `idx_actual_ship_time` (`actual_ship_time`),
-  KEY `idx_actual_receive_time` (`actual_receive_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='运单表';
+  KEY `idx_actual_receive_time` (`actual_receive_time`),
+  KEY `idx_tabulation_user` (`user_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='运单表(tms_tabulation)';
 
-INSERT INTO `tms_waybill` (`waybill_id`, `waybill_no`, `order_id`, `vehicle_id`, `order_no`, `waybill_status`, `transport_limit_hours`, `actual_ship_time`, `actual_receive_time`, `driver_name`, `driver_id`, `driver_phone`, `plate_no`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
-(1,'YWYD202612040001',151,'81','YWDD202612020150','pending_depart',NULL,NULL,NULL,'陆翔',81,'18363699441','闽A4WVLE','0','马建国','马建国','2026-12-04 17:08:05','2026-12-04 17:08:05',NULL),
-(14,'YWYD202612040002',1,'105','YWDD202611220001','pending_depart',NULL,NULL,NULL,'王梅梅',105,'13380708127','黑AL971D','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
-(15,'YWYD202612040003',1,'116','YWDD202611220001','pending_depart',NULL,NULL,NULL,'康翔',116,'17673149108','蒙A07PY7','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
-(16,'YWYD202612040004',1,'86','YWDD202611220001','pending_depart',NULL,NULL,NULL,'厉建',86,'17860626364','湘A79DYE','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
-(17,'YWYD202612040005',1,'97','YWDD202611220001','pending_depart',NULL,NULL,NULL,'刘龙',97,'18929172287','云AH0KSY','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL);
+INSERT INTO `tms_tabulation` (`waybill_id`, `waybill_no`, `order_id`, `vehicle_id`, `order_no`, `waybill_status`, `transport_limit_hours`, `actual_ship_time`, `actual_receive_time`, `driver_name`, `driver_phone`, `user_id`, `plate_no`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
+(1,'YWYD202612040001',151,'81','YWDD202612020150','pending_depart',NULL,NULL,NULL,'陆翔','18363699441',169,'闽A4WVLE','0','马建国','马建国','2026-12-04 17:08:05','2026-12-04 17:08:05',NULL),
+(14,'YWYD202612040002',1,'105','YWDD202611220001','pending_depart',NULL,NULL,NULL,'王梅梅','13380708127',172,'黑AL971D','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
+(15,'YWYD202612040003',1,'116','YWDD202611220001','pending_depart',NULL,NULL,NULL,'康翔','17673149108',173,'蒙A07PY7','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
+(16,'YWYD202612040004',1,'86','YWDD202611220001','pending_depart',NULL,NULL,NULL,'厉建','17860626364',170,'湘A79DYE','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
+(17,'YWYD202612040005',1,'97','YWDD202611220001','pending_depart',NULL,NULL,NULL,'刘龙','18929172287',171,'云AH0KSY','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL);
 
+-- =============================================================================
+-- 补充演示数据：地址前缀、司机登录绑定、连程订单、裘俊华接单调度
+-- =============================================================================
+
+-- 发货/收货地址补省市区前缀（已带前缀的不重复拼）
+UPDATE `tms_order`
+SET `sender_address` = CONCAT(
+  IFNULL(`origin_province_text`, ''),
+  CASE
+    WHEN `origin_city_text` IS NULL OR `origin_city_text` = '' OR `origin_city_text` = '市辖区' OR `origin_city_text` = `origin_province_text` THEN ''
+    ELSE `origin_city_text`
+  END,
+  IFNULL(`origin_district_text`, ''),
+  `sender_address`
+)
+WHERE `is_del` = '0'
+  AND IFNULL(`sender_address`, '') <> ''
+  AND IFNULL(`origin_province_text`, '') <> ''
+  AND `sender_address` NOT LIKE CONCAT(`origin_province_text`, '%');
+
+UPDATE `tms_order`
+SET `receiver_address` = CONCAT(
+  IFNULL(`destination_province_text`, ''),
+  CASE
+    WHEN `destination_city_text` IS NULL OR `destination_city_text` = '' OR `destination_city_text` = '市辖区' OR `destination_city_text` = `destination_province_text` THEN ''
+    ELSE `destination_city_text`
+  END,
+  IFNULL(`destination_district_text`, ''),
+  `receiver_address`
+)
+WHERE `is_del` = '0'
+  AND IFNULL(`receiver_address`, '') <> ''
+  AND IFNULL(`destination_province_text`, '') <> ''
+  AND `receiver_address` NOT LIKE CONCAT(`destination_province_text`, '%');
+
+-- 司机登录账号
+-- 169陆翔 luxiang / 170厉建 lijian / 171刘龙 liulong / 172王梅梅 wangmeimei / 173康翔 kangxiang / 174裘俊华 qiujunhua
+INSERT INTO `sys_user` (`user_id`, `account`, `password_hash`, `user_name`, `sex`, `age`, `user_code`, `id_card`, `id_card_cipher`, `id_card_secret_key`, `education`, `dept_id`, `post_id`, `company_type`, `company_id`, `phone`, `phone_cipher`, `phone_secret_key`, `email`, `address`, `status`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES
+(169,'luxiang','$2b$10$.UECkye/XEwZeL7eC4sq5e5XVWrerhYrB9kHfr93vCxEmKAxu6Qu2','陆翔','男',18,'','320505199611230767','','','','','','carrier',1,'18363699441','','','','',0,0,'system','system','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(170,'lijian','$2b$10$ClfClqA1VodFqFim3j4ihO6CoAPY89WtlIeV7VN1s1bTFldV6d9gy','厉建','男',18,'','110115199611045600','','','','','','carrier',1,'17860626364','','','','',0,0,'system','system','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(171,'liulong','$2b$10$izoAdc1uoKt9lAp/7gyqZePzSdsHZgJ.R8KSmcs3WSsfQjn1PvK6u','刘龙','男',18,'','31011519720923388X','','','','','','carrier',1,'18929172287','','','','',0,0,'system','system','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(172,'wangmeimei','$2b$10$W8ZOVI/t01k1eDWMfF7vAe9/l0vWR8GIrZ4mevNNaPNuKqKtKZOQW','王梅梅','女',18,'','110115197811119812','','','','','','carrier',1,'13380708127','','','','',0,0,'system','system','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(173,'kangxiang','$2b$10$CO164tUVvXd43k3JlDWHy.vvTJ2WZ/PPW.F73OFYhVOoShie4W4L6','康翔','男',18,'','330106197403292821','','','','','','carrier',1,'17673149108','','','','',0,0,'system','system','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(174,'qiujunhua','$2b$10$G9xWnH1Lc5UOMFfRbPbnH.VlvL7wezug7SJdl84O.riqhxvMBY.uK','裘俊华','男',45,'','370112198007180747','','','','','','carrier',1,'13224031356','','','','',0,0,'system','system','2026-12-11 10:00:00','2026-12-11 10:00:00');
+
+UPDATE `tms_driver` SET `user_id` = 169, `driver_type` = 'company', `update_by` = 'system', `update_time` = '2026-12-11 10:00:00' WHERE `driver_id` = 81 AND `is_del` = '0';
+UPDATE `tms_driver` SET `user_id` = 170, `driver_type` = 'company', `update_by` = 'system', `update_time` = '2026-12-11 10:00:00' WHERE `driver_id` = 86 AND `is_del` = '0';
+UPDATE `tms_driver` SET `user_id` = 171, `driver_type` = 'company', `update_by` = 'system', `update_time` = '2026-12-11 10:00:00' WHERE `driver_id` = 97 AND `is_del` = '0';
+UPDATE `tms_driver` SET `user_id` = 172, `driver_type` = 'company', `update_by` = 'system', `update_time` = '2026-12-11 10:00:00' WHERE `driver_id` = 105 AND `is_del` = '0';
+UPDATE `tms_driver` SET `user_id` = 173, `driver_type` = 'company', `update_by` = 'system', `update_time` = '2026-12-11 10:00:00' WHERE `driver_id` = 116 AND `is_del` = '0';
+UPDATE `tms_driver` SET `user_id` = 174, `driver_type` = 'company', `update_by` = 'system', `update_time` = '2026-12-11 10:00:00' WHERE `driver_id` = 59 AND `is_del` = '0';
+
+-- 有承运商=公司司机，无承运商=社会司机
+UPDATE `tms_driver`
+SET `driver_type` = CASE WHEN `carrier_id` IS NULL THEN 'social' ELSE 'company' END
+WHERE `is_del` = '0';
+
+-- 10 笔连程订单（含接单/调度最终态）
+INSERT INTO `tms_order` (
+  `order_id`, `order_no`, `waybill_no`, `customer_id`, `carrier_id`, `order_status`, `order_source`, `transport_type`,
+  `sender_name`, `sender_phone`,
+  `origin_province`, `origin_city`, `origin_district`,
+  `origin_province_text`, `origin_city_text`, `origin_district_text`, `sender_address`,
+  `receiver_name`, `receiver_phone`,
+  `destination_province`, `destination_city`, `destination_district`,
+  `destination_province_text`, `destination_city_text`, `destination_district_text`, `receiver_address`,
+  `expect_arrive_time`, `take_order_time`, `customer_quote`, `estimated_mileage`,
+  `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`
+) VALUES
+(152,'YWDD202612110001','YWYD202612110001',1,1,'pending_depart','manual','ftl',
+ '陈思远','13800001001','33','3301','330106','浙江省','杭州市','西湖区','浙江省杭州市西湖区文三路488号装货仓',
+ '王立强','13910001001','31','3101','310115','上海市','上海市','浦东新区','上海市浦东新区张江高科技园区科苑路88号',
+ '2026-12-12 18:00:00','2026-12-11 10:30:00',1800.00,180.0,'0','admin','马建国','2026-12-11 10:00:00','2026-12-11 10:40:00','连程组1-第1段：杭州→上海（≤500km）'),
+(153,'YWDD202612110002',NULL,1,1,'accepted','manual','ftl',
+ '王立强','13910001001','31','3101','310115','上海市','上海市','浦东新区','上海市浦东新区张江高科技园区科苑路88号',
+ '刘婉清','13800001002','32','3201','320102','江苏省','南京市','玄武区','江苏省南京市玄武区中央路399号物流中心',
+ '2026-12-13 18:00:00','2026-12-11 10:30:00',2200.00,300.0,'0','admin','马建国','2026-12-11 10:00:00','2026-12-11 10:30:00','连程组1-第2段：上海→南京（≤500km）；须第1段签收后再发'),
+(154,'YWDD202612110003',NULL,1,1,'accepted','manual','ftl',
+ '刘婉清','13800001002','32','3201','320102','江苏省','南京市','玄武区','江苏省南京市玄武区中央路399号物流中心',
+ '陈思远','13800001001','33','3301','330106','浙江省','杭州市','西湖区','浙江省杭州市西湖区文三路488号卸货仓',
+ '2026-12-12 20:00:00','2026-12-11 10:00:00',2100.00,280.0,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00','连程组2-第1段：南京→杭州（≤500km）'),
+(155,'YWDD202612110004',NULL,1,1,'accepted','manual','ftl',
+ '陈思远','13800001001','33','3301','330108','浙江省','杭州市','滨江区','浙江省杭州市滨江区网商路699号仓库',
+ '李晓彤','13910001002','33','3302','330212','浙江省','宁波市','鄞州区','浙江省宁波市鄞州区宁穿路1818号物流园',
+ '2026-12-13 16:00:00','2026-12-11 10:00:00',1500.00,150.0,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00','连程组2-第2段：杭州→宁波（≤500km）；须第1段签收后再发'),
+(156,'YWDD202612110005',NULL,2,1,'accepted','manual','ftl',
+ '赵敏','13910001003','31','3101','310115','上海市','上海市','浦东新区','上海市浦东新区张杨路1881号',
+ '陈思远','13800001001','33','3301','330106','浙江省','杭州市','西湖区','浙江省杭州市西湖区文三路488号',
+ '2026-12-12 17:00:00','2026-12-11 10:00:00',1750.00,180.0,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00','连程组3-第1段：上海→杭州（≤500km）'),
+(157,'YWDD202612110006',NULL,2,1,'accepted','manual','ftl',
+ '陈思远','13800001001','33','3301','330106','浙江省','杭州市','西湖区','浙江省杭州市西湖区文三路488号',
+ '刘婉清','13800001002','32','3201','320102','江苏省','南京市','玄武区','江苏省南京市玄武区中央路399号物流中心',
+ '2026-12-13 19:00:00','2026-12-11 10:00:00',2300.00,280.0,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00','连程组3-第2段：杭州→南京（≤500km）；须第1段签收后再发'),
+(158,'YWDD202612110007','YWYD202612110002',9,1,'pending_depart','manual','ftl',
+ '罗俊杰','13800001009','42','4201','420111','湖北省','武汉市','洪山区','湖北省武汉市东湖高新区光谷大道77号',
+ '谢思涵','13800001014','43','4301','430104','湖南省','长沙市','岳麓区','湖南省长沙市岳麓区桐梓坡路228号',
+ '2026-12-12 18:00:00','2026-12-11 10:30:00',3200.00,350.0,'0','admin','马建国','2026-12-11 10:00:00','2026-12-11 10:40:00','连程组4-第1段：武汉→长沙（≤500km）'),
+(159,'YWDD202612110008',NULL,9,1,'accepted','manual','ftl',
+ '谢思涵','13800001014','43','4301','430104','湖南省','长沙市','岳麓区','湖南省长沙市岳麓区桐梓坡路228号',
+ '罗俊杰','13800001009','42','4201','420111','湖北省','武汉市','洪山区','湖北省武汉市东湖高新区光谷大道77号回程仓',
+ '2026-12-13 18:00:00','2026-12-11 10:30:00',3100.00,350.0,'0','admin','马建国','2026-12-11 10:00:00','2026-12-11 10:30:00','连程组4-第2段：长沙→武汉（≤500km）；须第1段签收后再发'),
+(160,'YWDD202612110009',NULL,4,1,'accepted','manual','ftl',
+ '周海燕','13910001004','32','3201','320102','江苏省','南京市','玄武区','江苏省南京市玄武区中央路399号物流中心',
+ '王立强','13910001001','31','3101','310115','上海市','上海市','浦东新区','上海市浦东新区张江高科技园区科苑路88号',
+ '2026-12-12 16:00:00','2026-12-11 10:00:00',2000.00,300.0,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00','连程组5-第1段：南京→上海（≤500km）'),
+(161,'YWDD202612110010',NULL,4,1,'accepted','manual','ftl',
+ '王立强','13910001001','31','3101','310115','上海市','上海市','浦东新区','上海市浦东新区张江高科技园区科苑路88号',
+ '陈思远','13800001001','33','3301','330108','浙江省','杭州市','滨江区','浙江省杭州市滨江区网商路699号仓库',
+ '2026-12-13 15:00:00','2026-12-11 10:00:00',1700.00,180.0,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00','连程组5-第2段：上海→杭州（≤500km）；须第1段签收后再发');
+
+INSERT INTO `tms_order_cargo` (
+  `cargo_id`, `order_id`, `vehicle_id`, `waybill_id`, `sort_num`, `cargo_name`, `cargo_type`,
+  `quantity`, `unit`, `weight`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`
+) VALUES
+(1285,152,'59',18,1,'电子元器件托盘','electronics',20.00,'pallet',3500.000,'0','admin','马建国','2026-12-11 10:00:00','2026-12-11 10:40:00'),
+(1286,153,NULL,NULL,1,'日用百货纸箱','general',40.00,'box',2800.000,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(1287,154,NULL,NULL,1,'家电配件','electronics',15.00,'pallet',4200.000,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(1288,155,NULL,NULL,1,'服装成衣','general',60.00,'box',2100.000,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(1289,156,NULL,NULL,1,'食品饮料','food',50.00,'box',5000.000,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(1290,157,NULL,NULL,1,'汽配零件','general',25.00,'case',3600.000,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(1291,158,'59',19,1,'智能控制柜配件','electronics',12.00,'pallet',4800.000,'0','admin','马建国','2026-12-11 10:00:00','2026-12-11 10:40:00'),
+(1292,159,NULL,NULL,1,'包装辅料','general',30.00,'box',2200.000,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(1293,160,NULL,NULL,1,'家具板材','general',18.00,'bundle',8000.000,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00'),
+(1294,161,NULL,NULL,1,'五金紧固件','general',35.00,'box',3100.000,'0','admin','admin','2026-12-11 10:00:00','2026-12-11 10:00:00');
+
+-- 合同 + 裘俊华首段运单
+INSERT INTO `tms_csgn_contract` (`id`, `contract_no`, `order_id`, `order_no`, `contract_name`, `contract_status`, `party_a`, `party_b`, `contract_amount`, `contract_start_time`, `contract_end_time`, `customer_quote`, `remark`, `is_del`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+(3,'YS202612110001',152,'YWDD202612110001','杭州云启科技有限公司-杭沪物流运输有限公司托运合同','0','杭州云启科技有限公司','杭沪物流运输有限公司',1800.00,'2026-12-11','2026-12-12',1800.00,'接单自动生成：连程组1-第1段','0','马建国','2026-12-11 10:30:00','马建国','2026-12-11 10:30:00'),
+(4,'YS202612110002',153,'YWDD202612110002','杭州云启科技有限公司-杭沪物流运输有限公司托运合同','0','杭州云启科技有限公司','杭沪物流运输有限公司',2200.00,'2026-12-11','2026-12-13',2200.00,'接单自动生成：连程组1-第2段','0','马建国','2026-12-11 10:30:00','马建国','2026-12-11 10:30:00'),
+(5,'YS202612110003',158,'YWDD202612110007','武汉光谷智能装备有限公司-杭沪物流运输有限公司托运合同','0','武汉光谷智能装备有限公司','杭沪物流运输有限公司',3200.00,'2026-12-11','2026-12-12',3200.00,'接单自动生成：连程组4-第1段','0','马建国','2026-12-11 10:30:00','马建国','2026-12-11 10:30:00'),
+(6,'YS202612110004',159,'YWDD202612110008','武汉光谷智能装备有限公司-杭沪物流运输有限公司托运合同','0','武汉光谷智能装备有限公司','杭沪物流运输有限公司',3100.00,'2026-12-11','2026-12-13',3100.00,'接单自动生成：连程组4-第2段','0','马建国','2026-12-11 10:30:00','马建国','2026-12-11 10:30:00');
+
+INSERT INTO `tms_tabulation` (`waybill_id`, `waybill_no`, `order_id`, `vehicle_id`, `order_no`, `waybill_status`, `transport_limit_hours`, `actual_ship_time`, `actual_receive_time`, `driver_name`, `driver_phone`, `user_id`, `plate_no`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
+(18,'YWYD202612110001',152,'59','YWDD202612110001','pending_depart',NULL,NULL,NULL,'裘俊华','13224031356',174,'浙AEA64C','0','马建国','马建国','2026-12-11 10:40:00','2026-12-11 10:40:00','调度给裘俊华：连程组1-第1段'),
+(19,'YWYD202612110002',158,'59','YWDD202612110007','pending_depart',NULL,NULL,NULL,'裘俊华','13224031356',174,'浙AEA64C','0','马建国','马建国','2026-12-11 10:40:00','2026-12-11 10:40:00','调度给裘俊华：连程组4-第1段');
 
 SET FOREIGN_KEY_CHECKS = 1;
 SET UNIQUE_CHECKS = 1;

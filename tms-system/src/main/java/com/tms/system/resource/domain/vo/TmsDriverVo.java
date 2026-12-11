@@ -15,6 +15,12 @@ public class TmsDriverVo {
     /** 司机ID */
     private Long driverId;
 
+    /** 绑定系统用户ID */
+    private Long userId;
+
+    /** 司机类型（social社会 / company公司自有） */
+    private String driverType;
+
     @Excel(name = "司机编号", sort = 1, type = Type.EXPORT)
     /** 司机编号 */
     private String driverNo;

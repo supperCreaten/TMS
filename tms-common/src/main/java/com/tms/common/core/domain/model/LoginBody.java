@@ -19,6 +19,11 @@ public class LoginBody
     /** 用户密码（可能为 AES 密文） */
     private String password;
 
+    /**
+     * 客户端类型：web=管理端，app=司机端。缺省按 web。
+     */
+    private String clientType;
+
     public String getAccount()
     {
         return account != null ? account : username;

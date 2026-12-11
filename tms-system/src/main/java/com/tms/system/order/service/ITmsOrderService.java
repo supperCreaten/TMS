@@ -3,6 +3,8 @@ package com.tms.system.order.service;
 import com.tms.system.resource.domain.dto.TmsDriverQuery;
 import com.tms.system.resource.domain.vo.TmsDriverVo;
 import com.tms.system.order.domain.dto.TmsOrderDispatchVehiclesReq;
+import com.tms.system.order.domain.dto.TmsOrderGrabReq;
+import com.tms.system.order.domain.dto.TmsOrderPublishGrabReq;
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
 import com.tms.system.order.domain.vo.TmsOrderTakeResultVo;
@@ -72,6 +74,28 @@ public interface ITmsOrderService {
      * @param dispatchVehiclesReq 调度相关
      */
     void dispatchVehicles(TmsOrderDispatchVehiclesReq dispatchVehiclesReq);
+
+    /**
+     * 发布社会抢单（accepted → open_for_grab）
+     *
+     * @param req 抢单发布参数
+     */
+    void publishGrab(TmsOrderPublishGrabReq req);
+
+    /**
+     * 货源大厅分页（仅 open_for_grab）
+     *
+     * @param query 查询条件（transportType 等）
+     * @return 订单列表
+     */
+    List<TmsOrderVo> selectHallPageQuery(TmsOrderQuery query);
+
+    /**
+     * 司机抢单（open_for_grab → pending_depart，生成运单）
+     *
+     * @param req 抢单参数
+     */
+    void grabOrder(TmsOrderGrabReq req);
 
     /**
      * 查询已被待发车、运输中运单占用的司机ID列表

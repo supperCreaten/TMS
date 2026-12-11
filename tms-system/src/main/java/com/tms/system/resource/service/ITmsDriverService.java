@@ -28,6 +28,22 @@ public interface ITmsDriverService {
     TmsDriverVo selectDriverById(Long driverId);
 
     /**
+     * 按绑定的系统用户查询司机
+     *
+     * @param userId 系统用户ID
+     * @return 司机信息，无则 null
+     */
+    TmsDriverVo selectDriverByUserId(Long userId);
+
+    /**
+     * 解析当前登录用户对应的司机档案。
+     * 社会司机 / 公司司机均优先按 user_id 绑定查找，找不到再按登录手机号兜底。
+     *
+     * @return 司机信息，无则 null
+     */
+    TmsDriverVo resolveCurrentDriver();
+
+    /**
      * 校验手机号唯一
      *
      * @param req 司机参数

@@ -6,6 +6,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 	<resultMap type="com.tms.system.resource.domain.vo.TmsDriverVo" id="TmsDriverResult">
 		<id     property="driverId"           column="driver_id"            />
+		<result property="userId"             column="user_id"              />
+		<result property="driverType"         column="driver_type"          />
 		<result property="driverNo"           column="driver_no"            />
 		<result property="driverName"         column="driver_name"          />
 		<result property="idCardNo"           column="id_card_no"           />
@@ -32,7 +34,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 	<!-- 列表轻量字段：不含证件照等大字段 -->
 	<sql id="selectDriverListVo">
-		select d.driver_id, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
+		select d.driver_id, d.user_id, d.driver_type, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
 			d.license_type, d.driving_years, d.emergency_contact, d.emergency_phone,
 			d.carrier_id, ifnull(d.company_name, c.carrier_name) as carrier_name,
 			d.company_id, ifnull(d.company_name, c.carrier_name) as company_name, d.address,
@@ -42,7 +44,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</sql>
 
 	<sql id="selectDriverVo">
-		select d.driver_id, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
+		select d.driver_id, d.user_id, d.driver_type, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
 			d.license_type, d.driving_years, d.emergency_contact, d.emergency_phone,
 			d.carrier_id, ifnull(d.company_name, c.carrier_name) as carrier_name,
 			d.company_id, ifnull(d.company_name, c.carrier_name) as company_name, d.address,
@@ -69,9 +71,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="excludeOccupied != null and excludeOccupied">
 			AND NOT EXISTS (
-				select 1 from tms_waybill w
+				select 1 from tms_tabulation w
 				where w.is_del = '0'
-					and w.driver_id = d.driver_id
+					and d.user_id is not null
+					and w.user_id = d.user_id
 					and w.waybill_status in ('pending_depart', 'in_transit')
 			)
 		</if>
@@ -89,8 +92,32 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		where d.driver_id = #{driverId} and d.is_del = '0'
 	</select>
 
+	<select id="selectDriverByUserId" resultMap="TmsDriverResult">
+		<include refid="selectDriverVo"/>
+		where d.user_id = #{userId} and d.is_del = '0'
+		limit 1
+	</select>
+
 	<select id="checkPhoneUnique" resultMap="TmsDriverResult">
 		select d.driver_id, d.phone from tms_driver d where d.phone = #{phone} and d.is_del = '0' limit 1
+	</select>
+
+	<select id="selectDriverByPhone" resultMap="TmsDriverResult">
+		<include refid="selectDriverVo"/>
+		where d.phone = #{phone} and d.is_del = '0'
+		limit 1
+	</select>
+
+	<select id="selectCompanyDriverByPhoneAndCompany" resultMap="TmsDriverResult">
+		<include refid="selectDriverVo"/>
+		where d.phone = #{phone}
+			and d.is_del = '0'
+			and d.carrier_id is not null
+			and (
+				trim(ifnull(d.company_name, '')) = #{companyName}
+				or trim(ifnull(c.carrier_name, '')) = #{companyName}
+			)
+		limit 1
 	</select>
 
 	<select id="checkIdCardUnique" resultMap="TmsDriverResult">
@@ -119,9 +146,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 	<insert id="insertDriver" parameterType="com.tms.system.resource.domain.dto.TmsDriverSaveReq" useGeneratedKeys="true" keyProperty="driverId">
 		insert into tms_driver(
-			driver_no, driver_name, id_card_no, gender, phone, license_type,
+			<if test="userId != null">user_id,</if>
+			driver_type,
+			driver_no, driver_name,
+			<if test="idCardNo != null and idCardNo != ''">id_card_no,</if>
+			gender, phone,
+			<if test="licenseType != null and licenseType != ''">license_type,</if>
 			<if test="drivingYears != null">driving_years,</if>
-			emergency_contact, emergency_phone,
+			<if test="emergencyContact != null and emergencyContact != ''">emergency_contact,</if>
+			<if test="emergencyPhone != null and emergencyPhone != ''">emergency_phone,</if>
 			<if test="carrierId != null">carrier_id,</if>
 			<if test="companyId != null">company_id,</if>
 			<if test="companyName != null and companyName != ''">company_name,</if>
@@ -134,9 +167,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="remark != null and remark != ''">remark,</if>
 			is_del, create_by, update_by, create_time, update_time
 		) values (
-			#{driverNo}, #{driverName}, #{idCardNo}, #{gender}, #{phone}, #{licenseType},
+			<if test="userId != null">#{userId},</if>
+			#{driverType},
+			#{driverNo}, #{driverName},
+			<if test="idCardNo != null and idCardNo != ''">#{idCardNo},</if>
+			#{gender}, #{phone},
+			<if test="licenseType != null and licenseType != ''">#{licenseType},</if>
 			<if test="drivingYears != null">#{drivingYears},</if>
-			#{emergencyContact}, #{emergencyPhone},
+			<if test="emergencyContact != null and emergencyContact != ''">#{emergencyContact},</if>
+			<if test="emergencyPhone != null and emergencyPhone != ''">#{emergencyPhone},</if>
 			<if test="carrierId != null">#{carrierId},</if>
 			<if test="companyId != null">#{companyId},</if>
 			<if test="companyName != null and companyName != ''">#{companyName},</if>
@@ -170,6 +209,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<update id="updateDriver" parameterType="com.tms.system.resource.domain.dto.TmsDriverSaveReq">
 		update tms_driver
 		<set>
+			<if test="userId != null">user_id = #{userId},</if>
+			<if test="driverType != null and driverType != ''">driver_type = #{driverType},</if>
 			<if test="driverName != null and driverName != ''">driver_name = #{driverName},</if>
 			<if test="idCardNo != null and idCardNo != ''">id_card_no = #{idCardNo},</if>
 			<if test="gender != null and gender != ''">gender = #{gender},</if>

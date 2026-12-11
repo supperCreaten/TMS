@@ -1,10 +1,13 @@
 package com.tms.system.tabulation.domain.enums;
 
+import lombok.Getter;
+
 import java.util.List;
 
 /**
- * 运单状态（与 tms_waybill.waybill_status 一致）
+ * 运单状态（与 tms_tabulation.waybill_status 一致）
  */
+@Getter
 public enum TabulationStatus {
     /** 待派车 */
     PENDING_DISPATCH("pending_dispatch", "待派车"),
@@ -15,9 +18,7 @@ public enum TabulationStatus {
     /** 已签收 */
     SIGNED("signed", "已签收"),
     /** 已取消 */
-    CANCELED("canceled", "已取消"),
-    /** 异常 */
-    EXCEPTION("exception", "异常");
+    CANCELED("canceled", "已取消");
 
     private final String code;
     private final String info;
@@ -25,14 +26,6 @@ public enum TabulationStatus {
     TabulationStatus(String code, String info) {
         this.code = code;
         this.info = info;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getInfo() {
-        return info;
     }
 
     public static TabulationStatus fromCode(String code) {

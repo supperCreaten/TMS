@@ -46,4 +46,20 @@ public class TmsOrderCargoSaveReq extends BaseEntity {
 
     /** 司机ID */
     private Long driverId;
+
+    /** 需求车型（社会抢单） */
+    private String reqVehicleType;
+
+    /** 需求车长（社会抢单） */
+    private String reqVehicleLength;
+
+    /**
+     * Web 调度表单字段别名 → 写入 reqVehicleType
+     */
+    private String vehicleType;
+
+    /**
+     * Web 调度表单字段别名 → 写入 reqVehicleLength
+     */
+    private String vehicleLength;
 }

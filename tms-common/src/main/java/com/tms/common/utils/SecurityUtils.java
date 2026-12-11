@@ -61,22 +61,11 @@ public class SecurityUtils {
     }
 
     /**
-     * 获取用户姓名（sys_user.user_name，对应用户昵称）
-     * <p>用于 create_by / update_by 等展示字段；为空时回退登录账号</p>
+     * 获取操作人展示名（已去除昵称字段，统一使用登录账号）
+     * <p>用于 create_by / update_by 等展示字段</p>
      */
     public static String getNickName() {
-        try {
-            LoginUser loginUser = getLoginUser();
-            if (loginUser != null && loginUser.getUser() != null) {
-                String nickName = loginUser.getUser().getNickName();
-                if (StringUtils.isNotEmpty(nickName)) {
-                    return nickName;
-                }
-            }
-            return getUsername();
-        } catch (Exception e) {
-            throw new ServiceException("获取用户姓名异常", HttpStatus.UNAUTHORIZED);
-        }
+        return getUsername();
     }
 
     /**

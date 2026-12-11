@@ -40,9 +40,9 @@ export default function LayoutContainer() {
   const enableBackTop = usePreference("enableBackTop");
   const { isDark } = usePreferenceTheme();
   const userInfo = useSelector((state: RootState) => state.user.userInfo);
-  /** 水印文案优先取账号、用户名、昵称，均无则回退为固定标识 */
+  /** 水印文案优先取账号、用户名，均无则回退为固定标识 */
   const watermarkText = useMemo(() => {
-    const name = [userInfo?.account, userInfo?.userName, userInfo?.nickName]
+    const name = [userInfo?.account, userInfo?.userName]
       .map((value) => value?.trim())
       .find((value) => value);
     return name ?? "tms";

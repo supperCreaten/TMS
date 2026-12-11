@@ -1,8 +1,11 @@
 package com.tms.system.contract.domain.enums;
 
+import lombok.Getter;
+
 /**
  * 托运合同签署方（与 tms_csgn_contract_sign.party 一致）
  */
+@Getter
 public enum ContractParty {
     /** 甲方 */
     A("A", "甲方"),
@@ -15,14 +18,6 @@ public enum ContractParty {
     ContractParty(String code, String info) {
         this.code = code;
         this.info = info;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getInfo() {
-        return info;
     }
 
     /**

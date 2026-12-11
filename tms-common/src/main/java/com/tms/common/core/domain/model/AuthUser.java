@@ -9,11 +9,11 @@ public interface AuthUser {
     /** 用户ID */
     Long getUserId();
 
-    /** 登录账号 */
-    String getUserName();
+    /** 登录账号（sys_user.account） */
+    String getAccount();
 
-    /** 昵称 */
-    String getNickName();
+    /** 用户姓名（sys_user.user_name，展示用） */
+    String getUserName();
 
     /** 密码密文 */
     String getPassword();
@@ -41,9 +41,6 @@ public interface AuthUser {
 
     /** 用户所属角色 */
     List<? extends AuthRole> getRoles();
-
-    /** 更新缓存中的昵称 */
-    void setNickName(String nickName);
 
     /** 更新缓存中的邮箱 */
     void setEmail(String email);

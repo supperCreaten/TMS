@@ -1,0 +1,564 @@
+import { Ionicons } from "@expo/vector-icons"
+import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native"
+import { departMyWaybill, queryMyWaybills } from "../../api/waybill"
+import {
+  getWaybillStatusColor,
+  getWaybillStatusLabel,
+  MainTabParamList,
+  WaybillItem,
+  WaybillStatus,
+} from "../../interface"
+import { colors, radius, spacing, s, ms } from "../../theme"
+import { showError, showInfo, showSuccess } from "../../utils/toast"
+
+type Props = {
+  navigation: BottomTabNavigationProp<MainTabParamList, "Home">
+  userName?: string
+  companyName?: string
+}
+
+const QUICK_ACTIONS = [
+  { key: "waybill", label: "我的运单", icon: "document-text-outline" as const, action: "waybill" as const },
+  { key: "message", label: "消息", icon: "chatbubble-outline" as const, action: "message" as const },
+  { key: "vehicle", label: "车辆信息", icon: "car-outline" as const, action: "soon" as const },
+  { key: "notice", label: "公司公告", icon: "megaphone-outline" as const, action: "soon" as const },
+] as const
+
+function routeRegion(originText?: string[]) {
+  if (!originText?.length) return "—"
+  const [province, city] = originText
+  return `${province} - ${city}`
+}
+
+function isSameDay(value?: string) {
+  if (!value) return false
+  const d = new Date(value.replace(/-/g, "/"))
+  if (Number.isNaN(d.getTime())) return false
+  const now = new Date()
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  )
+}
+
+function activeStatusTitle(status?: string, fallback?: string) {
+  if (status === WaybillStatus.PendingDepart) return "装货中"
+  return getWaybillStatusLabel(status, fallback)
+}
+
+/** 自有司机：调度任务工作台 */
+export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
+  const [pendingCount, setPendingCount] = useState(0)
+  const [transitCount, setTransitCount] = useState(0)
+  const [signedTodayCount, setSignedTodayCount] = useState(0)
+  const [currentTask, setCurrentTask] = useState<WaybillItem | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [departing, setDeparting] = useState(false)
+
+  const fetchBoard = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setLoading(true)
+    try {
+      const [pendingPage, transitPage, signedPage] = await Promise.all([
+        queryMyWaybills({ pageNum: 1, pageSize: 20, waybillStatus: WaybillStatus.PendingDepart }),
+        queryMyWaybills({ pageNum: 1, pageSize: 20, waybillStatus: WaybillStatus.InTransit }),
+        queryMyWaybills({ pageNum: 1, pageSize: 50, waybillStatus: WaybillStatus.Signed }),
+      ])
+      const pendingRows = pendingPage?.rows ?? []
+      const transitRows = transitPage?.rows ?? []
+      const signedRows = signedPage?.rows ?? []
+
+      setPendingCount(pendingRows.length)
+      setTransitCount(transitRows.length)
+      setSignedTodayCount(
+        signedRows.filter((row) => isSameDay(row.actualReceiveTime || row.createTime)).length,
+      )
+
+      const task =
+        pendingRows[0] ??
+        transitRows[0] ??
+        null
+      setCurrentTask(task)
+    } catch (err) {
+      setPendingCount(0)
+      setTransitCount(0)
+      setSignedTodayCount(0)
+      setCurrentTask(null)
+      showError(err instanceof Error ? err.message : "加载失败，请重试")
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void fetchBoard()
+  }, [fetchBoard])
+
+  const goWaybill = useCallback(() => {
+    navigation.navigate("Waybill")
+  }, [navigation])
+
+  const goMessage = useCallback(() => {
+    navigation.navigate("Message")
+  }, [navigation])
+
+  const onSoon = useCallback((label: string) => {
+    showInfo(`${label}即将开放`)
+  }, [])
+
+  const onQuickAction = useCallback(
+    (action: (typeof QUICK_ACTIONS)[number]) => {
+      if (action.action === "waybill") {
+        goWaybill()
+        return
+      }
+      if (action.action === "message") {
+        goMessage()
+        return
+      }
+      onSoon(action.label)
+    },
+    [goMessage, goWaybill, onSoon],
+  )
+
+  const onOpenTask = useCallback(() => {
+    if (!currentTask) {
+      goWaybill()
+      return
+    }
+    goWaybill()
+  }, [currentTask, goWaybill])
+
+  const onDepart = useCallback(async () => {
+    if (!currentTask || departing) return
+    setDeparting(true)
+    try {
+      await departMyWaybill(currentTask.waybillId)
+      showSuccess("已确认发车")
+      await fetchBoard({ silent: true })
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "确认发车失败")
+    } finally {
+      setDeparting(false)
+    }
+  }, [currentTask, departing, fetchBoard])
+
+  const taskMeta = useMemo(() => {
+    if (!currentTask) return null
+    const order = currentTask.order
+    const statusColor = getWaybillStatusColor(currentTask.waybillStatus)
+    return {
+      statusColor,
+      statusTitle: activeStatusTitle(currentTask.waybillStatus, currentTask.waybillStatusText),
+      origin: routeRegion(order?.originText),
+      destination: routeRegion(order?.destinationText),
+      cargo: currentTask.cargoName || "—",
+      plate: currentTask.plateNo || "—",
+      canDepart: currentTask.waybillStatus === WaybillStatus.PendingDepart,
+    }
+  }, [currentTask])
+
+  return (
+    <ScrollView
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true)
+            void fetchBoard({ silent: true })
+          }}
+          tintColor={colors.primary}
+        />
+      }
+    >
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View style={styles.heroLeft}>
+            {companyName ? (
+              <Text style={styles.company} numberOfLines={1}>
+                {companyName}
+              </Text>
+            ) : null}
+            <Text style={styles.hello}>你好，{userName || "司机师傅"}</Text>
+            <Text style={styles.heroDesc}>按调度任务执行，完成装货后确认发车</Text>
+          </View>
+          <Pressable
+            onPress={goMessage}
+            style={({ pressed }) => [styles.msgBtn, pressed && styles.pressed]}
+            hitSlop={8}
+          >
+            <Ionicons name="notifications-outline" size={s(22)} color={colors.textInverse} />
+          </Pressable>
+        </View>
+
+        <View style={styles.statRow}>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>{pendingCount}</Text>
+            <Text style={styles.statLabel}>待发车</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>{transitCount}</Text>
+            <Text style={styles.statLabel}>运输中</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>{signedTodayCount}</Text>
+            <Text style={styles.statLabel}>今日签收</Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.actionsCard}>
+        {QUICK_ACTIONS.map((action) => (
+          <Pressable
+            key={action.key}
+            onPress={() => onQuickAction(action)}
+            style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+          >
+            <View style={styles.actionIcon}>
+              <Ionicons name={action.icon} size={s(22)} color={colors.primary} />
+            </View>
+            <Text style={styles.actionLabel}>{action.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>当前任务</Text>
+        <Pressable onPress={goWaybill} hitSlop={8}>
+          <Text style={styles.sectionLink}>全部运单</Text>
+        </Pressable>
+      </View>
+
+      {loading ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      ) : taskMeta && currentTask ? (
+        <Pressable
+          onPress={onOpenTask}
+          style={({ pressed }) => [styles.taskCard, pressed && styles.pressed]}
+        >
+          <View style={styles.taskTop}>
+            <View style={[styles.statusPill, { backgroundColor: `${taskMeta.statusColor}1A` }]}>
+              <Text style={[styles.statusText, { color: taskMeta.statusColor }]}>
+                {taskMeta.statusTitle}
+              </Text>
+            </View>
+            <Text style={styles.waybillNo} numberOfLines={1}>
+              {currentTask.waybillNo || "—"}
+            </Text>
+          </View>
+
+          <View style={styles.routeRow}>
+            <Text style={styles.city} numberOfLines={1}>
+              {taskMeta.origin}
+            </Text>
+            <Text style={styles.arrow}>——&gt;</Text>
+            <Text style={styles.city} numberOfLines={1}>
+              {taskMeta.destination}
+            </Text>
+          </View>
+
+          <Text style={styles.cargoLine} numberOfLines={1}>
+            {taskMeta.cargo}
+            <Text style={styles.metaSep}>{"  ·  "}</Text>
+            车牌 {taskMeta.plate}
+          </Text>
+
+          {taskMeta.canDepart ? (
+            <Pressable
+              onPress={(e) => {
+                e.stopPropagation?.()
+                void onDepart()
+              }}
+              disabled={departing}
+              style={({ pressed }) => [
+                styles.departBtn,
+                (pressed || departing) && styles.pressed,
+              ]}
+            >
+              {departing ? (
+                <ActivityIndicator color={colors.textInverse} />
+              ) : (
+                <Text style={styles.departBtnText}>确认发车</Text>
+              )}
+            </Pressable>
+          ) : (
+            <View style={styles.taskFooter}>
+              <Text style={styles.taskFooterText}>点击查看运单详情</Text>
+              <Ionicons name="chevron-forward" size={s(16)} color={colors.textMuted} />
+            </View>
+          )}
+        </Pressable>
+      ) : (
+        <View style={styles.emptyCard}>
+          <Ionicons name="cube-outline" size={s(36)} color={colors.textMuted} />
+          <Text style={styles.emptyTitle}>暂无进行中任务</Text>
+          <Text style={styles.emptyDesc}>等待调度派单后，任务会显示在这里</Text>
+          <Pressable
+            onPress={goWaybill}
+            style={({ pressed }) => [styles.emptyBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.emptyBtnText}>查看我的运单</Text>
+          </Pressable>
+        </View>
+      )}
+    </ScrollView>
+  )
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingBottom: spacing.xxxl,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  hero: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+  },
+  heroTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+  },
+  heroLeft: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: spacing.md,
+  },
+  company: {
+    fontSize: ms(13),
+    color: "rgba(255,255,255,0.85)",
+  },
+  hello: {
+    marginTop: s(4),
+    fontSize: ms(22),
+    fontWeight: "700",
+    color: colors.textInverse,
+  },
+  heroDesc: {
+    marginTop: s(6),
+    color: "rgba(255,255,255,0.85)",
+    fontSize: ms(13),
+  },
+  msgBtn: {
+    width: s(40),
+    height: s(40),
+    borderRadius: s(20),
+    backgroundColor: "rgba(255,255,255,0.18)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statRow: {
+    marginTop: spacing.xl,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+  },
+  stat: {
+    flex: 1,
+    alignItems: "center",
+  },
+  statDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: s(28),
+    backgroundColor: "rgba(255,255,255,0.35)",
+  },
+  statValue: {
+    color: colors.textInverse,
+    fontSize: ms(20),
+    fontWeight: "700",
+  },
+  statLabel: {
+    marginTop: s(4),
+    color: "rgba(255,255,255,0.8)",
+    fontSize: ms(12),
+  },
+  actionsCard: {
+    marginTop: -spacing.md,
+    marginHorizontal: spacing.lg,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.lg,
+    flexDirection: "row",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  actionItem: {
+    flex: 1,
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  actionIcon: {
+    width: s(44),
+    height: s(44),
+    borderRadius: s(14),
+    backgroundColor: colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionLabel: {
+    fontSize: ms(12),
+    color: colors.textSecondary,
+  },
+  sectionHeader: {
+    marginTop: spacing.xl,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  sectionTitle: {
+    fontSize: ms(16),
+    fontWeight: "700",
+    color: colors.text,
+  },
+  sectionLink: {
+    fontSize: ms(13),
+    fontWeight: "600",
+    color: colors.primary,
+  },
+  loadingBox: {
+    marginHorizontal: spacing.lg,
+    paddingVertical: spacing.xxl,
+    alignItems: "center",
+  },
+  taskCard: {
+    marginHorizontal: spacing.lg,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  taskTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  statusPill: {
+    paddingHorizontal: s(10),
+    paddingVertical: s(4),
+    borderRadius: radius.full,
+  },
+  statusText: {
+    fontSize: ms(12),
+    fontWeight: "700",
+  },
+  waybillNo: {
+    flex: 1,
+    textAlign: "right",
+    fontSize: ms(12),
+    color: colors.textMuted,
+  },
+  routeRow: {
+    marginTop: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  city: {
+    flexShrink: 1,
+    fontSize: ms(16),
+    fontWeight: "700",
+    color: colors.text,
+  },
+  arrow: {
+    marginHorizontal: s(8),
+    fontSize: ms(12),
+    color: colors.textMuted,
+  },
+  cargoLine: {
+    marginTop: spacing.sm,
+    fontSize: ms(13),
+    color: colors.textSecondary,
+  },
+  metaSep: {
+    color: colors.textMuted,
+  },
+  departBtn: {
+    marginTop: spacing.lg,
+    height: s(44),
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  departBtnText: {
+    fontSize: ms(15),
+    fontWeight: "700",
+    color: colors.textInverse,
+  },
+  taskFooter: {
+    marginTop: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: s(2),
+  },
+  taskFooterText: {
+    fontSize: ms(12),
+    color: colors.textMuted,
+  },
+  emptyCard: {
+    marginHorizontal: spacing.lg,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.xxl,
+    paddingHorizontal: spacing.lg,
+    alignItems: "center",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  emptyTitle: {
+    marginTop: spacing.md,
+    fontSize: ms(15),
+    fontWeight: "600",
+    color: colors.text,
+  },
+  emptyDesc: {
+    marginTop: spacing.sm,
+    fontSize: ms(13),
+    color: colors.textMuted,
+    textAlign: "center",
+  },
+  emptyBtn: {
+    marginTop: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    height: s(40),
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyBtnText: {
+    fontSize: ms(14),
+    fontWeight: "600",
+    color: colors.primary,
+  },
+})

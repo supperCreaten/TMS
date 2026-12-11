@@ -189,6 +189,11 @@ export default function OrderWizard(props: { mode: PageType }) {
         component: <InputText clearable placeholder="请输入" positive decimalPlaces={2} suffix="元" />,
       },
       {
+        name: "estimatedMileage",
+        label: "预计运输里程",
+        component: <InputText clearable placeholder="请输入" positive decimalPlaces={1} suffix="km" />,
+      },
+      {
         name: "remark",
         label: "备注",
         component: <InputText textarea clearable placeholder="请输入" autosize={{ minRows: 2, maxRows: 3 }} />,

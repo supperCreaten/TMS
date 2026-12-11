@@ -24,9 +24,6 @@ public class SysUserQuery extends BaseEntity implements OrgScopedQuery {
     /** 登录账号（兼容旧查询字段） */
     private String userName;
 
-    /** 昵称 */
-    private String nickName;
-
     /** 手机号码 */
     private String phone;
 
@@ -45,8 +42,8 @@ public class SysUserQuery extends BaseEntity implements OrgScopedQuery {
     /** 角色ID（已分配用户查询） */
     private Long roleId;
 
-    /** 员工工号 */
-    private String employeeNo;
+    /** 用户编码 */
+    private String userCode;
 
     /** 学历 */
     private String education;

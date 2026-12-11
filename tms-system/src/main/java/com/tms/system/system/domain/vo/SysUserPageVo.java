@@ -20,8 +20,8 @@ public class SysUserPageVo {
     /** 登录账号（与 account 一致，兼容列表列） */
     private String userName;
 
-    /** 昵称 */
-    private String nickName;
+    /** 用户编码 */
+    private String userCode;
 
     /** 部门ID */
     private String deptId;
@@ -71,8 +71,9 @@ public class SysUserPageVo {
         vo.setUserId(user.getUserId());
         String account = StringUtils.isNotEmpty(user.getAccount()) ? user.getAccount() : user.getUserName();
         vo.setAccount(account);
-        vo.setUserName(account);
-        vo.setNickName(user.getNickName());
+        // 列表展示姓名；为空时回退账号
+        vo.setUserName(StringUtils.isNotEmpty(user.getUserName()) ? user.getUserName() : account);
+        vo.setUserCode(user.getUserCode());
         vo.setDeptId(user.getDeptId());
         vo.setDeptName(user.getDeptName());
         vo.setPostId(user.getPostId());

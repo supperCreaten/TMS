@@ -13,71 +13,153 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="transportLimitHours"  column="transport_limit_hours" />
 		<result property="actualShipTime"       column="actual_ship_time"      />
 		<result property="actualReceiveTime"    column="actual_receive_time"   />
-		<result property="driverId"             column="driver_id"             />
+		<result property="userId"               column="user_id"               />
 		<result property="driverName"           column="driver_name"           />
 		<result property="driverPhone"          column="driver_phone"          />
 		<result property="plateNo"              column="plate_no"              />
-		<result property="vehicleId"              column="vehicle_id"              />
+		<result property="vehicleId"            column="vehicle_id"            />
 		<result property="remark"               column="remark"                />
 		<result property="createBy"             column="create_by"             />
 		<result property="createTime"           column="create_time"           />
+		<association property="order" javaType="com.tms.system.order.domain.vo.TmsOrderVo" notNullColumn="o_order_id">
+			<id     property="orderId"                  column="o_order_id"                   />
+			<result property="orderNo"                  column="o_order_no"                   />
+			<result property="customerId"               column="o_customer_id"                />
+			<result property="customerName"             column="o_customer_name"              />
+			<result property="senderName"               column="o_sender_name"                />
+			<result property="senderPhone"              column="o_sender_phone"               />
+			<result property="originProvince"           column="o_origin_province"            />
+			<result property="originCity"               column="o_origin_city"                />
+			<result property="originDistrict"           column="o_origin_district"            />
+			<result property="originProvinceText"       column="o_origin_province_text"       />
+			<result property="originCityText"           column="o_origin_city_text"           />
+			<result property="originDistrictText"       column="o_origin_district_text"       />
+			<result property="senderAddress"            column="o_sender_address"             />
+			<result property="receiverName"             column="o_receiver_name"              />
+			<result property="receiverPhone"            column="o_receiver_phone"             />
+			<result property="destinationProvince"      column="o_destination_province"       />
+			<result property="destinationCity"          column="o_destination_city"           />
+			<result property="destinationDistrict"      column="o_destination_district"       />
+			<result property="destinationProvinceText"  column="o_destination_province_text"  />
+			<result property="destinationCityText"      column="o_destination_city_text"      />
+			<result property="destinationDistrictText"  column="o_destination_district_text"  />
+			<result property="receiverAddress"          column="o_receiver_address"           />
+			<result property="expectArriveTime"         column="o_expect_arrive_time"         />
+			<result property="customerQuote"            column="o_customer_quote"             />
+			<result property="estimatedMileage"         column="o_estimated_mileage"          />
+			<result property="orderStatus"              column="o_order_status"               />
+			<result property="transportType"            column="o_transport_type"             />
+			<result property="remark"                   column="o_remark"                     />
+		</association>
 	</resultMap>
 
 	<sql id="selectTabulationVo">
-		select waybill_id, waybill_no, order_id, order_no, waybill_status,
-			transport_limit_hours, actual_ship_time, actual_receive_time,
-			driver_id, driver_name, driver_phone, plate_no, vehicle_id,
-			remark, create_by, create_time
-		from tms_waybill
+		select
+			t.waybill_id,
+			t.waybill_no,
+			t.order_id,
+			t.order_no,
+			t.waybill_status,
+			t.transport_limit_hours,
+			t.actual_ship_time,
+			t.actual_receive_time,
+			t.user_id,
+			t.driver_name,
+			t.driver_phone,
+			t.plate_no,
+			t.vehicle_id,
+			t.remark,
+			t.create_by,
+			t.create_time,
+			o.order_id AS o_order_id,
+			o.order_no AS o_order_no,
+			o.customer_id AS o_customer_id,
+			c.customer_name AS o_customer_name,
+			o.sender_name AS o_sender_name,
+			o.sender_phone AS o_sender_phone,
+			o.origin_province AS o_origin_province,
+			o.origin_city AS o_origin_city,
+			o.origin_district AS o_origin_district,
+			o.origin_province_text AS o_origin_province_text,
+			o.origin_city_text AS o_origin_city_text,
+			o.origin_district_text AS o_origin_district_text,
+			o.sender_address AS o_sender_address,
+			o.receiver_name AS o_receiver_name,
+			o.receiver_phone AS o_receiver_phone,
+			o.destination_province AS o_destination_province,
+			o.destination_city AS o_destination_city,
+			o.destination_district AS o_destination_district,
+			o.destination_province_text AS o_destination_province_text,
+			o.destination_city_text AS o_destination_city_text,
+			o.destination_district_text AS o_destination_district_text,
+			o.receiver_address AS o_receiver_address,
+			o.expect_arrive_time AS o_expect_arrive_time,
+			o.customer_quote AS o_customer_quote,
+			o.estimated_mileage AS o_estimated_mileage,
+			o.order_status AS o_order_status,
+			o.transport_type AS o_transport_type,
+			o.remark AS o_remark
+		from tms_tabulation t
+		left join tms_order o on o.order_id = t.order_id and o.is_del = '0'
+		left join tms_customer c on c.customer_id = o.customer_id and c.is_del = '0'
 	</sql>
 
 	<select id="selectTabulationList" parameterType="com.tms.system.tabulation.domain.dto.TmsTabulationQuery" resultMap="TmsTabulationResult">
 		<include refid="selectTabulationVo"/>
-		where is_del = '0'
+		where t.is_del = '0'
 		<if test="waybillNo != null and waybillNo != ''">
-			AND waybill_no like concat('%', #{waybillNo}, '%')
+			AND t.waybill_no like concat('%', #{waybillNo}, '%')
 		</if>
 		<if test="orderNo != null and orderNo != ''">
-			AND order_no like concat('%', #{orderNo}, '%')
+			AND t.order_no like concat('%', #{orderNo}, '%')
 		</if>
 		<if test="orderId != null">
-			AND order_id = #{orderId}
+			AND t.order_id = #{orderId}
 		</if>
 		<if test="waybillStatus != null and waybillStatus != ''">
-			AND waybill_status = #{waybillStatus}
+			AND t.waybill_status = #{waybillStatus}
+		</if>
+		<if test="waybillStatuses != null and waybillStatuses.size() &gt; 0">
+			AND t.waybill_status in
+			<foreach collection="waybillStatuses" item="status" open="(" separator="," close=")">
+				#{status}
+			</foreach>
+		</if>
+		<if test="userId != null">
+			AND t.user_id = #{userId}
 		</if>
 		<if test="driverName != null and driverName != ''">
-			AND driver_name like concat('%', #{driverName}, '%')
+			AND t.driver_name like concat('%', #{driverName}, '%')
 		</if>
 		<if test="plateNo != null and plateNo != ''">
-			AND plate_no like concat('%', #{plateNo}, '%')
+			AND t.plate_no like concat('%', #{plateNo}, '%')
 		</if>
 		<if test="keyword != null and keyword != ''">
 			AND (
-				waybill_no like concat('%', #{keyword}, '%')
-				or order_no like concat('%', #{keyword}, '%')
-				or plate_no like concat('%', #{keyword}, '%')
+				t.waybill_no like concat('%', #{keyword}, '%')
+				or t.order_no like concat('%', #{keyword}, '%')
+				or t.plate_no like concat('%', #{keyword}, '%')
 			)
 		</if>
 		<if test="beginCreateTime != null">
-			AND create_time &gt;= #{beginCreateTime}
+			AND t.create_time &gt;= #{beginCreateTime}
 		</if>
 		<if test="endCreateTime != null">
-			AND create_time &lt;= #{endCreateTime}
+			AND t.create_time &lt;= #{endCreateTime}
 		</if>
-		order by create_time desc, waybill_id desc
+		order by t.create_time desc, t.waybill_id desc
 	</select>
 
 	<select id="selectTabulationById" parameterType="Long" resultMap="TmsTabulationResult">
 		<include refid="selectTabulationVo"/>
-		where waybill_id = #{waybillId} and is_del = '0'
+		where t.waybill_id = #{waybillId} and t.is_del = '0'
 	</select>
 
-	<select id="countOccupiedByDriverId" resultType="int">
+	<select id="countOccupiedByUserId" resultType="int">
 		select count(1)
-		from tms_waybill
+		from tms_tabulation
 		where is_del = '0'
-			and driver_id = #{driverId}
+			and user_id = #{userId}
 			and waybill_status in
 			<foreach collection="statuses" item="status" open="(" separator="," close=")">
 				#{status}
@@ -85,22 +167,23 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 
 	<select id="selectOccupiedDriverIds" resultType="long">
-		select distinct driver_id
-		from tms_waybill
-		where is_del = '0'
-			and driver_id is not null
-			and waybill_status in
+		select distinct d.driver_id
+		from tms_tabulation t
+		inner join tms_driver d on d.user_id = t.user_id and d.is_del = '0'
+		where t.is_del = '0'
+			and t.user_id is not null
+			and t.waybill_status in
 			<foreach collection="statuses" item="status" open="(" separator="," close=")">
 				#{status}
 			</foreach>
 	</select>
 
 	<select id="selectMaxWaybillNoByPrefix" resultType="String">
-		select max(waybill_no) from tms_waybill where waybill_no like concat(#{prefix}, '%')
+		select max(waybill_no) from tms_tabulation where waybill_no like concat(#{prefix}, '%')
 	</select>
 
 	<insert id="insertTabulation" parameterType="com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq" useGeneratedKeys="true" keyProperty="waybillId">
-		insert into tms_waybill(
+		insert into tms_tabulation(
 		<trim suffixOverrides=",">
 			<if test="waybillNo != null and waybillNo != ''">waybill_no,</if>
 			<if test="orderId != null">order_id,</if>
@@ -109,7 +192,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="transportLimitHours != null">transport_limit_hours,</if>
 			<if test="actualShipTime != null">actual_ship_time,</if>
 			<if test="actualReceiveTime != null">actual_receive_time,</if>
-			<if test="driverId != null">driver_id,</if>
+			<if test="userId != null">user_id,</if>
 			<if test="driverName != null and driverName != ''">driver_name,</if>
 			<if test="vehicleId != null">vehicle_id,</if>
 			<if test="driverPhone != null and driverPhone != ''">driver_phone,</if>
@@ -126,9 +209,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="transportLimitHours != null">#{transportLimitHours},</if>
 			<if test="actualShipTime != null">#{actualShipTime},</if>
 			<if test="actualReceiveTime != null">#{actualReceiveTime},</if>
-			<if test="driverId != null">#{driverId},</if>
+			<if test="userId != null">#{userId},</if>
 			<if test="driverName != null and driverName != ''">#{driverName},</if>
-			<!-- 修复点：补全 #{} 占位符，并去掉数字/UUID类型的 != '' 判断 -->
 			<if test="vehicleId != null">#{vehicleId},</if>
 			<if test="driverPhone != null and driverPhone != ''">#{driverPhone},</if>
 			<if test="plateNo != null and plateNo != ''">#{plateNo},</if>
@@ -139,7 +221,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</insert>
 
 	<update id="updateTabulation" parameterType="com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq">
-		update tms_waybill
+		update tms_tabulation
 		<set>
 			<if test="waybillNo != null and waybillNo != ''">waybill_no = #{waybillNo},</if>
 			<if test="orderId != null">order_id = #{orderId},</if>
@@ -148,7 +230,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="transportLimitHours != null">transport_limit_hours = #{transportLimitHours},</if>
 			<if test="actualShipTime != null">actual_ship_time = #{actualShipTime},</if>
 			<if test="actualReceiveTime != null">actual_receive_time = #{actualReceiveTime},</if>
-			<if test="driverId != null">driver_id = #{driverId},</if>
+			<if test="userId != null">user_id = #{userId},</if>
 			<if test="driverName != null">driver_name = #{driverName},</if>
 			<if test="vehicleId != null and vehicleId != ''">vehicle_id = #{vehicleId},</if>
 			<if test="driverPhone != null">driver_phone = #{driverPhone},</if>
@@ -161,7 +243,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</update>
 
 	<update id="deleteTabulationByIds">
-		update tms_waybill set is_del = '1', update_time = sysdate()
+		update tms_tabulation set is_del = '1', update_time = sysdate()
 		where waybill_id in
 		<foreach collection="waybillIds" item="waybillId" open="(" separator="," close=")">
 			#{waybillId}
@@ -171,7 +253,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<select id="countFormWaybillStatus" resultType="com.tms.system.tabulation.domain.vo.WaybillStatusCount">
 		SELECT COALESCE(t.waybill_status, 'all') AS waybillStatus,
 		       COUNT(*) AS count
-		FROM tms_waybill t
+		FROM tms_tabulation t
 		WHERE t.is_del = '0'
 		GROUP BY t.waybill_status WITH ROLLUP
 	</select>

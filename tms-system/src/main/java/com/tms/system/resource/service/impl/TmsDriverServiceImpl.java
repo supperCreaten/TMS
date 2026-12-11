@@ -13,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.tms.common.core.domain.model.AuthUser;
 import com.tms.common.exception.ServiceException;
+import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
 import com.tms.common.utils.poi.ExcelImportCommitResult;
 import com.tms.common.utils.poi.ExcelImportHelper;
@@ -60,6 +62,40 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
     }
 
     /**
+     * 按绑定的系统用户查询司机
+     *
+     * @param userId 系统用户ID
+     * @return 司机信息，无则 null
+     */
+    @Override
+    public TmsDriverVo selectDriverByUserId(Long userId) {
+        if (userId == null) {
+            return null;
+        }
+        return driverMapper.selectDriverByUserId(userId);
+    }
+
+    /**
+     * 解析当前登录用户对应的司机档案。
+     * 社会司机、公司司机注册后都会绑定 user_id；若未绑定则按手机号兜底。
+     *
+     * @return 司机信息，无则 null
+     */
+    @Override
+    public TmsDriverVo resolveCurrentDriver() {
+        Long userId = SecurityUtils.getUserId();
+        TmsDriverVo byUser = selectDriverByUserId(userId);
+        if (byUser != null) {
+            return byUser;
+        }
+        AuthUser user = SecurityUtils.getLoginUser().getUser();
+        if (user == null || StringUtils.isEmpty(user.getPhone())) {
+            return null;
+        }
+        return driverMapper.selectDriverByPhone(user.getPhone());
+    }
+
+    /**
      * 校验手机号唯一
      *
      * @param req 司机参数
@@ -95,6 +131,9 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
     public int insertDriver(TmsDriverSaveReq req) {
         normalizeStatus(req, true);
         fillCompanyByCarrier(req);
+        if (StringUtils.isEmpty(req.getDriverType())) {
+            req.setDriverType(req.getCarrierId() == null ? "social" : "company");
+        }
         req.setDriverNo(generateDriverNo());
         return driverMapper.insertDriver(req);
     }

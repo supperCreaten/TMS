@@ -2,13 +2,13 @@ import type { TablePageResult } from "@/interface/common"
 
 /** 用户详情 */
 export interface UserDetail {
-  nickName?: string
   deptId?: string | number
   deptName?: string
   phone?: string
   email?: string
   account?: string
   userName?: string
+  userCode?: string
   sex?: string
   status?: string | number
   postId?: string | number
@@ -50,7 +50,6 @@ export interface RoleUserRow {
   userId: string | number
   userName?: string
   account?: string
-  nickName?: string
 }
 
 export type RoleUserConfig = TablePageResult<RoleUserRow> | RoleUserRow[]
@@ -211,7 +210,7 @@ export interface UserRow {
   userId: string | number
   userName?: string
   account?: string
-  nickName?: string
+  userCode?: string
   deptName?: string
   postName?: string
   companyType?: string
@@ -258,12 +257,12 @@ export interface OptionItem {
 }
 
 export interface UserFormValues {
-  nickName?: string
   deptId?: string | number
   deptName?: string
   phone?: string
   email?: string
   account?: string
+  userCode?: string
   sex?: string
   status?: string | number
   postId?: string | number

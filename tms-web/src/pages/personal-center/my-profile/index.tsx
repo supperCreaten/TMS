@@ -110,7 +110,7 @@ export default function MyProfilePage() {
   const [avatarBroken, setAvatarBroken] = useState(false)
 
   const account = filled(userInfo?.account) ?? filled(userInfo?.userName) ?? ""
-  const nickName = filled(userInfo?.nickName) ?? filled(account) ?? "用户"
+  const displayName = filled(account) ?? "用户"
   const phone = filled(userInfo?.phone) ?? ""
   const email = filled(userInfo?.email) ?? ""
   const companyName = filled(userInfo?.companyName) ?? ""
@@ -136,9 +136,8 @@ export default function MyProfilePage() {
   useEffect(() => {
     profileForm.setFieldsValue(
       pickFormValues(
-        { nickName: "", phone: "", email: "", sex: "男" },
+        { phone: "", email: "", sex: "男" },
         {
-          nickName: filled(userInfo?.nickName),
           phone: filled(userInfo?.phone),
           email: filled(userInfo?.email),
           sex: filled(userInfo?.sex),
@@ -156,7 +155,6 @@ export default function MyProfilePage() {
   }
 
   const profileRules: FormRules<ProfileFormValues> = {
-    nickName: [{ required: true, message: "请输入昵称", type: "error" }],
     phone: [
       { required: true, message: "请输入手机号码", type: "error" },
       { pattern: /^1\d{10}$/, message: "请输入正确的手机号码", type: "error" },
@@ -197,7 +195,6 @@ export default function MyProfilePage() {
     setUi({ savingProfile: true })
     try {
       await updateProfile({
-        nickName: values.nickName?.trim(),
         phone: values.phone?.trim(),
         email: values.email?.trim(),
         sex: values.sex,
@@ -296,10 +293,10 @@ export default function MyProfilePage() {
                     <Avatar
                       image={avatarBroken ? undefined : avatarUrl}
                       size="96px"
-                      alt={nickName}
+                      alt={displayName}
                       onError={() => setAvatarBroken(true)}
                     >
-                      {nickName.slice(0, 1)}
+                      {displayName.slice(0, 1)}
                     </Avatar>
                     <span className="pointer-events-none absolute inset-1 grid place-items-center rounded-full bg-[rgb(7_24_36/52%)] text-white opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100">
                       <CameraIcon size={22} />
@@ -313,7 +310,7 @@ export default function MyProfilePage() {
                     onClose={() => setCropOpen(false)}
                     onConfirm={handleCropConfirm}
                   />
-                  <p className="mt-2.5 mb-0 text-xl font-bold tracking-[0.02em] text-slate-900">{nickName}</p>
+                  <p className="mt-2.5 mb-0 text-xl font-bold tracking-[0.02em] text-slate-900">{displayName}</p>
                   {account ? (
                     <p className="m-0 rounded-full bg-[rgb(15_143_130/8%)] px-2.5 py-0.5 text-xs tracking-[0.04em] text-[#0f8f82]">
                       @{account}
@@ -379,8 +376,8 @@ export default function MyProfilePage() {
                         disabled={savingProfile}
                         onSubmit={handleSaveProfile}
                       >
-                        <FormItem label="昵称" name="nickName">
-                          <InputText clearable maxlength={30} placeholder="请输入昵称" />
+                        <FormItem label="账号">
+                          <InputText value={account} disabled placeholder="登录账号" />
                         </FormItem>
                         <FormItem label="手机号码" name="phone">
                           <InputText clearable maxlength={11} placeholder="请输入手机号码" />

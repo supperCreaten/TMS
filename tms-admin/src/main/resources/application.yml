@@ -15,7 +15,7 @@ tms:
   # 是否开启验证码（登录已取消验证码；注册等仍可按此开关）
   captchaEnabled: false
   # 是否开启用户注册（原 sys_config.sys.account.registerUser）
-  registerUser: false
+  registerUser: true
   # 用户初始密码（原 sys_config.sys.user.initPassword）
   initPassword: 123456
   # 初始密码强制修改 1强制 0不强制（原 sys.account.initPasswordModify）
@@ -116,10 +116,12 @@ token:
   header: Authorization
   # 令牌密钥
   secret: abcdefghijklmnopqrstuvwxyz
-  # accessToken 有效期（秒）：1 小时
+  # Web 管理端 accessToken 有效期（秒）：1 小时
   expireTime: 3600
-  # refreshToken 有效期（天）：24 小时
+  # Web 管理端 refreshToken 有效期（天）；App 不下发 refreshToken
   refreshExpireDays: 1
+  # App 司机端 accessToken 有效期（秒）：24 小时
+  appExpireTime: 86400
 
 # MyBatis配置
 mybatis:

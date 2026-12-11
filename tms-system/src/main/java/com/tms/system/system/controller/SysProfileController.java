@@ -59,7 +59,7 @@ public class SysProfileController extends BaseController
     /**
      * 修改当前登录用户的个人信息
      *
-     * @param user 待更新的个人信息（昵称、邮箱、手机、性别等）
+     * @param user 待更新的个人信息（邮箱、手机、性别等）
      * @return 操作结果
      */
     @Log(title = "个人信息", businessType = BusinessType.UPDATE, bizId = "#loginUserId")
@@ -69,7 +69,6 @@ public class SysProfileController extends BaseController
     {
         LoginUser loginUser = getLoginUser();
         SysUserVo currentUser = (SysUserVo) loginUser.getUser();
-        currentUser.setNickName(user.getNickName());
         currentUser.setEmail(user.getEmail());
         currentUser.setPhone(user.getPhone());
         currentUser.setSex(user.getSex());

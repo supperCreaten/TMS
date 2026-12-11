@@ -30,19 +30,15 @@ public class SysUserVo implements AuthUser {
 
     /** 登录账号，对应 sys_user.account */
     @Excel(name = "登录名称")
-    private String account;
-
-    /** 登录账号。与 account 同步，兼容旧字段 userName */
     @Xss(message = "用户账号不能包含脚本字符")
     @NotBlank(message = "用户账号不能为空")
     @Size(max = 30, message = "用户账号长度不能超过30个字符")
-    private String userName;
+    private String account;
 
-    /** 昵称，对应 sys_user.user_name */
+    /** 用户姓名，对应 sys_user.user_name（展示用，不是登录账号） */
     @Excel(name = "用户名称")
-    @Xss(message = "用户昵称不能包含脚本字符")
-    @Size(max = 30, message = "用户昵称长度不能超过30个字符")
-    private String nickName;
+    @Size(max = 30, message = "用户名称长度不能超过30个字符")
+    private String userName;
 
     /** 部门ID */
     private String deptId;
@@ -56,8 +52,14 @@ public class SysUserVo implements AuthUser {
     /** 所属公司 ID */
     private Long companyId;
 
-    /** 公司名称。客户取客户名称，承运商取承运商名称 */
+    /** 公司名称。客户取客户名称，承运商取承运商名称；司机端优先用司机档案公司名 */
     private String companyName;
+
+    /**
+     * 司机类型（social 社会 / company 公司自有）。
+     * 仅司机端登录有值；无司机档案时不下发。
+     */
+    private String driverType;
 
     /** 岗位ID */
     private String postId;
@@ -86,8 +88,8 @@ public class SysUserVo implements AuthUser {
     /** 地址 */
     private String address;
 
-    /** 员工工号 */
-    private String employeeNo;
+    /** 用户编码，对应 sys_user.user_code */
+    private String userCode;
 
     /** 身份证号 */
     @Size(max = 18, message = "身份证号长度不能超过18个字符")

@@ -277,7 +277,7 @@ public class SysRoleController extends BaseController
         LoginUser loginUser = getLoginUser();
         if (StringUtils.isNotNull(loginUser.getUser()) && !loginUser.getUser().isAdmin())
         {
-            SysUserVo user = userService.selectUserByUserName(loginUser.getUser().getUserName());
+            SysUserVo user = userService.selectUserByUserName(loginUser.getUsername());
             loginUser.setUser(user);
             loginUser.setPermissions(permissionService.getMenuPermission(user));
             tokenService.setLoginUser(loginUser);

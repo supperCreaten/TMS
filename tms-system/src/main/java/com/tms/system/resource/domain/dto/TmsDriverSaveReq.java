@@ -18,6 +18,12 @@ public class TmsDriverSaveReq extends BaseEntity {
     /** 司机ID */
     private Long driverId;
 
+    /** 绑定系统用户ID */
+    private Long userId;
+
+    /** 司机类型（social社会 / company公司自有） */
+    private String driverType;
+
     /** 司机编号（服务端生成） */
     @JsonIgnore
     private String driverNo;

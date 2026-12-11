@@ -117,6 +117,7 @@ export default function LoginForm({ onForgotPassword }: LoginFormProps) {
       const token = await login({
         account: aesEncrypt(account),
         password: aesEncrypt(password),
+        clientType: "web",
       })
       const accessToken = token?.trim() ?? ""
       if (!accessToken) {

@@ -31,12 +31,12 @@ const ORG_TYPE_OPTIONS = [
 ]
 
 const initialValues: UserFormValues = {
-  nickName: undefined,
   deptId: undefined,
   deptName: undefined,
   phone: undefined,
   email: undefined,
   account: undefined,
+  userCode: undefined,
   password: undefined,
   sex: "男",
   status: "0",
@@ -151,13 +151,6 @@ export default function AddUser(props: AddUserProps) {
    */
   const formConfig = useMemo(
     (): FormConfig[] => [
-      {
-        label: "昵称",
-        name: "nickName",
-        colProps: { span: 6 },
-        rules: [{ required: true, message: "请输入昵称" }],
-        component: <InputText clearable placeholder="昵称" />,
-      },
       ...(showOrgType
         ? [
             {
@@ -210,6 +203,12 @@ export default function AddUser(props: AddUserProps) {
         colProps: { span: 6 },
         rules: [{ required: true, message: "请输入账号" }],
         component: <InputText clearable disabled={isEdit} placeholder="请输入账号" />,
+      },
+      {
+        label: "用户编码",
+        name: "userCode",
+        colProps: { span: 6 },
+        component: <InputText clearable placeholder="选填，用户编码" />,
       },
       {
         label: "用户密码",
@@ -331,13 +330,13 @@ export default function AddUser(props: AddUserProps) {
       const selectedType = values.companyType || (isEdit && loadedOrgType.current) || companyType
       const payload: Record<string, unknown> = {
         ...(isEdit && userId ? { userId } : {}),
-        nickName: values.nickName?.trim(),
         deptId: values.deptId ?? "",
         deptName: values.deptName,
         phone: values.phone?.trim(),
         email: values.email?.trim() || undefined,
         account: values.account?.trim(),
         userName: values.account?.trim(),
+        userCode: values.userCode?.trim() || "",
         sex: values.sex ?? "男",
         status: values.status ?? "0",
         postId: values.postId ?? "",

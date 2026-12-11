@@ -100,6 +100,9 @@ public class TmsOrderVo extends BaseEntity {
      */
     private String cargoType;
 
+    /** 货物名称摘要（首条货物名，列表展示用） */
+    private String cargoName;
+
     /**
      * 发货人
      */
@@ -212,6 +215,31 @@ public class TmsOrderVo extends BaseEntity {
      * 客户报价
      */
     private BigDecimal customerQuote;
+
+    /**
+     * 预计运输里程（公里）
+     */
+    private BigDecimal estimatedMileage;
+
+    /** 调度方式(0指派 1社会抢单) */
+    private String schedulingMethod;
+
+    /** 要求装货时间 */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date loadTime;
+
+    /** 司机报价(元/趟) */
+    private BigDecimal grabQuote;
+
+    /** 结算方式 */
+    private String grabSettleType;
+
+    /** 给司机备注 */
+    private String driverRemark;
+
+    /** 发布抢单时间 */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date grabPublishTime;
 
     /**
      * 货物总数量（服务端由明细汇总）

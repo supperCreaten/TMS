@@ -31,7 +31,7 @@ public class AsyncFactory
      * @param username 用户名
      * @param status 状态
      * @param message 消息
-     * @param args 列表
+     * @param args 列表；若首个参数为 web/app 字符串，则记为客户端类型
      * @return 任务task
      */
     public static TimerTask recordLogininfor(final String username, final String status, final String message,
@@ -39,6 +39,8 @@ public class AsyncFactory
     {
         final String userAgent = ServletUtils.getRequest().getHeader("User-Agent");
         final String ip = IpUtils.getIpAddr();
+        final String clientType = resolveClientType(args);
+        final Object[] logArgs = stripClientTypeArg(args);
         return new TimerTask()
         {
             @Override
@@ -52,7 +54,7 @@ public class AsyncFactory
                 s.append(LogUtils.getBlock(status));
                 s.append(LogUtils.getBlock(message));
                 // 打印信息到日志
-                sys_user_logger.info(s.toString(), args);
+                sys_user_logger.info(s.toString(), logArgs);
                 // 获取客户端操作系统
                 String os = UserAgentUtils.getOperatingSystem(userAgent);
                 // 获取客户端浏览器
@@ -65,7 +67,7 @@ public class AsyncFactory
                 logininfor.setBrowser(browser);
                 logininfor.setOs(os);
                 logininfor.setUserAgent(StringUtils.substring(userAgent, 0, 500));
-                logininfor.setClientType("web");
+                logininfor.setClientType(clientType);
                 logininfor.setMsg(message);
                 // 日志状态
                 if (StringUtils.equalsAny(status, Constants.LOGIN_SUCCESS, Constants.LOGOUT, Constants.REGISTER))
@@ -87,6 +89,32 @@ public class AsyncFactory
                 }
             }
         };
+    }
+
+    private static String resolveClientType(Object... args)
+    {
+        if (args != null && args.length > 0 && args[0] instanceof String type
+                && ("web".equalsIgnoreCase(type) || "app".equalsIgnoreCase(type)))
+        {
+            return type.toLowerCase();
+        }
+        return "web";
+    }
+
+    private static Object[] stripClientTypeArg(Object... args)
+    {
+        if (args == null || args.length == 0)
+        {
+            return args;
+        }
+        if (!(args[0] instanceof String type)
+                || (!"web".equalsIgnoreCase(type) && !"app".equalsIgnoreCase(type)))
+        {
+            return args;
+        }
+        Object[] rest = new Object[args.length - 1];
+        System.arraycopy(args, 1, rest, 0, rest.length);
+        return rest;
     }
 
     /**

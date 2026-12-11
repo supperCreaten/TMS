@@ -188,7 +188,7 @@ public final class EntityAuditUtils
     }
 
     /**
-     * 操作人取 sys_user.nick_name（显示名），取不到时回退登录账号，再回退 admin
+     * 操作人取登录账号展示名，取不到时回退 admin
      */
     private static String resolveOperator()
     {

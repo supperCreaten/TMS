@@ -115,7 +115,7 @@ public class LogAspect {
         try {
             String operName = "";
             try {
-                // 操作人记 sys_user.user_name（显示名），不用登录账号
+                // 操作人记登录账号（已去除昵称字段）
                 operName = SecurityUtils.getNickName();
             } catch (Exception ignored) {
             }

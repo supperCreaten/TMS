@@ -6,6 +6,8 @@ import com.tms.common.core.domain.AjaxResult;
 import com.tms.common.enums.BusinessType;
 import com.tms.system.resource.domain.dto.TmsDriverQuery;
 import com.tms.system.order.domain.dto.TmsOrderDispatchVehiclesReq;
+import com.tms.system.order.domain.dto.TmsOrderGrabReq;
+import com.tms.system.order.domain.dto.TmsOrderPublishGrabReq;
 import com.tms.system.order.domain.dto.TmsOrderQuery;
 import com.tms.system.order.domain.dto.TmsOrderSaveReq;
 import com.tms.system.order.domain.vo.TmsOrderVo;
@@ -147,6 +149,40 @@ public class TmsOrderController extends BaseController {
     @PostMapping("/dispatchVehicles")
     public AjaxResult dispatchVehicles(@RequestBody TmsOrderDispatchVehiclesReq dispatchVehiclesReq) {
         orderService.dispatchVehicles(dispatchVehiclesReq);
+        return toAjax(true);
+    }
+
+    /**
+     * 发布社会抢单
+     */
+    @PreAuthorize("@ss.hasPermi('order:take')")
+    @Log(title = "发布社会抢单", businessType = BusinessType.UPDATE)
+    @Operation(summary = "发布社会抢单")
+    @PostMapping("/publishGrab")
+    public AjaxResult publishGrab(@Validated @RequestBody TmsOrderPublishGrabReq req) {
+        orderService.publishGrab(req);
+        return toAjax(true);
+    }
+
+    /**
+     * 货源大厅分页（司机端，登录即可）
+     */
+    @Operation(summary = "货源大厅分页")
+    @PostMapping("/hall/pageQuery")
+    public AjaxResult hallPageQuery(@RequestBody(required = false) TmsOrderQuery query) {
+        startPage();
+        List<TmsOrderVo> list = orderService.selectHallPageQuery(query);
+        return getDataTable(list);
+    }
+
+    /**
+     * 司机抢单
+     */
+    @Log(title = "司机抢单", businessType = BusinessType.UPDATE)
+    @Operation(summary = "司机抢单")
+    @PostMapping("/hall/grab")
+    public AjaxResult hallGrab(@Validated @RequestBody TmsOrderGrabReq req) {
+        orderService.grabOrder(req);
         return toAjax(true);
     }
 

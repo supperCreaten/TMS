@@ -8,8 +8,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <resultMap type="com.tms.system.system.domain.vo.SysUserVo" id="SysUserResult">
         <id     property="userId"        column="user_id"         />
         <result property="account"       column="account"         />
-        <result property="userName"      column="account"         />
-        <result property="nickName"      column="user_name"       />
+        <result property="userName"      column="user_name"       />
         <result property="deptId"        column="dept_id"         />
         <result property="deptName"      column="dept_name"       />
         <result property="companyType"       column="company_type"        />
@@ -22,7 +21,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="sex"           column="sex"             />
         <result property="age"           column="age"             />
         <result property="address"       column="address"         />
-        <result property="employeeNo"    column="employee_no"     />
+        <result property="userCode"      column="user_code"       />
         <result property="idCard"        column="id_card"         />
         <result property="education"     column="education"       />
         <result property="phoneCipher"   column="phone_cipher"    />
@@ -64,7 +63,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           where f.is_del = '0' and f.remark = concat('user_avatar_full:', a.user_id)
           order by f.file_id desc limit 1) as full_avatar,
         a.phone, a.phone_cipher, a.phone_secret_key, a.password_hash, a.sex, a.age, a.address,
-        a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key, a.education,
+        a.user_code, a.id_card, a.id_card_cipher, a.id_card_secret_key, a.education,
         a.status, a.is_del,
         a.create_by, a.create_time, a.update_by, a.update_time,
         r.role_id, r.role_name, r.role_code, r.order_num as role_order_num, r.status as role_status
@@ -85,7 +84,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         d.dept_name, p.post_name,
         null as avatar, null as full_avatar,
         a.phone, a.phone_cipher, a.phone_secret_key, a.password_hash, a.sex, a.age, a.address,
-        a.employee_no, a.id_card, a.id_card_cipher, a.id_card_secret_key, a.education,
+        a.user_code, a.id_card, a.id_card_cipher, a.id_card_secret_key, a.education,
         a.status, a.is_del,
         a.create_by, a.create_time, a.update_by, a.update_time,
         r.role_id, r.role_name, r.role_code, r.order_num as role_order_num, r.status as role_status
@@ -103,7 +102,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		       a.company_type, a.company_id,
 		       case a.company_type when 'customer' then cu.customer_name when 'carrier' then ca.carrier_name else '中铝科技有限公司' end as company_name,
 		       d.dept_name, p.post_name,
-		       a.phone, a.sex, a.employee_no, a.status, a.is_del, a.create_by, a.create_time
+		       a.phone, a.sex, a.user_code, a.status, a.is_del, a.create_by, a.create_time
 		from sys_user a
 		left join sys_dept d on cast(d.dept_id as char) = cast(a.dept_id as char)
 		left join sys_post p on cast(p.post_id as char) = cast(a.post_id as char)
@@ -116,14 +115,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="userName != null and userName != ''">
 			AND (a.account like concat('%', #{userName}, '%') OR a.user_name like concat('%', #{userName}, '%'))
 		</if>
-		<if test="nickName != null and nickName != ''">
-			AND a.user_name like concat('%', #{nickName}, '%')
-		</if>
 		<if test="account != null and account != ''">
 			AND a.account like concat('%', #{account}, '%')
 		</if>
-		<if test="employeeNo != null and employeeNo != ''">
-			AND a.employee_no like concat('%', #{employeeNo}, '%')
+		<if test="userCode != null and userCode != ''">
+			AND a.user_code like concat('%', #{userCode}, '%')
 		</if>
 		<if test="education != null and education != ''">
 			AND a.education like concat('%', #{education}, '%')
@@ -233,7 +229,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			sex,
  			age,
  			address,
- 			employee_no,
+ 			user_code,
  			id_card,
  			id_card_cipher,
  			id_card_secret_key,
@@ -255,21 +251,37 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  				<otherwise>'',</otherwise>
  			</choose>
  			<choose>
- 				<when test="nickName != null and nickName != ''">#{nickName},</when>
- 				<otherwise>#{account},</otherwise>
+ 				<when test="userName != null and userName != ''">#{userName},</when>
+ 				<when test="account != null and account != ''">#{account},</when>
+ 				<otherwise>'',</otherwise>
  			</choose>
- 			#{email},
+ 			<choose>
+ 				<when test="email != null">#{email},</when>
+ 				<otherwise>'',</otherwise>
+ 			</choose>
  			#{phone},
  			#{phoneCipher},
  			#{phoneSecretKey},
  			#{sex},
  			#{age},
- 			#{address},
- 			#{employeeNo},
- 			#{idCard},
+ 			<choose>
+ 				<when test="address != null">#{address},</when>
+ 				<otherwise>'',</otherwise>
+ 			</choose>
+ 			<choose>
+ 				<when test="userCode != null">#{userCode},</when>
+ 				<otherwise>'',</otherwise>
+ 			</choose>
+ 			<choose>
+ 				<when test="idCard != null">#{idCard},</when>
+ 				<otherwise>'',</otherwise>
+ 			</choose>
  			#{idCardCipher},
  			#{idCardSecretKey},
- 			#{education},
+ 			<choose>
+ 				<when test="education != null">#{education},</when>
+ 				<otherwise>'',</otherwise>
+ 			</choose>
  			<choose>
  				<when test="deptId != null and deptId != ''">#{deptId},</when>
  				<otherwise>'',</otherwise>
@@ -307,7 +319,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  		update sys_user
  		<set>
  			<if test="account != null and account != ''">account = #{account},</if>
- 			<if test="nickName != null">user_name = #{nickName},</if>
+ 			<if test="userName != null and userName != ''">user_name = #{userName},</if>
  			<if test="email != null">email = #{email},</if>
  			<if test="phone != null">phone = #{phone},</if>
  			<if test="phoneCipher != null">phone_cipher = #{phoneCipher},</if>
@@ -315,7 +327,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="sex != null">sex = #{sex},</if>
  			<if test="age != null">age = #{age},</if>
  			<if test="address != null">address = #{address},</if>
- 			<if test="employeeNo != null">employee_no = #{employeeNo},</if>
+ 			<if test="userCode != null">user_code = #{userCode},</if>
  			<if test="idCard != null">id_card = #{idCard},</if>
  			<if test="idCardCipher != null">id_card_cipher = #{idCardCipher},</if>
  			<if test="idCardSecretKey != null">id_card_secret_key = #{idCardSecretKey},</if>

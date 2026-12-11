@@ -116,7 +116,7 @@ export default function BasicTab(props: BasicTabProps) {
 
       <div
         ref={scrollerRef}
-        className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="min-w-0 flex-1 overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden"
       >
         <div ref={trackRef} className="flex w-max flex-nowrap items-center">
           {list.map((tab) => {
@@ -129,7 +129,7 @@ export default function BasicTab(props: BasicTabProps) {
                 disabled={disabled}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "-mb-px shrink-0 border-0 border-b-2 bg-transparent px-4 py-2.5 text-sm whitespace-nowrap transition-colors",
+                  "-mb-px shrink-0 border-0 border-b-3 bg-transparent px-4 py-2.5 text-sm whitespace-nowrap transition-colors",
                   disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                   active
                     ? "border-(--td-brand-color) font-medium text-(--td-brand-color)"

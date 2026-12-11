@@ -58,6 +58,15 @@ export interface OrderRow {
   totalQuantity?: number
   totalWeight?: number
   customerQuote?: number
+  /** 预计运输里程（公里） */
+  estimatedMileage?: number
+  schedulingMethod?: string
+  loadTime?: string
+  grabQuote?: number
+  grabSettleType?: string
+  driverRemark?: string
+  grabPublishTime?: string
+  cargoName?: string
   orderSource?: string
   orderSourceText?: string
   remark?: string

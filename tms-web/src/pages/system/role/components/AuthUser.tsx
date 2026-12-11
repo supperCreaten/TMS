@@ -38,11 +38,6 @@ export default function AuthUser(props: AuthUserProps) {
         name: "userName",
         component: <InputText clearable placeholder="请输入账号" />,
       },
-      {
-        label: "昵称",
-        name: "nickName",
-        component: <InputText clearable placeholder="请输入昵称" />,
-      },
     ],
     [],
   )
@@ -56,7 +51,6 @@ export default function AuthUser(props: AuthUserProps) {
     () => [
       { colKey: "row-select", type: "multiple", width: 48 },
       { title: "账号", colKey: "userName", ellipsis: true, cell: ({ row }) => row.userName ?? row.account ?? "-" },
-      { title: "昵称", colKey: "nickName", ellipsis: true },
     ],
     [],
   )

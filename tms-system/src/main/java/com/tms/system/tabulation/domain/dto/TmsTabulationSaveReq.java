@@ -10,7 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 运单新增/修改（字段对齐 tms_waybill）
+ * 运单新增/修改（字段对齐 tms_tabulation）
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -43,8 +43,8 @@ public class TmsTabulationSaveReq extends BaseEntity {
     /** 实际收货时间 */
     private Date actualReceiveTime;
 
-    /** 本趟司机ID（不修改车辆档案上的绑定司机） */
-    private Long driverId;
+    /** 执行司机系统用户ID（社会/公司司机统一用 user_id 绑定） */
+    private Long userId;
 
     /** 司机姓名 */
     private String driverName;

@@ -1,8 +1,11 @@
 package com.tms.system.contract.domain.enums;
 
+import lombok.Getter;
+
 /**
  * 托运合同状态（与 tms_csgn_contract.contract_status 一致）
  */
+@Getter
 public enum ContractStatus {
     /** 待双方签署（新建默认） */
     PENDING_BOTH("0", "待双方签署"),
@@ -23,14 +26,6 @@ public enum ContractStatus {
     ContractStatus(String code, String info) {
         this.code = code;
         this.info = info;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getInfo() {
-        return info;
     }
 
     /**

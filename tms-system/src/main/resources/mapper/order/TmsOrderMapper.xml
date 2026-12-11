@@ -38,6 +38,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="receiverAddress"       column="receiver_address"        />
 		<result property="expectArriveTime"      column="expect_arrive_time"      />
 		<result property="customerQuote"         column="customer_quote"          />
+		<result property="estimatedMileage"      column="estimated_mileage"       />
+		<result property="schedulingMethod"      column="scheduling_method"       />
+		<result property="loadTime"              column="load_time"               />
+		<result property="grabQuote"             column="grab_quote"              />
+		<result property="grabSettleType"        column="grab_settle_type"        />
+		<result property="driverRemark"          column="driver_remark"           />
+		<result property="grabPublishTime"       column="grab_publish_time"       />
 		<result property="cargoType"             column="cargo_type"              />
 		<result property="totalQuantity"         column="total_quantity"          />
 		<result property="totalWeight"           column="total_weight"            />
@@ -80,6 +87,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		o.receiver_address,
 		o.expect_arrive_time,
 		o.customer_quote,
+		o.estimated_mileage,
+		o.scheduling_method,
+		o.load_time,
+		o.grab_quote,
+		o.grab_settle_type,
+		o.driver_remark,
+		o.grab_publish_time,
 		dc.dict_label AS order_source_text,
 		dv.dict_label AS transport_type_text,
 		o.is_del,
@@ -140,6 +154,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="orderStatus != null and orderStatus != ''">
 			AND o.order_status = #{orderStatus}
 		</if>
+		<if test="transportType != null and transportType != ''">
+			AND o.transport_type = #{transportType}
+		</if>
 		<if test="origin != null and origin != ''">
 			AND (
 				o.origin_province like concat('%', #{origin}, '%')
@@ -173,12 +190,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		order by
 			case o.order_status
 				when 'accepted' then 0
-				when 'pending_depart' then 1
-				when 'in_transit' then 2
-				else 3
+				when 'open_for_grab' then 1
+				when 'pending_depart' then 2
+				when 'in_transit' then 3
+				else 4
 			end asc,
 			o.order_status asc,
-			o.create_time desc
+			COALESCE(o.grab_publish_time, o.create_time) desc
 	</select>
 
 	<select id="selectOrderById" parameterType="Long" resultMap="TmsOrderVoResult">
@@ -249,6 +267,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="receiverAddress != null and receiverAddress != ''">receiver_address,</if>
 			<if test="expectArriveTime != null">expect_arrive_time,</if>
 			customer_quote,
+			<if test="estimatedMileage != null">estimated_mileage,</if>
 			<if test="remark != null and remark != ''">remark,</if>
 			is_del, create_by, update_by, create_time, update_time
 		)values(
@@ -278,6 +297,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="receiverAddress != null and receiverAddress != ''">#{receiverAddress},</if>
 			<if test="expectArriveTime != null">#{expectArriveTime},</if>
 			#{customerQuote},
+			<if test="estimatedMileage != null">#{estimatedMileage},</if>
 			<if test="remark != null and remark != ''">#{remark},</if>
 			'0', #{createBy}, #{updateBy}, sysdate(), sysdate()
 		)
@@ -311,6 +331,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="receiverAddress != null and receiverAddress != ''">receiver_address = #{receiverAddress},</if>
 			<if test="expectArriveTime != null">expect_arrive_time = #{expectArriveTime},</if>
 			<if test="customerQuote != null">customer_quote = #{customerQuote},</if>
+			<if test="estimatedMileage != null">estimated_mileage = #{estimatedMileage},</if>
+			<if test="schedulingMethod != null">scheduling_method = #{schedulingMethod},</if>
+			<if test="loadTime != null">load_time = #{loadTime},</if>
+			<if test="grabQuote != null">grab_quote = #{grabQuote},</if>
+			<if test="grabSettleType != null">grab_settle_type = #{grabSettleType},</if>
+			<if test="driverRemark != null">driver_remark = #{driverRemark},</if>
+			<if test="grabPublishTime != null">grab_publish_time = #{grabPublishTime},</if>
 			<if test="remark != null">remark = #{remark},</if>
 			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
 			update_time = sysdate()
@@ -348,6 +375,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="orderStatus != null and orderStatus == 'pending_accept'">
 			and order_status = 'accepted'
 		</if>
+	</update>
+
+	<update id="claimOpenForGrab">
+		update tms_order
+		set order_status = 'pending_depart',
+			waybill_no = #{waybillNo},
+			update_time = sysdate()
+		where order_id = #{orderId}
+		  and order_status = 'open_for_grab'
+		  and is_del = '0'
 	</update>
 
 	<update id="deleteOrderById" parameterType="Long">

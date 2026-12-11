@@ -48,18 +48,25 @@ public class TokenService implements ITokenService
     @Value("${token.secret}")
     private String secret;
 
-    // 令牌有效期（秒）
+    // Web 管理端 accessToken 有效期（秒）
     @Value("${token.expireTime}")
     private int expireTime;
 
-    /** refreshToken 有效期（天） */
+    /** Web 管理端 refreshToken 有效期（天）；App 不下发 refreshToken */
     @Value("${token.refreshExpireDays:1}")
     private int refreshExpireDays;
+
+    /** App 司机端 accessToken 有效期（秒）：默认 24 小时 */
+    @Value("${token.appExpireTime:86400}")
+    private int appExpireTime;
 
     protected static final long MILLIS_SECOND = 1000;
 
     /** 剩余不足该时长时自动续期 accessToken 缓存 */
     private static final long REFRESH_THRESHOLD_MILLIS = 5 * MILLIS_SECOND;
+
+    private static final String CLIENT_APP = "app";
+    private static final String CLIENT_WEB = "web";
 
     @Autowired
     private RedisCache redisCache;
@@ -131,10 +138,40 @@ public class TokenService implements ITokenService
     {
         String token = IdUtils.fastUUID();
         loginUser.setToken(token);
+        applyClientExpirePolicy(loginUser);
         setUserAgent(loginUser);
         refreshToken(loginUser);
 
         return createToken(buildClaims(token, loginUser));
+    }
+
+    /**
+     * 规范化客户端类型，并写入本会话 token 有效期（秒）
+     */
+    private void applyClientExpirePolicy(LoginUser loginUser)
+    {
+        String clientType = normalizeClientType(loginUser.getClientType());
+        loginUser.setClientType(clientType);
+        loginUser.setTokenExpireSeconds(resolveExpireSeconds(clientType));
+    }
+
+    private String normalizeClientType(String clientType)
+    {
+        return CLIENT_APP.equalsIgnoreCase(StringUtils.trim(clientType)) ? CLIENT_APP : CLIENT_WEB;
+    }
+
+    private int resolveExpireSeconds(String clientType)
+    {
+        return CLIENT_APP.equals(normalizeClientType(clientType)) ? appExpireTime : expireTime;
+    }
+
+    private int currentExpireSeconds(LoginUser loginUser)
+    {
+        if (loginUser.getTokenExpireSeconds() != null && loginUser.getTokenExpireSeconds() > 0)
+        {
+            return loginUser.getTokenExpireSeconds();
+        }
+        return resolveExpireSeconds(loginUser.getClientType());
     }
 
     /**
@@ -160,8 +197,10 @@ public class TokenService implements ITokenService
      */
     public void refreshToken(LoginUser loginUser)
     {
+        int ttlSeconds = currentExpireSeconds(loginUser);
+        loginUser.setTokenExpireSeconds(ttlSeconds);
         loginUser.setLoginTime(System.currentTimeMillis());
-        loginUser.setExpireTime(loginUser.getLoginTime() + expireTime * MILLIS_SECOND);
+        loginUser.setExpireTime(loginUser.getLoginTime() + ttlSeconds * MILLIS_SECOND);
         // 会话不缓存头像 Base64（历史会话可能仍带大字段）
         if (loginUser.getUser() instanceof SysUserVo user)
         {
@@ -169,7 +208,7 @@ public class TokenService implements ITokenService
             user.setFullAvatar(null);
         }
         String userKey = getTokenKey(loginUser.getToken());
-        redisCache.setCacheObject(userKey, loginUser, expireTime, TimeUnit.SECONDS);
+        redisCache.setCacheObject(userKey, loginUser, ttlSeconds, TimeUnit.SECONDS);
     }
 
     /**
@@ -273,11 +312,13 @@ public class TokenService implements ITokenService
         String account = loginUser.getUsername();
         // 与 accessToken 相同：先生成 uuid 缓存会话，再签发 JWT
         String uuid = IdUtils.fastUUID();
+        String clientType = normalizeClientType(loginUser.getClientType());
         int ttlSeconds = refreshExpireDays * 24 * 60 * 60;
 
-        Map<String, String> session = new HashMap<>(2);
+        Map<String, String> session = new HashMap<>(4);
         session.put("account", account);
         session.put("accessTokenId", loginUser.getToken());
+        session.put("clientType", clientType);
         redisCache.setCacheObject(CacheConstants.REFRESH_TOKEN_KEY + uuid, session, ttlSeconds, TimeUnit.SECONDS);
 
         String refreshToken = createToken(buildClaims(uuid, loginUser));
@@ -317,14 +358,20 @@ public class TokenService implements ITokenService
         if (loginUser != null)
         {
             // access 会话仍在：续期并签发同 uuid 的新 JWT
+            if (StringUtils.isEmpty(loginUser.getClientType()))
+            {
+                loginUser.setClientType(session.get("clientType"));
+            }
             refreshToken(loginUser);
             return createToken(buildClaims(loginUser.getToken(), loginUser));
         }
 
         // access 已过期：凭 refresh 会话中的 account 重建 LoginUser，签发新 accessToken
         LoginUser rebuilt = rebuildLoginUser(session.get("account"));
+        rebuilt.setClientType(session.get("clientType"));
         String accessJwt = createToken(rebuilt);
         session.put("accessTokenId", rebuilt.getToken());
+        session.put("clientType", normalizeClientType(rebuilt.getClientType()));
         bindRefreshSession(refreshKey, session);
         return accessJwt;
     }

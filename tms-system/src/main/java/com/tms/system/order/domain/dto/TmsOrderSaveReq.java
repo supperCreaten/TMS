@@ -179,6 +179,32 @@ public class TmsOrderSaveReq extends BaseEntity {
     private BigDecimal customerQuote;
 
     /**
+     * 预计运输里程（公里），可空；有值时须大于 0
+     */
+    @Positive(message = "预计运输里程必须大于0")
+    private BigDecimal estimatedMileage;
+
+    /** 调度方式(0指派 1社会抢单) */
+    private String schedulingMethod;
+
+    /** 要求装货时间 */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date loadTime;
+
+    /** 司机报价(元/趟) */
+    private BigDecimal grabQuote;
+
+    /** 结算方式 */
+    private String grabSettleType;
+
+    /** 给司机备注 */
+    private String driverRemark;
+
+    /** 发布抢单时间 */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date grabPublishTime;
+
+    /**
      * 货物信息列表
      */
     @Valid

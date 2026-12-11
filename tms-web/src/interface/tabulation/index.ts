@@ -17,6 +17,8 @@ export interface TabulationRow {
   transportLimitHours?: number | string
   actualShipTime?: string
   actualReceiveTime?: string
+  /** 执行司机系统用户ID */
+  userId?: number | string
   driverName?: string
   driverPhone?: string
   plateNo?: string

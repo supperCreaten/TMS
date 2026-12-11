@@ -47,7 +47,7 @@ public class SysLoginService implements ISysLoginService {
      */
     @Override
     public String login(String username, String password) {
-        return doLogin(username, password, null);
+        return doLogin(username, password, null, null);
     }
 
     /**
@@ -55,10 +55,19 @@ public class SysLoginService implements ISysLoginService {
      */
     @Override
     public String login(String username, String password, HttpServletResponse response) {
-        return doLogin(username, password, response);
+        return doLogin(username, password, null, response);
     }
 
-    private String doLogin(String username, String password, HttpServletResponse response) {
+    /**
+     * 按客户端类型登录（web/app 使用不同 token 有效期）
+     */
+    @Override
+    public String login(String username, String password, String clientType, HttpServletResponse response) {
+        return doLogin(username, password, clientType, response);
+    }
+
+    private String doLogin(String username, String password, String clientType, HttpServletResponse response) {
+        String resolvedClientType = "app".equalsIgnoreCase(StringUtils.trim(clientType)) ? "app" : "web";
         loginPreCheck(username, password);
         Authentication authentication;
         try {
@@ -67,25 +76,25 @@ public class SysLoginService implements ISysLoginService {
             authentication = authenticationManager.authenticate(authenticationToken);
         } catch (Exception e) {
             if (e instanceof BadCredentialsException) {
-                AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_FAIL, MessageUtils.message("user.password.not.match")));
+                AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_FAIL, MessageUtils.message("user.password.not.match"), resolvedClientType));
                 throw new UserPasswordNotMatchException();
             }
-            AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_FAIL, e.getMessage()));
+            AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_FAIL, e.getMessage(), resolvedClientType));
             throw new ServiceException(e.getMessage());
         } finally {
             AuthenticationContextHolder.clearContext();
         }
-        AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_SUCCESS, MessageUtils.message("user.login.success")));
+        AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.LOGIN_SUCCESS, MessageUtils.message("user.login.success"), resolvedClientType));
         LoginUser loginUser = (LoginUser) authentication.getPrincipal();
         if (loginUser != null) {
             recordLoginInfo(loginUser.getUserId());
+            loginUser.setClientType(resolvedClientType);
         }
         String accessToken = null;
         if (loginUser != null) {
             accessToken = tokenService.createToken(loginUser);
-        }
-        if (response != null) {
-            if (loginUser != null) {
+            // App 只发 accessToken（1 小时），不写 refreshToken；Web 才下发刷新令牌
+            if (response != null && !"app".equals(resolvedClientType)) {
                 tokenService.createRefreshToken(loginUser, response);
             }
         }

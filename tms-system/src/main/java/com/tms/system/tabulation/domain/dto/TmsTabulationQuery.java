@@ -1,6 +1,7 @@
 package com.tms.system.tabulation.domain.dto;
 
 import java.util.Date;
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
@@ -15,8 +16,12 @@ public class TmsTabulationQuery {
     private String orderNo;
     /** 订单ID */
     private Long orderId;
-    /** 运单状态 */
+    /** 运单状态（单值，兼容旧调用） */
     private String waybillStatus;
+    /** 运单状态列表（IN，司机端 Tab 用） */
+    private List<String> waybillStatuses;
+    /** 执行司机系统用户ID */
+    private Long userId;
     /** 司机姓名 */
     private String driverName;
     /** 车牌号 */

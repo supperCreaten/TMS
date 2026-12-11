@@ -13,7 +13,7 @@ const PROFILE_PATH = "/personal-center/my-profile";
 
 /** 从用户信息字段中选取首选展示名 */
 function pickDisplayName(userInfo?: SessionUser) {
-  const name = [userInfo?.nickName, userInfo?.userName, userInfo?.realName, userInfo?.name]
+  const name = [userInfo?.account, userInfo?.userName, userInfo?.realName, userInfo?.name]
     .map((value) => value?.trim())
     .find((value) => value);
   return name ?? "用户";

@@ -29,6 +29,10 @@ export const takeOrder = (type: "take" | "cancel", data: Array<string | number>)
 export const dispatchVehiclesOrder = (data: Record<string, unknown>) =>
   request.post<OrderTakeResult>("/api/order/dispatchVehicles", data)
 
+/** 发布社会抢单 */
+export const publishGrabOrder = (data: Record<string, unknown>) =>
+  request.post<void>("/api/order/publishGrab", data)
+
 /** 查询已被待发车、运输中运单占用的司机主键 */
 export const occupiedDriverIds = () => request.post<Array<string | number>>("/api/order/occupiedDriverIds", {})
 

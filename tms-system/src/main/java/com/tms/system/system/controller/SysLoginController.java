@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,11 +12,17 @@ import io.swagger.v3.oas.annotations.Operation;
 import com.tms.common.core.domain.AjaxResult;
 import com.tms.system.system.domain.vo.SysRoleVo;
 import com.tms.system.system.domain.vo.SysUserVo;
+import com.tms.common.config.TmsConfig;
 import com.tms.common.core.domain.model.LoginBody;
+import com.tms.common.core.domain.model.RegisterBody;
 import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
+import com.tms.common.utils.bean.BeanValidators;
 import com.tms.common.utils.sign.AesUtils;
 import com.tms.common.core.service.ISysLoginService;
+import com.tms.common.core.service.ISysRegisterService;
+import com.tms.system.resource.domain.vo.TmsDriverVo;
+import com.tms.system.resource.service.ITmsDriverService;
 import com.tms.system.system.domain.vo.UserInfoVo;
 import com.tms.system.system.service.ISysUserService;
 import com.tms.system.system.service.SysPermissionService;
@@ -37,6 +44,15 @@ public class SysLoginController {
     @Autowired
     private SysPermissionService permissionService;
 
+    @Autowired
+    private ISysRegisterService registerService;
+
+    @Autowired
+    private Validator validator;
+
+    @Autowired
+    private ITmsDriverService driverService;
+
     /**
      * 用户登录（账号与密码为 AES 密文）
      *
@@ -52,9 +68,34 @@ public class SysLoginController {
         if (StringUtils.isEmpty(account)) {
             return AjaxResult.error("账号不能为空");
         }
-        String token = loginService.login(account, password, response);
+        String clientType = StringUtils.isEmpty(loginBody.getClientType()) ? "web" : loginBody.getClientType().trim();
+        String token = loginService.login(account, password, clientType, response);
         // token 是 String，必须走 success(msg, data)，否则会命中 success(String msg) 把 JWT 写进 msg
         return AjaxResult.success("操作成功", token);
+    }
+
+    /**
+     * 用户注册（账号与密码为 AES 密文，与登录一致）
+     *
+     * @param registerBody 注册请求体
+     * @return 操作结果
+     */
+    @Operation(summary = "用户注册")
+    @PostMapping("/register")
+    public AjaxResult register(@RequestBody RegisterBody registerBody) {
+        if (!TmsConfig.isRegisterUser()) {
+            return AjaxResult.error("当前系统没有开启注册功能");
+        }
+        // 先解密，再走注解校验（密文长度不符合账号/密码规则）
+        registerBody.setAccount(AesUtils.decrypt(registerBody.getAccount()));
+        registerBody.setPassword(AesUtils.decrypt(registerBody.getPassword()));
+        registerBody.setUsername(registerBody.getAccount());
+        if (StringUtils.isEmpty(registerBody.getEmail())) {
+            registerBody.setEmail(null);
+        }
+        BeanValidators.validateWithException(validator, registerBody);
+        String msg = registerService.register(registerBody);
+        return StringUtils.isEmpty(msg) ? AjaxResult.success("注册成功") : AjaxResult.error(msg);
     }
 
 
@@ -80,6 +121,15 @@ public class SysLoginController {
         }
         Set<String> roles = permissionService.getRolePermission(user);
         Set<String> permissions = permissionService.getMenuPermission(user);
+
+        // 司机端：补齐档案类型与公司名，供 App 按自有/社会分流
+        TmsDriverVo driver = driverService.resolveCurrentDriver();
+        if (driver != null) {
+            user.setDriverType(driver.getDriverType());
+            if (StringUtils.isNotEmpty(driver.getCompanyName())) {
+                user.setCompanyName(driver.getCompanyName());
+            }
+        }
 
         UserInfoVo info = new UserInfoVo();
         info.setPermissions(permissions);

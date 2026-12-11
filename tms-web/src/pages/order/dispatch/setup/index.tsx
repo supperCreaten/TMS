@@ -12,7 +12,12 @@ import {
   type FormRules,
   type TableProps,
 } from "tdesign-react"
-import { occupiedDriverIds as fetchOccupiedDriverIds, getOrderDetail, dispatchVehiclesOrder } from "@/api/order"
+import {
+  occupiedDriverIds as fetchOccupiedDriverIds,
+  getOrderDetail,
+  dispatchVehiclesOrder,
+  publishGrabOrder,
+} from "@/api/order"
 import { vehiclePageQuery } from "@/api/vehicle"
 import BasicDialog from "@/components/BasicDialog"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
@@ -323,8 +328,23 @@ export default function DispatchSetup(props: DispatchSetupProps) {
             driverId: row.driverId,
           })),
         })
+        MessagePlugin.success("指派成功")
+      } else {
+        const grabValues = form.getFieldsValue(true) as GrabFormValues
+        await publishGrabOrder({
+          orderId,
+          loadTime: grabValues.loadTime,
+          quoteAmount: grabValues.quoteAmount,
+          settleType: grabValues.settleType,
+          driverRemark: grabValues.driverRemark,
+          cargoList: cargoRows.map((row) => ({
+            cargoId: row.cargoId,
+            vehicleType: row.vehicleType,
+            vehicleLength: row.vehicleLength,
+          })),
+        })
+        MessagePlugin.success("发布抢单成功")
       }
-      MessagePlugin.success(isAssign ? "指派成功" : "发布抢单成功")
       onSuccess()
     } finally {
       setSubmitting(false)

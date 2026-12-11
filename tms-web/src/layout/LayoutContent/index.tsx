@@ -19,7 +19,7 @@ import { BasicContent } from "@/components/BasicContent";
  */
 function RoutePageFallback() {
   return (
-    <div className="route-page-fallback flex h-full items-center justify-center text-sm text-[var(--td-text-color-secondary)]">
+    <div className="route-page-fallback flex h-full items-center justify-center text-sm text-(--td-text-color-secondary)">
       页面加载中...
     </div>
   );

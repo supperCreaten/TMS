@@ -212,7 +212,7 @@ export default function UserPage() {
   )
 
   /**
-   * 顶部搜索区表单项（账号、昵称、手机及组织范围字段）。
+   * 顶部搜索区表单项（账号、手机及组织范围字段）。
    *
    * @returns 搜索表单配置
    */
@@ -222,11 +222,6 @@ export default function UserPage() {
         label: "账号",
         name: "account",
         component: <InputText clearable placeholder="请输入账号" />,
-      },
-      {
-        label: "昵称",
-        name: "nickName",
-        component: <InputText clearable placeholder="请输入昵称" />,
       },
       {
         label: "手机号码",
@@ -274,7 +269,7 @@ export default function UserPage() {
       showMessage("请选择要删除的用户", "warning")
       return
     }
-    const names = rows.map((item) => item.nickName ?? item.userName ?? item.userId).join("、")
+    const names = rows.map((item) => item.account ?? item.userName ?? item.userId).join("、")
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
       body: `是否确认删除用户「${names}」？`,
@@ -328,11 +323,12 @@ export default function UserPage() {
         cell: ({ row }) => row.userName ?? row.account ?? "-",
       },
       {
-        title: "昵称",
-        colKey: "nickName",
+        title: "用户编码",
+        colKey: "userCode",
         align: "center",
         minWidth: 120,
         ellipsis: true,
+        cell: ({ row }) => row.userCode || "-",
       },
       {
         title: "组织类型",
@@ -432,7 +428,7 @@ export default function UserPage() {
                     resetPwdDialog: {
                       visible: true,
                       userId: `${row.userId}`,
-                      userName: row.nickName,
+                      userName: row.account || row.userName,
                       account: row.userName || row.account,
                     },
                   }),
@@ -446,7 +442,7 @@ export default function UserPage() {
                     authDialog: {
                       visible: true,
                       userId: `${row.userId}`,
-                      userName: row.nickName || row.userName,
+                      userName: row.account || row.userName,
                     },
                   }),
               },

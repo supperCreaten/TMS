@@ -5,10 +5,11 @@ import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.tms.common.annotation.Excel;
 import com.tms.common.annotation.Excel.Type;
+import com.tms.system.order.domain.vo.TmsOrderVo;
 import lombok.Data;
 
 /**
- * 运单列表/详情/导出（字段对齐 tms_waybill）
+ * 运单列表/详情/导出（字段对齐 tms_tabulation）
  */
 @Data
 public class TmsTabulationVo {
@@ -46,8 +47,8 @@ public class TmsTabulationVo {
     /** 实际收货时间 */
     private Date actualReceiveTime;
 
-    /** 本趟司机ID */
-    private Long driverId;
+    /** 执行司机系统用户ID */
+    private Long userId;
 
     @Excel(name = "司机", sort = 6, type = Type.EXPORT)
     /** 司机姓名 */
@@ -86,4 +87,7 @@ public class TmsTabulationVo {
     @Excel(name = "创建时间", sort = 9, dateFormat = "yyyy-MM-dd HH:mm:ss", type = Type.EXPORT)
     /** 创建时间 */
     private Date createTime;
+
+    /** 关联订单（联查 tms_order） */
+    private TmsOrderVo order;
 }

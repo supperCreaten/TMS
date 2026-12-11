@@ -12,7 +12,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 用户新增/修改参数。昵称、手机号、账号必填，密码仅新增必填。
+ * 用户新增/修改参数。手机号、账号必填，密码仅新增必填。
  * 平台内部用户必填部门和岗位；客户、承运商用户必填所属公司。
  */
 @Data
@@ -31,12 +31,6 @@ public class SysUserSaveReq extends BaseEntity {
     /** 用户ID（修改时必填） */
     @NotNull(message = "用户ID不能为空", groups = Update.class)
     private Long userId;
-
-    /** 昵称 */
-    @Xss(message = "用户昵称不能包含脚本字符")
-    @NotBlank(message = "昵称不能为空")
-    @Size(max = 30, message = "用户昵称长度不能超过30个字符")
-    private String nickName;
 
     /** 归属部门。平台内部必填，客户和承运商用户留空 */
     private String deptId;
@@ -67,8 +61,13 @@ public class SysUserSaveReq extends BaseEntity {
     @Xss(message = "用户账号不能包含脚本字符")
     @NotBlank(message = "账号不能为空")
     @Size(max = 30, message = "用户账号长度不能超过30个字符")
-    @JsonAlias({ "userName", "account" })
+    @JsonAlias({ "account" })
     private String account;
+
+    /** 用户姓名（展示用，对应 sys_user.user_name） */
+    @Xss(message = "用户名称不能包含脚本字符")
+    @Size(max = 30, message = "用户名称长度不能超过30个字符")
+    private String userName;
 
     /** 用户密码（新增必填，修改留空则不改） */
     @NotBlank(message = "用户密码不能为空", groups = Create.class)
@@ -93,8 +92,8 @@ public class SysUserSaveReq extends BaseEntity {
     /** 地址（服务端补默认值） */
     private String address;
 
-    /** 员工工号 */
-    private String employeeNo;
+    /** 用户编码 */
+    private String userCode;
 
     /** 学历 */
     private String education;

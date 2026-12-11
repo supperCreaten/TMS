@@ -43,6 +43,15 @@ public interface ITmsTabulationService {
     int updateTabulation(TmsTabulationSaveReq waybill);
 
     /**
+     * 司机确认发车：待发车 → 运输中
+     *
+     * @param waybillId 运单ID
+     * @param userId 当前登录用户ID
+     * @return 更新后的运单
+     */
+    TmsTabulationVo departByDriver(Long waybillId, Long userId);
+
+    /**
      * 批量删除运单
      *
      * @param waybillIds 运单ID数组
@@ -51,15 +60,15 @@ public interface ITmsTabulationService {
     int deleteTabulationByIds(Long[] waybillIds);
 
     /**
-     * 统计司机是否已有待发车或运输中的运单
+     * 统计系统用户是否已有待发车或运输中的运单
      *
-     * @param driverId 司机ID
+     * @param userId 系统用户ID
      * @return 占用运单数量
      */
-    int countOccupiedByDriverId(Long driverId);
+    int countOccupiedByUserId(Long userId);
 
     /**
-     * 查询当前被待发车、运输中运单占用的司机ID列表
+     * 查询当前被待发车、运输中运单占用的司机档案ID列表
      *
      * @return 司机ID列表
      */

@@ -44,4 +44,10 @@ public class TmsOrderCargoVo {
     /** 运单ID。同一张运单上的货物共用一辆车、一名司机 */
     private Long waybillId;
 
+    /** 需求车型 */
+    private String reqVehicleType;
+
+    /** 需求车长 */
+    private String reqVehicleLength;
+
 }

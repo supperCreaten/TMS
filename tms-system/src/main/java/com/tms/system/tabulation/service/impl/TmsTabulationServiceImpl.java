@@ -1,5 +1,7 @@
 package com.tms.system.tabulation.service.impl;
 
+import com.tms.common.exception.ServiceException;
+import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
 import com.tms.system.order.domain.vo.TmsOrderCargoVo;
 import com.tms.system.order.mapper.TmsOrderCargoMapper;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,8 +113,48 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
      */
     @Override
     public int updateTabulation(TmsTabulationSaveReq waybill) {
-        // TODO 修改运单
-        return 0;
+        if (waybill == null || waybill.getWaybillId() == null) {
+            return 0;
+        }
+        return tabulationMapper.updateTabulation(waybill);
+    }
+
+    /**
+     * 司机确认发车：待发车 → 运输中
+     *
+     * @param waybillId 运单ID
+     * @param userId 当前登录用户ID
+     * @return 更新后的运单
+     */
+    @Override
+    public TmsTabulationVo departByDriver(Long waybillId, Long userId) {
+        if (waybillId == null) {
+            throw new ServiceException("运单ID不能为空");
+        }
+        if (userId == null) {
+            throw new ServiceException("未登录");
+        }
+        TmsTabulationVo detail = tabulationMapper.selectTabulationById(waybillId);
+        if (detail == null) {
+            throw new ServiceException("运单不存在");
+        }
+        if (!Objects.equals(userId, detail.getUserId())) {
+            throw new ServiceException("无权操作该运单");
+        }
+        if (!TabulationStatus.PENDING_DEPART.getCode().equals(detail.getWaybillStatus())) {
+            throw new ServiceException("当前状态不可确认发车");
+        }
+
+        TmsTabulationSaveReq req = new TmsTabulationSaveReq();
+        req.setWaybillId(waybillId);
+        req.setWaybillStatus(TabulationStatus.IN_TRANSIT.getCode());
+        req.setActualShipTime(new Date());
+        req.setUpdateBy(SecurityUtils.getUsername());
+        int rows = tabulationMapper.updateTabulation(req);
+        if (rows <= 0) {
+            throw new ServiceException("确认发车失败");
+        }
+        return selectTabulationById(waybillId);
     }
 
     /**
@@ -128,21 +171,21 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
         return tabulationMapper.deleteTabulationByIds(waybillIds);
     }
 
-        /**
-     * 统计司机是否已有待发车或运输中的运单
+    /**
+     * 统计系统用户是否已有待发车或运输中的运单
      *
-     * @param driverId 司机ID
+     * @param userId 系统用户ID
      * @return 占用运单数量
      */
     @Override
-    public int countOccupiedByDriverId(Long driverId) {
-        if (driverId == null) {
+    public int countOccupiedByUserId(Long userId) {
+        if (userId == null) {
             return 0;
         }
-        return tabulationMapper.countOccupiedByDriverId(driverId, TabulationStatus.occupiedCodes());
+        return tabulationMapper.countOccupiedByUserId(userId, TabulationStatus.occupiedCodes());
     }
 
-        /**
+    /**
      * 查询当前被待发车、运输中运单占用的司机ID列表
      *
      * @return 司机ID列表

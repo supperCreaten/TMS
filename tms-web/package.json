@@ -16,6 +16,7 @@
     "axios": "^1.12.2",
     "crypto-js": "^4.2.0",
     "dayjs": "^1.11.20",
+    "echarts": "^6.1.0",
     "element-china-area-data": "^6.1.0",
     "immer": "^11.1.4",
     "js-cookie": "^3.0.5",

@@ -27,12 +27,39 @@ public interface TmsDriverMapper {
     TmsDriverVo selectDriverById(Long driverId);
 
     /**
+     * 按绑定的系统用户查询司机
+     *
+     * @param userId 系统用户ID
+     * @return 司机信息，无则 null
+     */
+    TmsDriverVo selectDriverByUserId(@Param("userId") Long userId);
+
+    /**
      * 校验手机号是否唯一
      *
      * @param phone 手机号
      * @return 已存在的司机，无则 null
      */
     TmsDriverVo checkPhoneUnique(@Param("phone") String phone);
+
+    /**
+     * 按手机号查询司机完整信息
+     *
+     * @param phone 手机号
+     * @return 司机信息，无则 null
+     */
+    TmsDriverVo selectDriverByPhone(@Param("phone") String phone);
+
+    /**
+     * 按手机号 + 物流公司名称匹配公司自有司机
+     *
+     * @param phone 手机号
+     * @param companyName 物流公司名称（匹配 company_name 或承运商名称）
+     * @return 司机信息，无则 null
+     */
+    TmsDriverVo selectCompanyDriverByPhoneAndCompany(
+            @Param("phone") String phone,
+            @Param("companyName") String companyName);
 
     /**
      * 校验身份证号是否唯一

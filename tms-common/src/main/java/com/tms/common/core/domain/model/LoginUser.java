@@ -40,6 +40,16 @@ public class LoginUser implements UserDetails
     private Long expireTime;
 
     /**
+     * 客户端类型：web / app
+     */
+    private String clientType;
+
+    /**
+     * 当前会话 accessToken 有效期（秒），按客户端类型写入，续期时复用
+     */
+    private Integer tokenExpireSeconds;
+
+    /**
      * 登录IP地址
      */
     private String ipaddr;
@@ -116,7 +126,9 @@ public class LoginUser implements UserDetails
     @Override
     public String getUsername()
     {
-        return user.getUserName();
+        // Spring Security 用户名必须是登录账号，不能用展示姓名
+        String account = user.getAccount();
+        return account != null && !account.isEmpty() ? account : user.getUserName();
     }
 
     /**
@@ -223,6 +235,26 @@ public class LoginUser implements UserDetails
     public void setExpireTime(Long expireTime)
     {
         this.expireTime = expireTime;
+    }
+
+    public String getClientType()
+    {
+        return clientType;
+    }
+
+    public void setClientType(String clientType)
+    {
+        this.clientType = clientType;
+    }
+
+    public Integer getTokenExpireSeconds()
+    {
+        return tokenExpireSeconds;
+    }
+
+    public void setTokenExpireSeconds(Integer tokenExpireSeconds)
+    {
+        this.tokenExpireSeconds = tokenExpireSeconds;
     }
 
     public Set<String> getPermissions()

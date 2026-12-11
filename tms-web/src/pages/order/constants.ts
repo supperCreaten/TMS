@@ -14,13 +14,13 @@ export const ORDER_DICT = {
 export const ORDER_STATUS_TAG_THEME = {
   pending_accept: "warning", // 待接单
   accepted: "primary", // 已接单
+  open_for_grab: "warning", // 待抢单
   pending_depart: "primary", // 待发车
   in_transit: "primary", // 运输中
   signed: "success", // 已签收
   completed: "success", // 已完成
   rejected: "danger", // 已拒绝
   canceled: "default", // 已取消
-  exception: "danger", // 异常
 } as const
 export type OrderStatusCode = keyof typeof ORDER_STATUS_TAG_THEME
 
@@ -29,13 +29,13 @@ export const ORDER_STATUS_TABS = [
   { label: "全部", value: "all" },
   { label: "待接单", value: "pending_accept" },
   { label: "已接单", value: "accepted" },
+  { label: "待抢单", value: "open_for_grab" },
   { label: "待发车", value: "pending_depart" },
   { label: "运输中", value: "in_transit" },
   { label: "已签收", value: "signed" },
   { label: "已完成", value: "completed" },
   { label: "已拒绝", value: "rejected" },
   { label: "已取消", value: "canceled" },
-  { label: "异常", value: "exception" },
 ] as const
 /** TDesign 12 栅格：xl 一行 3，md 一行 2，更小屏一行 1；地址始终整行 */
 export const PARTY_COL: ColProps = { xl: 4, md: 6, sm: 12, xs: 12 }

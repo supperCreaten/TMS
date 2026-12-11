@@ -1,6 +1,7 @@
 package com.tms.common.core.redis;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -8,8 +9,10 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.BoundSetOperations;
+import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Component;
 
@@ -264,5 +267,26 @@ public class RedisCache
     public Collection<String> keys(final String pattern)
     {
         return redisTemplate.keys(pattern);
+    }
+
+    /**
+     * 使用 SCAN 按模式收集 key，避免 KEYS 阻塞。
+     *
+     * @param pattern Redis key 模式，如 refreshToken:*
+     * @return 匹配到的 key 集合
+     */
+    @SuppressWarnings("unchecked")
+    public Set<String> scanKeys(final String pattern)
+    {
+        Set<String> keys = new HashSet<>();
+        ScanOptions options = ScanOptions.scanOptions().match(pattern).count(200).build();
+        try (Cursor<String> cursor = (Cursor<String>) redisTemplate.scan(options))
+        {
+            while (cursor.hasNext())
+            {
+                keys.add(cursor.next());
+            }
+        }
+        return keys;
     }
 }

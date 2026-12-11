@@ -1,20 +1,20 @@
-import { useMemo } from "react";
-import LayoutMenu from "./LayoutMenu";
-import { cn } from "@/utils/methods";
-import LayoutHeader from "./LayoutHeader";
-import { Logo } from "./components/logo";
-import useMenu from "@/hooks/use-menu";
-import { useLayout } from "@/hooks/use-layout";
-import { useDeviceType } from "@/hooks/use-device-type";
-import { usePreference, usePreferenceTheme } from "@/hooks/use-preferences";
-import { useSelector } from "react-redux";
-import type { RootState } from "@/store";
-import LayoutSidebar from "./LayoutSidebar";
-import LayoutContent from "./LayoutContent";
-import LayoutTabbar from "./LayoutTabbar";
-import LayoutMixedSidebar from "./layoutMixedSidebar";
-import LayoutMobileMenu from "./layoutMobileMenu";
-import { BackTop, Watermark } from "tdesign-react";
+import { useMemo } from "react"
+import LayoutMenu from "./LayoutMenu"
+import { cn } from "@/utils/methods"
+import LayoutHeader from "./LayoutHeader"
+import { Logo } from "./components/logo"
+import useMenu from "@/hooks/use-menu"
+import { useLayout } from "@/hooks/use-layout"
+import { useDeviceType } from "@/hooks/use-device-type"
+import { usePreference, usePreferenceTheme } from "@/hooks/use-preferences"
+import { useSelector } from "react-redux"
+import type { RootState } from "@/store"
+import LayoutSidebar from "./LayoutSidebar"
+import LayoutContent from "./LayoutContent"
+import LayoutTabbar from "./LayoutTabbar"
+import LayoutMixedSidebar from "./layoutMixedSidebar"
+import LayoutMobileMenu from "./layoutMobileMenu"
+import { BackTop, Watermark } from "tdesign-react"
 
 /**
  * 应用主布局：按导航模式组合侧栏、顶栏、标签栏与内容区，并支持水印与返回顶部。
@@ -22,8 +22,7 @@ import { BackTop, Watermark } from "tdesign-react";
  * @returns JSX
  */
 export default function LayoutContainer() {
-  const { topNavItems, sideNavItems, wholeMenus, sideNavMenuKeyInSplitMode, handleMenuSelect } =
-    useMenu();
+  const { topNavItems, sideNavItems, wholeMenus, sideNavMenuKeyInSplitMode, handleMenuSelect } = useMenu()
   const {
     isTopNav,
     isMixedNav,
@@ -31,22 +30,20 @@ export default function LayoutContainer() {
     firstColumnWidthInTwoColumnNavigation,
     sideCollapsedWidth,
     sidebarWidth,
-  } = useLayout();
-  const { isMobile } = useDeviceType();
-  const sidebarEnable = usePreference("sidebarEnable");
-  const sidebarCollapsed = usePreference("sidebarCollapsed");
-  const tabbarEnable = usePreference("tabbarEnable");
-  const watermark = usePreference("watermark");
-  const enableBackTop = usePreference("enableBackTop");
-  const { isDark } = usePreferenceTheme();
-  const userInfo = useSelector((state: RootState) => state.user.userInfo);
+  } = useLayout()
+  const { isMobile } = useDeviceType()
+  const sidebarEnable = usePreference("sidebarEnable")
+  const sidebarCollapsed = usePreference("sidebarCollapsed")
+  const tabbarEnable = usePreference("tabbarEnable")
+  const watermark = usePreference("watermark")
+  const enableBackTop = usePreference("enableBackTop")
+  const { isDark } = usePreferenceTheme()
+  const userInfo = useSelector((state: RootState) => state.user.userInfo)
   /** 水印文案优先取账号、用户名，均无则回退为固定标识 */
   const watermarkText = useMemo(() => {
-    const name = [userInfo?.account, userInfo?.userName]
-      .map((value) => value?.trim())
-      .find((value) => value);
-    return name ?? "tms";
-  }, [userInfo]);
+    const name = [userInfo?.account, userInfo?.userName].map((value) => value?.trim()).find((value) => value)
+    return name ?? "tms"
+  }, [userInfo])
   /** 按深浅色主题生成水印样式配置 */
   const watermarkContent = useMemo(
     () => ({
@@ -55,23 +52,23 @@ export default function LayoutContainer() {
       fontColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.12)",
     }),
     [watermarkText, isDark],
-  );
+  )
   /** 顶栏导航模式下不展示左侧边栏 */
-  const sidebarEnableState = useMemo(() => !isTopNav && sidebarEnable, [isTopNav, sidebarEnable]);
+  const sidebarEnableState = useMemo(() => !isTopNav && sidebarEnable, [isTopNav, sidebarEnable])
   /** 综合折叠态、双列首列宽度与移动端，计算主内容区左侧留白 */
   const computedSidebarWidth = useMemo(() => {
     if (isMobile) {
-      return 0;
+      return 0
     }
-    const currentSidebarWidth = sidebarCollapsed ? sideCollapsedWidth : sidebarWidth;
+    const currentSidebarWidth = sidebarCollapsed ? sideCollapsedWidth : sidebarWidth
     if (isTwoColumnNav) {
       /* 双列导航，第一列默认宽度 */
-      return currentSidebarWidth + (firstColumnWidthInTwoColumnNavigation ?? 0);
+      return currentSidebarWidth + (firstColumnWidthInTwoColumnNavigation ?? 0)
     }
     if (sidebarEnableState) {
-      return currentSidebarWidth;
+      return currentSidebarWidth
     }
-    return 0;
+    return 0
   }, [
     isMobile,
     isTwoColumnNav,
@@ -80,7 +77,7 @@ export default function LayoutContainer() {
     sidebarCollapsed,
     sideCollapsedWidth,
     firstColumnWidthInTwoColumnNavigation,
-  ]);
+  ])
 
   /** 水印只包内容区，避免侧栏/顶栏一起进 Watermark 层 */
   const mainContent = watermark ? (
@@ -99,7 +96,7 @@ export default function LayoutContainer() {
     </Watermark>
   ) : (
     <LayoutContent />
-  );
+  )
 
   return (
     <div className="h-full min-h-0 overflow-hidden">
@@ -119,19 +116,13 @@ export default function LayoutContainer() {
           style={{
             paddingLeft: computedSidebarWidth,
           }}
-          className={cn(
-            "layout-main-section transition-[padding-left] flex h-full min-h-0 flex-col overflow-hidden",
-          )}
+          className={cn("layout-main-section transition-[padding-left] flex h-full min-h-0 flex-col overflow-hidden")}
         >
           <LayoutHeader>
             {(isTopNav || isMixedNav) && topNavItems?.length ? (
               <>
                 {isTopNav ? <Logo sidebarCollapsed={false} className="mr-4 shrink-0" /> : null}
-                <LayoutMenu
-                  mode="horizontal"
-                  menus={topNavItems}
-                  handleMenuSelect={handleMenuSelect}
-                />
+                <LayoutMenu mode="horizontal" menus={topNavItems} handleMenuSelect={handleMenuSelect} />
               </>
             ) : null}
           </LayoutHeader>
@@ -150,5 +141,5 @@ export default function LayoutContainer() {
       </div>
       {enableBackTop ? <BackTop visibleHeight={240} /> : null}
     </div>
-  );
+  )
 }

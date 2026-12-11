@@ -105,6 +105,8 @@ public class SecurityConfig
                     .requestMatchers("/error").permitAll()
                     .requestMatchers("/login", "/register", "/captchaImage", "/captcha",
                             "/refreshToken", "/user/changePassword").permitAll()
+                    // WebSocket 握手匿名放行，鉴权在 STOMP CONNECT 拦截器中完成
+                    .requestMatchers("/ws", "/ws/**").permitAll()
                     // 静态资源，可匿名访问
                     .requestMatchers(HttpMethod.GET, "/", "/*.html", "/**.html", "/**.css", "/**.js", "/profile/**").permitAll()
                     .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**", "/webjars/**", "/doc.html", "/doc.html/**", "/knife4j/**", "/druid/**").permitAll()

@@ -48,7 +48,7 @@ const EMPTY_INSIGHT: ContractInsight = {
 }
 
 const STAT_PAGE = { pageNum: 1, pageSize: 1 } as const
-const RECENT_PAGE = { pageNum: 1, pageSize: 5 } as const
+const RECENT_PAGE = { pageNum: 1, pageSize: 10 } as const
 const RANK_PAGE = { pageNum: 1, pageSize: 30 } as const
 const CONTRACT_SAMPLE = { pageNum: 1, pageSize: 30 } as const
 const IN_TRANSIT_PAGE = { pageNum: 1, pageSize: 6 } as const
@@ -221,8 +221,8 @@ export function useWorkbenchData(companyType?: string): WorkbenchData {
     setStats(nextStats)
     setRecent({
       orders: wantRecent.has("order") ? orderStat?.rows ?? [] : [],
-      waybills: wantRecent.has("waybill") ? waybillRows.slice(0, 5) : [],
-      contracts: wantRecent.has("contract") ? contractRows.slice(0, 5) : [],
+      waybills: wantRecent.has("waybill") ? waybillRows.slice(0, 10) : [],
+      contracts: wantRecent.has("contract") ? contractRows.slice(0, 10) : [],
     })
     setLists({
       carriers: (carrierRows?.rows ?? []).map((row, index) => ({

@@ -19,6 +19,7 @@ import { selectUserScope } from "@/store/modules/user"
 import DispatchSetup from "./dispatch/setup"
 import { SCHEDULING_METHOD, type SchedulingMethod } from "./dispatch/constants"
 import RelatedWaybillsDialog from "./components/RelatedWaybillsDialog"
+import { useOrgType } from "@/hooks/use-org-type-search"
 
 const ORDER_ACTION_BTN_STYLE = { padding: "0 4px" }
 const ORDER_ACTION_BTN_PROPS = { size: "small" as const, style: ORDER_ACTION_BTN_STYLE }
@@ -63,7 +64,7 @@ export default function order() {
   const skipStatusRefreshRef = useRef(true)
   const navigate = useNavigate()
   const { permissions } = useSelector(selectUserScope)
-
+  const { isCustomer, isCarrier } = useOrgType()
   /** 状态筛选变化后重查列表（跳过首屏，避免与表格 autoRequest 重复） */
   useEffect(() => {
     if (skipStatusRefreshRef.current) {
@@ -137,7 +138,10 @@ export default function order() {
           if (!row.waybillNo) return "-"
           const count = row.waybillNo.split(",").filter(Boolean).length
           return (
-            <TableLink title={row.waybillNo} onClick={() => setWaybillOrder({ orderId: row.orderId, orderNo: row.orderNo })}>
+            <TableLink
+              title={row.waybillNo}
+              onClick={() => setWaybillOrder({ orderId: row.orderId, orderNo: row.orderNo })}
+            >
               {count}
             </TableLink>
           )
@@ -248,11 +252,7 @@ export default function order() {
               {
                 key: "edit",
                 label: "修改",
-                // visible:
-                //   permissions.includes("order:edit") &&
-                //   row?.orderStatus === "pending_accept" &&
-                //   PLATFORM === userInfo?.companyType,
-                visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept",
+                visible: permissions.includes("order:edit") && row?.orderStatus === "pending_accept" && isCustomer,
                 onClick: () => {
                   navigate(`/order/edit/?orderId=${row?.orderId}`)
                 },
@@ -260,7 +260,7 @@ export default function order() {
               {
                 key: "takeOrder",
                 label: "接单",
-                visible: permissions.includes("order:take") && row?.orderStatus === "pending_accept",
+                visible: permissions.includes("order:take") && row?.orderStatus === "pending_accept" && isCarrier,
                 onClick: async () => {
                   const res = await takeOrder("take", [row?.orderId])
                   notifyTakeResult(res, "接单成功")
@@ -270,7 +270,7 @@ export default function order() {
               {
                 key: "cancelTakeOrder",
                 label: "取消接单",
-                visible: row?.orderStatus === "accepted",
+                visible: permissions.includes("order:cancelTake") && row?.orderStatus === "accepted" && isCarrier,
                 onClick: async () => {
                   const res = await takeOrder("cancel", [row?.orderId])
                   notifyTakeResult(res, "取消接单成功")
@@ -280,7 +280,7 @@ export default function order() {
               {
                 key: "schedule",
                 label: "调度",
-                visible: row?.orderStatus === "accepted",
+                visible: permissions.includes("order:schedule") && row?.orderStatus === "accepted" && isCarrier,
                 onClick: () => {
                   setDispatchOrderId(row?.orderId)
                   setSchedulingMethod("")
@@ -292,7 +292,7 @@ export default function order() {
                 key: "delete",
                 label: "删除",
                 theme: "danger",
-                visible: permissions.includes("order:delete") && row?.orderStatus === "pending_accept",
+                visible: permissions.includes("order:delete") && row?.orderStatus === "pending_accept" && isCustomer,
                 onClick: async () => {
                   await deleteOrder([row?.orderId])
                   MessagePlugin.success("删除订单成功")

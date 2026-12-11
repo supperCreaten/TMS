@@ -75,7 +75,7 @@ export type UserScope = {
 
 /** 登录用户权限与组织范围。结果按 user slice 记忆化，避免每次返回新对象触发重复渲染。 */
 export const selectUserScope = createSelector(
-  (state: { user: { permissions: string[]; userInfo?: SessionUser } }) => state.user,
+  (userState) => userState.user,
   (user): UserScope => ({
     permissions: user.permissions,
     companyType: user.userInfo?.companyType,

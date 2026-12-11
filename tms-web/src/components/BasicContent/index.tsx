@@ -18,7 +18,7 @@ export function BasicContent(props: Props) {
   return (
     <div
       id="basic-content"
-      className={clsx("box-border flex h-full min-h-0 min-w-0 max-w-full flex-col p-2!", className)}
+      className={clsx("box-border flex h-full min-h-0 min-w-0 max-w-full flex-col p-2! overflow-auto", className)}
       style={{ ...style }}
     >
       {children}

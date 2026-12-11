@@ -18,7 +18,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 菜单新增/修改参数。必填与前端菜单表单一致：上级菜单、菜单名称；目录必填图标，非页面必填排序，非按钮必填路由。页面和按钮的权限标识由路由地址自动拼接。
+ * 菜单新增/修改参数。必填与前端菜单表单一致：上级菜单、菜单名称；目录必填图标，非页面必填排序，非按钮必填路由，按钮必填 btnKey。页面和按钮的权限标识由上级路由与自身标识自动拼接。
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -63,8 +63,11 @@ public class SysMenuSaveReq extends BaseEntity {
     @Size(max = 200, message = "路由地址不能超过200个字符")
     private String path;
 
-    /** 权限标识（页面、按钮保存时按路由地址拼接） */
-//    @Size(max = 100, message = "权限标识长度不能超过100个字符")
+    /** 按钮标识（按钮类型必填，如 add/edit/export） */
+    @Size(max = 100, message = "按钮标识长度不能超过100个字符")
+    private String btnKey;
+
+    /** 权限标识（页面、按钮保存时按路由/按钮标识拼接） */
     private String perms;
 
     /** 是否缓存（0缓存 1不缓存） */
@@ -108,9 +111,9 @@ public class SysMenuSaveReq extends BaseEntity {
             if (type != MenuType.BUTTON && StringUtils.isEmpty(value.getPath())) {
                 valid = reject(context, "path", "路由地址不能为空") && valid;
             }
-//            if (type == MenuType.BUTTON && StringUtils.isEmpty(value.getPerms())) {
-//                valid = reject(context, "perms", "权限标识不能为空") && valid;
-//            }
+            if (type == MenuType.BUTTON && StringUtils.isEmpty(value.getBtnKey()) && StringUtils.isEmpty(value.getPath())) {
+                valid = reject(context, "btnKey", "按钮标识不能为空") && valid;
+            }
             return valid;
         }
 

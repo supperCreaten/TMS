@@ -75,5 +75,200 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<delete id="cleanLogininforByDays">
 		delete from sys_login_log where login_time &lt; date_sub(sysdate(), interval #{days} day) limit 2000
 	</delete>
-    
+
+	<select id="countSuccessLoginsSinceDays" resultType="int">
+		select count(1)
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+	</select>
+
+	<select id="countSuccessLoginUsersSinceDays" resultType="int">
+		select count(distinct user_name)
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+	</select>
+
+	<select id="selectSuccessLoginHourBuckets" resultType="java.util.HashMap">
+		select hour(login_time) as hour, count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by hour(login_time)
+		order by hour
+	</select>
+
+	<select id="selectSuccessLoginDayBuckets" resultType="java.util.HashMap">
+		select date_format(login_time, '%m-%d') as day, count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by date_format(login_time, '%Y-%m-%d'), date_format(login_time, '%m-%d')
+		order by date_format(login_time, '%Y-%m-%d')
+	</select>
+
+	<select id="countSuccessLoginsToday" resultType="int">
+		select count(1)
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= curdate()
+		  and login_time &lt; date_add(curdate(), interval 1 day)
+	</select>
+
+	<select id="countSuccessLoginUsersToday" resultType="int">
+		select count(distinct user_name)
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= curdate()
+		  and login_time &lt; date_add(curdate(), interval 1 day)
+	</select>
+
+	<select id="countSuccessLoginsYesterday" resultType="int">
+		select count(1)
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(curdate(), interval 1 day)
+		  and login_time &lt; curdate()
+	</select>
+
+	<select id="countFailLoginsSinceDays" resultType="int">
+		select count(1)
+		from sys_login_log
+		where status = 1
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+	</select>
+
+	<select id="selectSuccessLoginClientBuckets" resultType="java.util.HashMap">
+		select ifnull(nullif(client_type, ''), 'web') as clientType, count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by ifnull(nullif(client_type, ''), 'web')
+	</select>
+
+	<select id="selectTopSuccessLoginUsers" resultType="java.util.HashMap">
+		select user_name as userName, count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by user_name
+		order by cnt desc
+		limit #{limit}
+	</select>
+
+	<select id="selectRecentSuccessLogins" resultType="java.util.HashMap">
+		select user_name as userName,
+		       ifnull(nullif(client_type, ''), 'web') as clientType,
+		       ipaddr,
+		       date_format(login_time, '%Y-%m-%d %H:%i:%s') as loginTime
+		from sys_login_log
+		where status = 0
+		order by login_time desc, info_id desc
+		limit #{limit}
+	</select>
+
+	<select id="countSuccessLoginsRange" resultType="int">
+		select count(1)
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval (#{offsetDays} + #{days}) day)
+		  and login_time &lt; date_sub(sysdate(), interval #{offsetDays} day)
+	</select>
+
+	<select id="countSuccessLoginUsersRange" resultType="int">
+		select count(distinct user_name)
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval (#{offsetDays} + #{days}) day)
+		  and login_time &lt; date_sub(sysdate(), interval #{offsetDays} day)
+	</select>
+
+	<select id="selectFailLoginDayBuckets" resultType="java.util.HashMap">
+		select date_format(login_time, '%m-%d') as day, count(1) as cnt
+		from sys_login_log
+		where status = 1
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by date_format(login_time, '%Y-%m-%d'), date_format(login_time, '%m-%d')
+		order by date_format(login_time, '%Y-%m-%d')
+	</select>
+
+	<select id="selectSuccessLoginDayClientBuckets" resultType="java.util.HashMap">
+		select date_format(login_time, '%m-%d') as day,
+		       ifnull(nullif(client_type, ''), 'web') as clientType,
+		       count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by date_format(login_time, '%Y-%m-%d'), date_format(login_time, '%m-%d'),
+		         ifnull(nullif(client_type, ''), 'web')
+		order by date_format(login_time, '%Y-%m-%d')
+	</select>
+
+	<select id="selectSuccessLoginBrowserBuckets" resultType="java.util.HashMap">
+		select ifnull(nullif(browser, ''), '未知') as name, count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by ifnull(nullif(browser, ''), '未知')
+		order by cnt desc
+		limit #{limit}
+	</select>
+
+	<select id="selectSuccessLoginOsBuckets" resultType="java.util.HashMap">
+		select ifnull(nullif(os, ''), '未知') as name, count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by ifnull(nullif(os, ''), '未知')
+		order by cnt desc
+		limit #{limit}
+	</select>
+
+	<select id="selectSuccessLoginLocationBuckets" resultType="java.util.HashMap">
+		select ifnull(nullif(login_location, ''), '未知') as name, count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by ifnull(nullif(login_location, ''), '未知')
+		order by cnt desc
+		limit #{limit}
+	</select>
+
+	<select id="selectSuccessLoginWeekdayBuckets" resultType="java.util.HashMap">
+		select dayofweek(login_time) as weekday, count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by dayofweek(login_time)
+		order by weekday
+	</select>
+
+	<select id="selectSuccessLoginHeatCells" resultType="java.util.HashMap">
+		select date_format(login_time, '%m-%d') as day,
+		       hour(login_time) as hour,
+		       count(1) as cnt
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		group by date_format(login_time, '%Y-%m-%d'), date_format(login_time, '%m-%d'), hour(login_time)
+	</select>
+
+	<select id="countDistinctSuccessIpsSinceDays" resultType="int">
+		select count(distinct ipaddr)
+		from sys_login_log
+		where status = 0
+		  and login_time &gt;= date_sub(sysdate(), interval #{days} day)
+		  and ipaddr is not null
+		  and ipaddr &lt;&gt; ''
+	</select>
+
+	<select id="countFailLoginsToday" resultType="int">
+		select count(1)
+		from sys_login_log
+		where status = 1
+		  and login_time &gt;= curdate()
+		  and login_time &lt; date_add(curdate(), interval 1 day)
+	</select>
+
 </mapper>

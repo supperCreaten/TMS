@@ -41,6 +41,8 @@ export type RecentSlot = {
   kind: RecentKind
   title: string
   path: string
+  /** 空列表提示文案 */
+  emptyHint?: string
 }
 
 export type WorkbenchRoleConfig = {
@@ -52,6 +54,10 @@ export type WorkbenchRoleConfig = {
   showCarrierPanel: boolean
   showFleetRank: boolean
   showContractDonut: boolean
+  /** 顶部是否展示运单总览环图 */
+  showWaybillOverview: boolean
+  /** 顶部右侧用合同环图替代运单总览（客户） */
+  showContractOnTop: boolean
   /** 待办收件箱 */
   showTodoInbox: boolean
   /** 运力概况（空闲车/司机、占用） */

@@ -5,6 +5,8 @@ import { customerPageQuery } from "@/api/customer"
 import PaginationSelect from "@/components/PaginationSelect"
 import type { FormConfig, SearchBoxRef } from "@/interface"
 import { mergeListOrg, ORG_TYPE_OPTIONS, pickListOrg } from "@/utils/org"
+import { useSelector } from "react-redux"
+import { CARRIER, CUSTOMER } from "@/utils/enum/company"
 
 type ExternalType = "customer" | "carrier"
 
@@ -106,4 +108,10 @@ export function useOrgTypeSearch(
   )
 
   return { fields, onValuesChange, reset, merge, scope }
+}
+export function useOrgType() {
+  const userInfo = useSelector((state: { user: { userInfo: Record<string, unknown> } }) => state.user.userInfo)
+  const isCustomer = useMemo(() => CUSTOMER === userInfo?.companyType, [userInfo])
+  const isCarrier = useMemo(() => CARRIER === userInfo?.companyType, [userInfo])
+  return { isCustomer, isCarrier }
 }

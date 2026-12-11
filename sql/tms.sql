@@ -312,6 +312,7 @@ CREATE TABLE `sys_menu` (
   `menu_name` varchar(255) NOT NULL COMMENT '菜单名称',
   `menu_path` varchar(255) DEFAULT NULL COMMENT '路由地址',
   `perms` varchar(255) DEFAULT NULL COMMENT '权限标识',
+  `btn_key` varchar(100) DEFAULT NULL COMMENT '按钮标识（按钮类型必填，如 add/edit/export，参与 perms 拼接）',
   `icon` varchar(255) DEFAULT NULL COMMENT '菜单图标',
   `parent_id` int NOT NULL DEFAULT '0' COMMENT '父菜单ID',
   `menu_type` int NOT NULL DEFAULT '0' COMMENT '菜单类型(0:目录,1:菜单,2:按钮,3:页面)',
@@ -325,7 +326,7 @@ CREATE TABLE `sys_menu` (
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`menu_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=126 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统菜单表：后台菜单、路由与按钮权限';
+) ENGINE=InnoDB AUTO_INCREMENT=128 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='系统菜单表：后台菜单、路由与按钮权限';
 
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `menu_path`, `perms`, `icon`, `parent_id`, `menu_type`, `hidden`, `keep_alive`, `order_num`, `status`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`) VALUES
 (1,'工作台','workbench',NULL,'workbench',0,1,0,1,1,0,0,'admin','admin','2026-11-05 16:18:59','2026-11-05 16:18:59'),
@@ -451,6 +452,13 @@ INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `menu_path`, `perms`, `icon`, `p
 (125,'删除','delete','system:operLog:remove',NULL,35,2,0,1,1,0,0,'admin','admin','2026-12-07 14:50:00','2026-12-07 14:50:00'),
 (126,'合同签署','sign','contract:consignment:sign',NULL,9,3,1,1,0,0,0,'admin','admin','2026-12-09 09:30:00','2026-12-09 09:30:00'),
 (127,'签署','sign','contract:consignment:sign','#',9,2,0,0,7,0,0,'admin','admin','2026-12-09 09:30:00','2026-12-09 09:30:00');
+
+-- 按钮类型：按 perms 最后一段回填按钮标识（order:delete → delete）
+UPDATE `sys_menu`
+SET `btn_key` = SUBSTRING_INDEX(`perms`, ':', -1)
+WHERE `menu_type` = 2
+  AND `perms` IS NOT NULL
+  AND `perms` <> '';
 
 
 -- ----------------------------

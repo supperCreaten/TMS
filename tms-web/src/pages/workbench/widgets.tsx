@@ -1,4 +1,4 @@
-import { memo, useMemo, type ReactNode } from "react"
+import { memo, useMemo, type CSSProperties, type ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
 import { Button, Tag } from "tdesign-react"
 import {
@@ -152,16 +152,37 @@ export const WelcomeHero = memo(function WelcomeHero(props: {
   companyName?: string
   orgType: WorkbenchOrgType
   subtitle: string
+  /** 页面范围标签，如「首页」「工作台」 */
+  scope?: string
+  /** 角色提示语 */
+  tip?: string
+  /** 今日摘要一行 */
+  summary?: string
   updatedAt: number | null
-  refreshing: boolean
-  onRefresh: () => void
+  refreshing?: boolean
+  showRefresh?: boolean
+  onRefresh?: () => void
 }) {
-  const { displayName, companyName, orgType, subtitle, updatedAt, refreshing, onRefresh } = props
+  const {
+    displayName,
+    companyName,
+    orgType,
+    subtitle,
+    scope = "工作台",
+    tip,
+    summary,
+    updatedAt,
+    refreshing = false,
+    showRefresh = true,
+    onRefresh,
+  } = props
   const now = dayjs()
   return (
     <section className="wb-hero">
       <div>
-        <div className="wb-hero__eyebrow">工作台 · {companyTypeLabel(orgType)}</div>
+        <div className="wb-hero__eyebrow">
+          {scope} · {companyTypeLabel(orgType)}
+        </div>
         <h1 className="wb-hero__title">
           {greetingByHour(now.hour())}，{displayName}
         </h1>
@@ -169,6 +190,8 @@ export const WelcomeHero = memo(function WelcomeHero(props: {
           {companyName ? `${companyName} · ` : ""}
           {subtitle}
         </p>
+        {tip ? <p className="wb-hero__tip">{tip}</p> : null}
+        {summary ? <p className="wb-hero__summary">{summary}</p> : null}
       </div>
       <div className="wb-hero__meta">
         <div className="wb-hero__time">
@@ -176,11 +199,39 @@ export const WelcomeHero = memo(function WelcomeHero(props: {
           <span>星期{WEEKDAYS[now.day()]}</span>
           {updatedAt ? <span>更新于 {dayjs(updatedAt).format("HH:mm:ss")}</span> : null}
         </div>
+        {showRefresh && onRefresh ? (
+          <Button size="small" variant="outline" theme="primary" loading={refreshing} icon={<RefreshIcon />} onClick={onRefresh}>
+            刷新
+          </Button>
+        ) : null}
+      </div>
+    </section>
+  )
+})
+
+export { OnlineStatsPanel } from "./onlineStatsPanel"
+
+export const AnalyticsToolbar = memo(function AnalyticsToolbar(props: {
+  title: string
+  subtitle?: string
+  updatedAt: number | null
+  refreshing: boolean
+  onRefresh: () => void
+}) {
+  const { title, subtitle, updatedAt, refreshing, onRefresh } = props
+  return (
+    <header className="wb-analytics-bar">
+      <div>
+        <h1 className="wb-analytics-bar__title">{title}</h1>
+        {subtitle ? <p className="wb-analytics-bar__desc">{subtitle}</p> : null}
+      </div>
+      <div className="wb-analytics-bar__meta">
+        {updatedAt ? <span>更新于 {dayjs(updatedAt).format("HH:mm:ss")}</span> : null}
         <Button size="small" variant="outline" theme="primary" loading={refreshing} icon={<RefreshIcon />} onClick={onRefresh}>
           刷新
         </Button>
       </div>
-    </section>
+    </header>
   )
 })
 
@@ -280,26 +331,36 @@ export const TodoInbox = memo(function TodoInbox({ items }: { items: TodoItem[] 
         linkText="去处理"
         onLink={() => navigate(items.find((item) => item.count > 0)?.path || "/order")}
       />
-      <ul className="wb-todo-list">
-        {items.map((item) => (
-          <li key={item.id}>
-            <button type="button" className="wb-todo-item" onClick={() => navigate(item.path)}>
-              <i style={{ background: TONE_COLOR[item.tone] }} aria-hidden />
-              <div className="wb-todo-item__copy">
-                <strong>{item.label}</strong>
-                {item.hint ? <em>{item.hint}</em> : null}
-              </div>
-              <span
-                className={cn("wb-todo-item__count", item.count > 0 && "is-hot")}
-                style={item.count > 0 ? { color: TONE_COLOR[item.tone] } : undefined}
-              >
-                {formatCount(item.count)}
-              </span>
-              <ChevronRightIcon />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {!items.length ? (
+        <div className="wb-empty">
+          <p>暂无待办，去看看订单进度吧</p>
+          <button type="button" className="wb-link" onClick={() => navigate("/order")}>
+            去订单
+            <ChevronRightIcon />
+          </button>
+        </div>
+      ) : (
+        <ul className="wb-todo-list">
+          {items.map((item) => (
+            <li key={item.id}>
+              <button type="button" className="wb-todo-item" onClick={() => navigate(item.path)}>
+                <i style={{ background: TONE_COLOR[item.tone] }} aria-hidden />
+                <div className="wb-todo-item__copy">
+                  <strong>{item.label}</strong>
+                  {item.hint ? <em>{item.hint}</em> : null}
+                </div>
+                <span
+                  className={cn("wb-todo-item__count", item.count > 0 && "is-hot")}
+                  style={item.count > 0 ? { color: TONE_COLOR[item.tone] } : undefined}
+                >
+                  {formatCount(item.count)}
+                </span>
+                <ChevronRightIcon />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   )
 })
@@ -452,7 +513,13 @@ export const InTransitPanel = memo(function InTransitPanel({ rows }: { rows: Tab
         onLink={() => navigate("/waybill/tabulation")}
       />
       {!rows.length ? (
-        <div className="wb-empty">暂无在途运单</div>
+        <div className="wb-empty">
+          <p>暂无在途运单</p>
+          <button type="button" className="wb-link" onClick={() => navigate("/waybill/tabulation")}>
+            去运单列表
+            <ChevronRightIcon />
+          </button>
+        </div>
       ) : (
         <ul className="wb-transit-list">
           {rows.map((row) => (
@@ -628,6 +695,75 @@ function contractTheme(status?: string): "warning" | "primary" | "success" | "de
   return "default"
 }
 
+function renderRecentRows(
+  kind: RecentSlot["kind"],
+  rows: WorkbenchRecent[keyof WorkbenchRecent],
+  path: string,
+  navigate: ReturnType<typeof useNavigate>,
+  keyPrefix = "",
+) {
+  if (kind === "order") {
+    return (rows as OrderRow[]).map((row) => (
+      <li key={`${keyPrefix}${row.orderId}`}>
+        <button
+          type="button"
+          className="wb-recent__row"
+          tabIndex={keyPrefix ? -1 : undefined}
+          onClick={() => navigate(`/order/detail/?orderId=${row.orderId}`)}
+        >
+          <div className="wb-recent__main">
+            <strong>{row.orderNo || "-"}</strong>
+            <em>{[row.customerName, row.carrierName].filter(Boolean).join(" · ") || "—"}</em>
+          </div>
+          <Tag theme={getOrderStatusTagTheme(row.orderStatus)} variant="light" size="small">
+            {row.orderStatusText || "-"}
+          </Tag>
+        </button>
+      </li>
+    ))
+  }
+
+  if (kind === "waybill") {
+    return (rows as TabulationRow[]).map((row) => (
+      <li key={`${keyPrefix}${row.waybillId}`}>
+        <button
+          type="button"
+          className="wb-recent__row"
+          tabIndex={keyPrefix ? -1 : undefined}
+          onClick={() => navigate(path)}
+        >
+          <div className="wb-recent__main">
+            <strong>{row.waybillNo || "-"}</strong>
+            <em>{[row.plateNo, row.driverName].filter(Boolean).join(" · ") || "—"}</em>
+          </div>
+          <Tag theme={getTabulationStatusTagTheme(row.waybillStatus)} variant="light" size="small">
+            {row.waybillStatusText || "-"}
+          </Tag>
+        </button>
+      </li>
+    ))
+  }
+
+  return (rows as ConsignmentRow[]).map((row) => (
+    <li key={`${keyPrefix}${row.id}`}>
+      <button
+        type="button"
+        className="wb-recent__row"
+        tabIndex={keyPrefix ? -1 : undefined}
+        onClick={() => navigate(path)}
+      >
+        <div className="wb-recent__main">
+          <strong>{row.contractNo || "-"}</strong>
+          <em>{row.contractName || "—"}</em>
+        </div>
+        <Tag theme={contractTheme(row.contractStatus)} variant="light" size="small">
+          {getContractStatusLabel(row.contractStatus)}
+        </Tag>
+      </button>
+    </li>
+  ))
+}
+
 export const RecentList = memo(function RecentList({
   slot,
   recent,
@@ -636,59 +772,36 @@ export const RecentList = memo(function RecentList({
   recent: WorkbenchRecent
 }) {
   const navigate = useNavigate()
-  const { kind, title, path } = slot
+  const { kind, title, path, emptyHint } = slot
   const rows = kind === "order" ? recent.orders : kind === "waybill" ? recent.waybills : recent.contracts
+  const marquee = rows.length > 3
+  const durationSec = Math.max(14, rows.length * 2.4)
 
   return (
     <article className="wb-panel">
       <PanelHead title={title} linkText="全部" onLink={() => navigate(path)} />
       {!rows.length ? (
-        <div className="wb-empty">暂无数据</div>
+        <div className="wb-empty">
+          <p>{emptyHint || "暂无数据"}</p>
+          <button type="button" className="wb-link" onClick={() => navigate(path)}>
+            去查看
+            <ChevronRightIcon />
+          </button>
+        </div>
       ) : (
-        <ul className="wb-recent__list">
-          {kind === "order"
-            && (rows as OrderRow[]).map((row) => (
-              <li key={row.orderId}>
-                <button type="button" className="wb-recent__row" onClick={() => navigate(`/order/detail/?orderId=${row.orderId}`)}>
-                  <div className="wb-recent__main">
-                    <strong>{row.orderNo || "-"}</strong>
-                    <em>{[row.customerName, row.carrierName].filter(Boolean).join(" · ") || "—"}</em>
-                  </div>
-                  <Tag theme={getOrderStatusTagTheme(row.orderStatus)} variant="light" size="small">
-                    {row.orderStatusText || "-"}
-                  </Tag>
-                </button>
-              </li>
-            ))}
-          {kind === "waybill"
-            && (rows as TabulationRow[]).map((row) => (
-              <li key={row.waybillId}>
-                <button type="button" className="wb-recent__row" onClick={() => navigate(path)}>
-                  <div className="wb-recent__main">
-                    <strong>{row.waybillNo || "-"}</strong>
-                    <em>{[row.plateNo, row.driverName].filter(Boolean).join(" · ") || "—"}</em>
-                  </div>
-                  <Tag theme={getTabulationStatusTagTheme(row.waybillStatus)} variant="light" size="small">
-                    {row.waybillStatusText || "-"}
-                  </Tag>
-                </button>
-              </li>
-            ))}
-          {kind === "contract"
-            && (rows as ConsignmentRow[]).map((row) => (
-              <li key={row.id}>
-                <button type="button" className="wb-recent__row" onClick={() => navigate(path)}>
-                  <div className="wb-recent__main">
-                    <strong>{row.contractNo || "-"}</strong>
-                    <em>{row.contractName || "—"}</em>
-                  </div>
-                  <Tag theme={contractTheme(row.contractStatus)} variant="light" size="small">
-                    {getContractStatusLabel(row.contractStatus)}
-                  </Tag>
-                </button>
-              </li>
-            ))}
-        </ul>
+        <div
+          className={cn("wb-recent__viewport", marquee && "wb-recent__viewport--marquee")}
+          style={marquee ? ({ ["--wb-recent-duration" as string]: `${durationSec}s` } as CSSProperties) : undefined}
+        >
+          <div className="wb-recent__track">
+            <ul className="wb-recent__list">{renderRecentRows(kind, rows, path, navigate)}</ul>
+            {marquee ? (
+              <ul className="wb-recent__list" aria-hidden>
+                {renderRecentRows(kind, rows, path, navigate, "dup-")}
+              </ul>
+            ) : null}
+          </div>
+        </div>
       )}
     </article>
   )

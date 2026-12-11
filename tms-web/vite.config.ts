@@ -178,6 +178,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         "/api": {
           target: "http://localhost:8080",
           changeOrigin: true,
+          ws: true,
         },
         /**
          * 兼容直接访问 /profile/**（库内路径）。

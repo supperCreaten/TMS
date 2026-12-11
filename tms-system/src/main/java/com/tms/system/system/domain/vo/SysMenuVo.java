@@ -69,6 +69,10 @@ public class SysMenuVo {
     @Size(max = 100, message = "权限标识长度不能超过100个字符")
     private String perms;
 
+    /** 按钮标识（按钮类型必填） */
+    @Size(max = 100, message = "按钮标识长度不能超过100个字符")
+    private String btnKey;
+
     /** 菜单图标 */
     private String icon;
 

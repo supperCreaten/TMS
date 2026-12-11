@@ -37,6 +37,7 @@ const initialValues: MenuFormValues = {
   orderNum: 0,
   path: undefined,
   perms: undefined,
+  btnKey: undefined,
   isFrame: "1",
   hidden: "0",
   keepAlive: "1",
@@ -52,13 +53,13 @@ function toLazyMenuNodes(list: MenuTreeNode[] = []): MenuTreeNode[] {
  */
 const ROOT_PARENT_TREE: MenuTreeNode[] = [{ menuId: "0", menuName: "主类目", children: true }]
 
-function hideCol(hidden: boolean): FormConfig["colProps"] {
-  return hidden ? { span: 12, style: { display: "none" } } : { span: 12 }
-}
+// function hideCol(hidden: boolean): FormConfig["colProps"] {
+//   return hidden ? { span: 12, style: { display: "none" } } : { span: 12 }
+// }
 
-function hideColHalf(hidden: boolean, span = 6): FormConfig["colProps"] {
-  return hidden ? { span, style: { display: "none" } } : { span }
-}
+// function hideColHalf(hidden: boolean, span = 6): FormConfig["colProps"] {
+//   return hidden ? { span, style: { display: "none" } } : { span }
+// }
 
 function mapDetailToForm(data?: MenuDetail): MenuFormValues {
   const next = pickFormValues(initialValues, {
@@ -71,6 +72,10 @@ function mapDetailToForm(data?: MenuDetail): MenuFormValues {
   next.hidden = `${next.hidden ?? "0"}`
   next.status = `${next.status ?? "0"}`
   next.keepAlive = isCacheToKeepAlive(data?.isCache ?? data?.keepAlive)
+  // 兼容旧数据：按钮标识为空时回退到 path
+  if (next.menuType === MENU_TYPE.BUTTON) {
+    next.btnKey = data?.btnKey || data?.path || ""
+  }
   return next
 }
 
@@ -78,6 +83,7 @@ function buildSubmitPayload(values?: MenuFormValues, menuId?: string) {
   const menuType = values?.menuType ?? MENU_TYPE.DIRECTORY
   const isMenuLike = menuType === MENU_TYPE.MENU || menuType === MENU_TYPE.PAGE
   const keepAlive = isMenuLike ? (values?.keepAlive ?? "1") : "0"
+  const btnKey = menuType === MENU_TYPE.BUTTON ? `${values?.btnKey ?? ""}`.trim() : undefined
 
   return {
     ...(menuId ? { menuId } : {}),
@@ -91,7 +97,8 @@ function buildSubmitPayload(values?: MenuFormValues, menuId?: string) {
     visible: values?.hidden ?? "0",
     isCache: keepAliveToIsCache(keepAlive),
     isFrame: values?.isFrame ?? "1",
-    path: values?.path ?? "",
+    path: menuType === MENU_TYPE.BUTTON ? btnKey || "" : values?.path ?? "",
+    ...(menuType === MENU_TYPE.BUTTON ? { btnKey } : {}),
   }
 }
 
@@ -183,13 +190,11 @@ export default function AddMenu(props: AddMenuProps) {
   const menuTypeField = useMemo(() => <Radio.Group options={MENU_TYPE_OPTIONS} />, [])
   const iconField = useMemo(() => <MenuIconSelect />, [])
   const menuNameField = useMemo(() => <InputText clearable placeholder="请输入菜单名称" />, [])
-  const orderNumField = useMemo(
-    () => <InputNumber min={0} theme="normal" placeholder="排序" className="w-full" />,
-    [],
-  )
+  const orderNumField = useMemo(() => <InputNumber min={0} theme="normal" placeholder="排序" className="w-full" />, [])
   const frameField = useMemo(() => <Radio.Group options={FRAME_OPTIONS} />, [])
-  const pathField = useMemo(
-    () => <InputText clearable placeholder="如 user；外链填完整 URL；页面如 create" />,
+  const pathField = useMemo(() => <InputText clearable placeholder="如 user；外链填完整 URL；页面如 create" />, [])
+  const btnKeyField = useMemo(
+    () => <InputText clearable placeholder="如 add、edit、export、list" />,
     [],
   )
   const keepAliveField = useMemo(() => <Radio.Group options={KEEP_ALIVE_OPTIONS} />, [])
@@ -202,7 +207,7 @@ export default function AddMenu(props: AddMenuProps) {
    * @returns BasicForm formConfig
    */
   const formConfig = useMemo((): FormConfig[] => {
-    return [
+    const fileList: FormConfig[] = [
       {
         label: "上级菜单",
         name: "parentName",
@@ -216,10 +221,12 @@ export default function AddMenu(props: AddMenuProps) {
         colProps: { span: 12 },
         component: menuTypeField,
       },
-      {
+    ]
+    if (shouldShowIcon(menuType)) {
+      fileList.push({
         label: "菜单图标",
         name: "icon",
-        colProps: hideCol(!shouldShowIcon(menuType)),
+        colProps: { span: 12 },
         rules: [
           {
             validator: (val: unknown) => {
@@ -232,63 +239,81 @@ export default function AddMenu(props: AddMenuProps) {
           },
         ],
         component: iconField,
-      },
-      {
-        label: "菜单名称",
-        name: "menuName",
-        colProps: { span: 6 },
-        rules: [{ required: true, message: "请输入菜单名称" }],
-        component: menuNameField,
-      },
-      {
-        label: "显示排序",
-        name: "orderNum",
-        colProps: hideColHalf(menuType === MENU_TYPE.PAGE),
-        rules: [
-          {
-            validator: (val: unknown) => {
-              if (form.getFieldValue("menuType") === MENU_TYPE.PAGE) return true
-              if (val == null || val === "") {
-                return { result: false, message: "请输入显示排序", type: "error" as const }
-              }
-              return true
-            },
+      })
+    }
+    fileList.push({
+      label: "菜单名称",
+      name: "menuName",
+      colProps: { span: 6 },
+      rules: [{ required: true, message: "请输入菜单名称" }],
+      component: menuNameField,
+    })
+    fileList.push({
+      label: "显示排序",
+      name: "orderNum",
+      colProps: { span: 6 },
+      rules: [
+        {
+          validator: (val: unknown) => {
+            if (form.getFieldValue("menuType") === MENU_TYPE.PAGE) return true
+            if (val == null || val === "") {
+              return { result: false, message: "请输入显示排序", type: "error" as const }
+            }
+            return true
           },
-        ],
-        component: orderNumField,
-      },
-      {
+        },
+      ],
+      component: orderNumField,
+    })
+    if (shouldShowFrameFields(menuType)) {
+      fileList.push({
         label: "是否外链",
         name: "isFrame",
-        colProps: hideColHalf(!shouldShowFrameFields(menuType)),
-        component: frameField,
-      },
-      {
-        label: "路由地址",
-        name: "path",
         colProps: { span: 6 },
-        rules: [{ required: true, message: "请输入路由地址" }],
-        component: pathField,
-      },
-      {
-        label: "是否缓存",
-        name: "keepAlive",
-        colProps: hideColHalf(!shouldShowMenuDetailFields(menuType)),
-        component: keepAliveField,
-      },
-      {
+        component: frameField,
+      })
+    }
+    if (shouldShowMenuDetailFields(menuType)) {
+      fileList.push(
+        {
+          label: "路由地址",
+          name: "path",
+          colProps: { span: 6 },
+          rules: [{ required: true, message: "请输入路由地址" }],
+          component: pathField,
+        },
+        {
+          label: "是否缓存",
+          name: "keepAlive",
+          colProps: { span: 6 },
+          component: keepAliveField,
+        },
+      )
+    }
+    if (menuType === MENU_TYPE.BUTTON) {
+      fileList.push({
+        label: "按钮标识",
+        name: "btnKey",
+        colProps: { span: 12 },
+        rules: [{ required: true, message: "请输入按钮标识" }],
+        component: btnKeyField,
+      })
+    }
+    if (menuType !== MENU_TYPE.BUTTON) {
+      fileList.push({
         label: "显示状态",
         name: "hidden",
-        colProps: hideColHalf(menuType === MENU_TYPE.BUTTON),
+        colProps: { span: 6 },
         component: visibleField,
-      },
-      {
-        label: "菜单状态",
-        name: "status",
-        colProps: { span: menuType === MENU_TYPE.BUTTON ? 12 : 6 },
-        component: statusField,
-      },
-    ]
+      })
+    }
+    fileList.push({
+      label: "菜单状态",
+      name: "status",
+      colProps: { span: menuType === MENU_TYPE.BUTTON ? 12 : 6 },
+      component: statusField,
+    })
+    return fileList
   }, [
     form,
     menuType,
@@ -299,6 +324,7 @@ export default function AddMenu(props: AddMenuProps) {
     orderNumField,
     frameField,
     pathField,
+    btnKeyField,
     keepAliveField,
     visibleField,
     statusField,

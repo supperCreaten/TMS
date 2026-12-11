@@ -93,6 +93,8 @@ export interface MenuDetail {
   orderNum?: number
   path?: string
   perms?: string
+  /** 按钮标识 btn_key（仅按钮类型） */
+  btnKey?: string
   isFrame?: string | number
   visible?: string | number
   hidden?: string | number
@@ -372,6 +374,7 @@ export interface MenuRow {
   status?: string | number
   icon?: string
   perms?: string
+  btnKey?: string
   children?: MenuRow[]
   [key: string]: unknown
 }
@@ -393,6 +396,7 @@ export interface MenuFormValues {
   orderNum?: number
   path?: string
   perms?: string
+  btnKey?: string
   isFrame?: string
   hidden?: string
   keepAlive?: string

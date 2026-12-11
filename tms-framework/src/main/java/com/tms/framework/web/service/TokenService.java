@@ -86,21 +86,35 @@ public class TokenService implements ITokenService
     {
         // 获取请求携带的令牌
         String token = getToken(request);
-        if (StringUtils.isNotEmpty(token))
+        return getLoginUserByToken(token);
+    }
+
+    /**
+     * 根据 JWT 字符串解析登录用户（WebSocket CONNECT 等无 HttpServletRequest 场景）
+     *
+     * @param token 原始 JWT，或带 Bearer 前缀
+     * @return 登录用户；无效时返回 null
+     */
+    public LoginUser getLoginUserByToken(String token)
+    {
+        if (StringUtils.isEmpty(token))
         {
-            try
-            {
-                Claims claims = parseToken(token);
-                // 解析对应的权限以及用户信息
-                String uuid = (String) claims.get(Constants.LOGIN_USER_KEY);
-                String userKey = getTokenKey(uuid);
-                LoginUser user = redisCache.getCacheObject(userKey);
-                return user;
-            }
-            catch (Exception e)
-            {
-                log.error("获取用户信息异常'{}'", e.getMessage());
-            }
+            return null;
+        }
+        if (token.startsWith(Constants.TOKEN_PREFIX))
+        {
+            token = token.substring(Constants.TOKEN_PREFIX.length());
+        }
+        try
+        {
+            Claims claims = parseToken(token);
+            String uuid = (String) claims.get(Constants.LOGIN_USER_KEY);
+            String userKey = getTokenKey(uuid);
+            return redisCache.getCacheObject(userKey);
+        }
+        catch (Exception e)
+        {
+            log.error("获取用户信息异常'{}'", e.getMessage());
         }
         return null;
     }

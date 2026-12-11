@@ -1,0 +1,66 @@
+.home-portals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.home-portal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 120px;
+  padding: 20px 18px;
+  border: 1px solid var(--wb-line, #e8eef5);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 4%);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.home-portal:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgb(15 23 42 / 8%);
+}
+
+.home-portal strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--wb-ink, #0f172a);
+}
+
+.home-portal em {
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--wb-muted, #64748b);
+}
+
+.home-portal--brand {
+  background: linear-gradient(180deg, #eff6ff, #fff 58%);
+  border-color: #bfdbfe;
+}
+
+.home-portal--emerald {
+  background: linear-gradient(180deg, #ecfdf5, #fff 58%);
+  border-color: #a7f3d0;
+}
+
+.home-portal--amber {
+  background: linear-gradient(180deg, #fffbeb, #fff 58%);
+  border-color: #fde68a;
+}
+
+.home-portal--slate {
+  background: linear-gradient(180deg, #f8fafc, #fff 58%);
+}
+
+.home-portal--cyan,
+.home-portal--violet {
+  background: linear-gradient(180deg, #f8fbff, #fff 58%);
+}

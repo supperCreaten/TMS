@@ -80,6 +80,21 @@ public class TmsDriverSaveReq extends BaseEntity {
     /** 驾驶证副页 */
     private String licenseBackUrl;
 
+    /** 资质认证状态 none/pending/approved/rejected */
+    private String certStatus;
+
+    /** 认证驳回原因 */
+    private String certRejectReason;
+
+    /** 认证提交时间 */
+    private java.util.Date certSubmitTime;
+
+    /** 认证审核时间 */
+    private java.util.Date certAuditTime;
+
+    /** 认证审核人 */
+    private String certAuditBy;
+
     /** 状态（0空闲 1请假 2休息 3出车 4停用） */
     private String status;
 }

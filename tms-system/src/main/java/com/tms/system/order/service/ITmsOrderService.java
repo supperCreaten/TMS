@@ -91,6 +91,14 @@ public interface ITmsOrderService {
     List<TmsOrderVo> selectHallPageQuery(TmsOrderQuery query);
 
     /**
+     * 货源大厅详情（仅 open_for_grab，供司机端查看）
+     *
+     * @param orderId 订单ID
+     * @return 货源详情
+     */
+    TmsOrderVo selectHallOrderById(Long orderId);
+
+    /**
      * 司机抢单（open_for_grab → pending_depart，生成运单）
      *
      * @param req 抢单参数

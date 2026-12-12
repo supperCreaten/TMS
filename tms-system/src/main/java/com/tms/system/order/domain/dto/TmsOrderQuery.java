@@ -52,6 +52,17 @@ public class TmsOrderQuery extends BaseEntity implements CustomerCarrierScoped {
     /** 目的地 */
     private String destination;
 
+    /** 货物类型（货源大厅筛选，匹配货物表 cargo_type） */
+    private String cargoType;
+
+    /** 需求车长（货源大厅筛选，匹配货物表；可为字典值或展示文案） */
+    private String reqVehicleLength;
+
+    /**
+     * 报价排序（货源大厅）：asc 低到高 / desc 高到低；空则默认按发布时间
+     */
+    private String quoteSort;
+
     /** 下单日期起（按 create_time） */
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date beginOrderTime;

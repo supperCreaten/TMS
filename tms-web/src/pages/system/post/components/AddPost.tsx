@@ -144,7 +144,7 @@ export default function AddPost(props: AddPostProps) {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(postId) && title.includes("修改")
+  const isEdit = !!postId && title.includes("修改")
   const loginOrgType = useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform"
   const platform = isPlatformOperator(loginOrgType)
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"

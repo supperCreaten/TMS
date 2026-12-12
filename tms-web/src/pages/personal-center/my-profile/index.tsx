@@ -40,7 +40,7 @@ function formatDateTime(value?: string | null) {
   const text = value?.trim() ?? ""
   if (!text) return ""
   const date = new Date(text)
-  if (Number.isNaN(date.getTime())) return text
+  if (isNaN(date.getTime())) return text
   const pad = (n: number) => `${n}`.padStart(2, "0")
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }

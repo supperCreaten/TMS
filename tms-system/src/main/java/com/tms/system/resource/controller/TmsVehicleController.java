@@ -22,7 +22,9 @@ import com.tms.common.utils.poi.ExcelImportCommitResult;
 import com.tms.common.utils.poi.ExcelUtil;
 import com.tms.system.resource.domain.dto.TmsVehicleQuery;
 import com.tms.system.resource.domain.dto.TmsVehicleSaveReq;
+import com.tms.system.resource.domain.vo.TmsDriverVo;
 import com.tms.system.resource.domain.vo.TmsVehicleVo;
+import com.tms.system.resource.service.ITmsDriverService;
 import com.tms.system.resource.service.ITmsVehicleService;
 
 /**
@@ -34,6 +36,28 @@ import com.tms.system.resource.service.ITmsVehicleService;
 public class TmsVehicleController extends BaseController {
     @Autowired
     private ITmsVehicleService vehicleService;
+
+    @Autowired
+    private ITmsDriverService driverService;
+
+    /**
+     * App 司机端：我的车辆列表
+     *
+     * @param query 车辆查询条件
+     * @return 分页数据
+     */
+    @Operation(summary = "我的车辆列表")
+    @PostMapping("/myList")
+    public AjaxResult myList(@RequestBody(required = false) TmsVehicleQuery query) {
+        TmsDriverVo driver = driverService.resolveCurrentDriver();
+        if (driver == null || driver.getDriverId() == null) {
+            return getDataTable(java.util.Collections.emptyList());
+        }
+        TmsVehicleQuery q = query == null ? new TmsVehicleQuery() : query;
+        q.setDriverId(driver.getDriverId());
+        startPage();
+        return getDataTable(vehicleService.selectVehicleList(q));
+    }
 
 //    @PreAuthorize("@ss.hasPermi('resource:vehicle:list')")
     /**

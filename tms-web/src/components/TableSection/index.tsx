@@ -109,7 +109,7 @@ function parseTableSectionSlots(children: ReactNode) {
 function TableSection(props: TableSectionProps) {
   const { children, isContentFullCard = true, className } = props
   const { header, footer, toolbarLeft, toolbarRight, content } = parseTableSectionSlots(children)
-  const hasToolbar = Boolean(toolbarLeft || toolbarRight)
+  const hasToolbar = !!(toolbarLeft || toolbarRight)
 
   const panelClassName = "flex min-h-0 flex-1 flex-col overflow-hidden"
   const bodyClassName = "box-border flex h-full min-h-0 flex-1 flex-col overflow-hidden"

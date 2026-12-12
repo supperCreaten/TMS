@@ -6,5 +6,7 @@ export * from './auth';
 export * from './waybill';
 /** 消息 */
 export * from './message';
+/** 我的 / 司机档案 / 车辆 */
+export * from './profile';
 /** 导航路由参数 */
 export * from './navigation';

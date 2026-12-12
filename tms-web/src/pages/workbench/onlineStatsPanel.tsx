@@ -249,7 +249,7 @@ export const OnlineStatsPanel = memo(function OnlineStatsPanel({
         <div className="wb-online__donuts">
           <div className="wb-online__chart wb-online__chart--donut">
             <div className="wb-online__chart-title">当前在线构成</div>
-            <DonutChart total={total} data={onlineDonut} height={156} centerText={String(total)} centerSub="在线" />
+            <DonutChart total={total} data={onlineDonut} height={156} centerText={`${total}`} centerSub="在线" />
             <div className="wb-online__legend">
               <span>
                 <i style={{ background: "#3b82f6" }} />
@@ -267,7 +267,7 @@ export const OnlineStatsPanel = memo(function OnlineStatsPanel({
               total={login7dWeb + login7dApp}
               data={clientDonut}
               height={156}
-              centerText={String(login7dWeb + login7dApp || login7d)}
+              centerText={`${login7dWeb + login7dApp || login7d}`}
               centerSub="登录"
             />
             <div className="wb-online__legend">

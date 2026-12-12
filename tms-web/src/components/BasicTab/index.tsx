@@ -121,10 +121,10 @@ export default function BasicTab(props: BasicTabProps) {
         <div ref={trackRef} className="flex w-max flex-nowrap items-center">
           {list.map((tab) => {
             const active = value === tab.value
-            const disabled = Boolean(tab.disabled)
+            const disabled = !!tab.disabled
             return (
               <button
-                key={String(tab.value)}
+                key={`${tab.value}`}
                 type="button"
                 disabled={disabled}
                 aria-current={active ? "page" : undefined}

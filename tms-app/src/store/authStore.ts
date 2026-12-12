@@ -10,6 +10,9 @@ export type AuthUser = {
   name: string;
   phone: string;
   account: string;
+  email?: string;
+  sex?: string;
+  avatar?: string;
   /** social=社会；company=自有；缺省按自有 */
   driverType?: DriverRegisterType | string;
   companyName?: string;
@@ -28,6 +31,7 @@ type AuthState = {
   hydrate: () => Promise<void>;
   login: (account: string, password: string) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
+  refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
   clearSession: () => Promise<void>;
 };
@@ -35,10 +39,13 @@ type AuthState = {
 function mapUser(info: Awaited<ReturnType<typeof getUserInfoApi>>, fallbackAccount: string): AuthUser {
   const user = info.user ?? info;
   return {
-    id: user.userId ?? '',
+    id: `${user.userId ?? ''}`,
     name: user.userName || user.account || '用户',
     phone: user.phone || fallbackAccount,
     account: user.account || user.userName || fallbackAccount,
+    email: user.email || undefined,
+    sex: user.sex || undefined,
+    avatar: user.avatar || user.fullAvatar || undefined,
     driverType: user.driverType || 'company',
     companyName: user.companyName || undefined,
   };
@@ -126,6 +133,15 @@ export const useAuthStore = create<AuthState>((set, get) => {
         set({ registering: false });
         throw error;
       }
+    },
+
+    refreshUser: async () => {
+      const token = get().token;
+      if (!token) return;
+      const info = await getUserInfoApi();
+      const user = mapUser(info, get().user?.account || '');
+      await AsyncStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(user));
+      set({ user });
     },
 
     logout: async () => {

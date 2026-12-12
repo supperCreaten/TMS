@@ -10,7 +10,7 @@ export async function loginApi(account: string, password: string) {
       password: aesEncrypt(password),
       clientType: 'app',
     },
-    { auth: false },
+    { auth: false, showLoading: true },
   );
 }
 
@@ -27,17 +27,17 @@ export async function registerApi(payload: RegisterPayload) {
       driverType: payload.driverType,
       companyName: payload.companyName || undefined,
     },
-    { auth: false },
+    { auth: false, showLoading: true },
   );
 }
 
 export async function getUserInfoApi() {
-  return http.get<UserInfoRes>('/userInfo');
+  return http.get<UserInfoRes>('/userInfo', { showLoading: false });
 }
 
 export async function logoutApi() {
   try {
-    await http.post('/logout');
+    await http.post('/logout', undefined, { showLoading: true });
   } catch {
     // 本地退出仍继续清理
   }

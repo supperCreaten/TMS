@@ -1469,6 +1469,31 @@ INSERT INTO `sys_user_role` (`id`, `user_id`, `role_id`, `create_by`, `update_by
 (127,'168',45,'admin','admin','2026-12-03 13:33:07','2026-12-03 13:33:07');
 
 -- ----------------------------
+-- sys_message 站内消息（司机端收件箱）
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_message`;
+CREATE TABLE `sys_message` (
+  `message_id` bigint NOT NULL AUTO_INCREMENT COMMENT '消息ID',
+  `user_id` bigint NOT NULL COMMENT '接收用户ID',
+  `title` varchar(128) NOT NULL COMMENT '标题',
+  `content` varchar(2000) NOT NULL COMMENT '内容',
+  `msg_type` varchar(32) NOT NULL DEFAULT 'system' COMMENT '类型 system/order/waybill',
+  `read_flag` char(1) NOT NULL DEFAULT '0' COMMENT '已读 0未读 1已读',
+  `read_time` datetime DEFAULT NULL COMMENT '阅读时间',
+  `biz_type` varchar(64) DEFAULT NULL COMMENT '业务类型',
+  `biz_id` varchar(64) DEFAULT NULL COMMENT '业务ID',
+  `is_del` char(1) NOT NULL DEFAULT '0' COMMENT '删除标志',
+  `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`message_id`),
+  KEY `idx_sys_message_user` (`user_id`,`read_flag`,`is_del`),
+  KEY `idx_sys_message_create` (`create_time`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='站内消息收件箱';
+
+-- ----------------------------
 -- tms_carrier
 -- ----------------------------
 DROP TABLE IF EXISTS `tms_carrier`;
@@ -1710,6 +1735,11 @@ CREATE TABLE `tms_driver` (
   `id_card_back_url` varchar(500) DEFAULT NULL COMMENT '身份证反面',
   `license_front_url` varchar(500) DEFAULT NULL COMMENT '驾驶证主页',
   `license_back_url` varchar(500) DEFAULT NULL COMMENT '驾驶证副页',
+  `cert_status` varchar(16) NOT NULL DEFAULT 'none' COMMENT '资质认证 none/pending/approved/rejected',
+  `cert_reject_reason` varchar(500) DEFAULT NULL COMMENT '认证驳回原因',
+  `cert_submit_time` datetime DEFAULT NULL COMMENT '认证提交时间',
+  `cert_audit_time` datetime DEFAULT NULL COMMENT '认证审核时间',
+  `cert_audit_by` varchar(64) DEFAULT NULL COMMENT '认证审核人',
   `status` char(1) NOT NULL DEFAULT '0' COMMENT '状态（0启用 1停用）',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   `is_del` char(1) NOT NULL DEFAULT '0' COMMENT '删除标志（0存在 1删除）',
@@ -1723,7 +1753,8 @@ CREATE TABLE `tms_driver` (
   KEY `idx_driver_carrier` (`carrier_id`),
   KEY `idx_driver_phone` (`phone`),
   KEY `idx_driver_status` (`status`),
-  KEY `idx_driver_type` (`driver_type`)
+  KEY `idx_driver_type` (`driver_type`),
+  KEY `idx_driver_cert_status` (`cert_status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=117 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='司机信息表';
 
 INSERT INTO `tms_driver` (`driver_id`, `driver_no`, `driver_name`, `id_card_no`, `gender`, `phone`, `license_type`, `driving_years`, `emergency_contact`, `emergency_phone`, `carrier_id`, `company_id`, `company_name`, `address`, `id_card_front_url`, `id_card_back_url`, `license_front_url`, `license_back_url`, `status`, `remark`, `is_del`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -2926,10 +2957,12 @@ CREATE TABLE `tms_vehicle` (
   `service_years` int NOT NULL COMMENT '车辆年限',
   `manufacturer` varchar(128) DEFAULT NULL COMMENT '制造商',
   `driver_id` bigint NOT NULL COMMENT '绑定司机ID',
-  `carrier_id` bigint NOT NULL COMMENT '所属承运商ID',
-  `company_id` bigint NOT NULL COMMENT '所属公司ID',
-  `company_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '所属公司名称',
-  `vehicle_photo_url` varchar(500) DEFAULT NULL COMMENT '车辆照片',
+  `carrier_id` bigint DEFAULT NULL COMMENT '所属承运商ID（社会司机可空）',
+  `company_id` bigint DEFAULT NULL COMMENT '所属公司ID（社会司机可空）',
+  `company_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL COMMENT '所属公司名称（社会司机可空）',
+  `vehicle_photo_url` varchar(500) DEFAULT NULL COMMENT '车辆照片/行驶证',
+  `road_permit_url` varchar(500) DEFAULT NULL COMMENT '道路运输证/营运证主证',
+  `road_permit_back_url` varchar(500) DEFAULT NULL COMMENT '道路运输证/营运证副证',
   `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '0' COMMENT '状态（0-空闲，1-在途，2-维修，3-保养，4-事故，5-停运，6-报废）',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   `is_del` char(1) NOT NULL DEFAULT '0' COMMENT '删除标志（0存在 1删除）',
@@ -3103,6 +3136,17 @@ UPDATE `tms_driver`
 SET `driver_type` = CASE WHEN `carrier_id` IS NULL THEN 'social' ELSE 'company' END
 WHERE `is_del` = '0';
 
+-- 公司司机默认认证通过；社会司机需自助提交审核
+UPDATE `tms_driver`
+SET `cert_status` = 'approved',
+    `cert_audit_by` = 'system',
+    `cert_audit_time` = '2026-12-11 10:00:00'
+WHERE `is_del` = '0' AND `carrier_id` IS NOT NULL;
+
+UPDATE `tms_driver`
+SET `cert_status` = 'none'
+WHERE `is_del` = '0' AND `carrier_id` IS NULL;
+
 -- 10 笔连程订单（含接单/调度最终态）
 INSERT INTO `tms_order` (
   `order_id`, `order_no`, `waybill_no`, `customer_id`, `carrier_id`, `order_status`, `order_source`, `transport_type`,
@@ -3181,6 +3225,24 @@ INSERT INTO `tms_csgn_contract` (`id`, `contract_no`, `order_id`, `order_no`, `c
 INSERT INTO `tms_tabulation` (`waybill_id`, `waybill_no`, `order_id`, `vehicle_id`, `order_no`, `waybill_status`, `transport_limit_hours`, `actual_ship_time`, `actual_receive_time`, `driver_name`, `driver_phone`, `user_id`, `plate_no`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
 (18,'YWYD202612110001',152,'59','YWDD202612110001','pending_depart',NULL,NULL,NULL,'裘俊华','13224031356',174,'浙AEA64C','0','马建国','马建国','2026-12-11 10:40:00','2026-12-11 10:40:00','调度给裘俊华：连程组1-第1段'),
 (19,'YWYD202612110002',158,'59','YWDD202612110007','pending_depart',NULL,NULL,NULL,'裘俊华','13224031356',174,'浙AEA64C','0','马建国','马建国','2026-12-11 10:40:00','2026-12-11 10:40:00','调度给裘俊华：连程组4-第1段');
+
+-- 站内消息种子：司机用户 169陆翔/170厉建/171刘龙/172王梅梅/173康翔/174裘俊华
+INSERT INTO `sys_message` (`message_id`, `user_id`, `title`, `content`, `msg_type`, `read_flag`, `read_time`, `biz_type`, `biz_id`, `is_del`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
+(1,174,'系统公告：冬季行车安全提醒','请注意雨雪路段减速慢行，出发前检查轮胎与制动系统，遇紧急情况及时联系调度。','system','0',NULL,NULL,NULL,'0','system','2026-12-11 09:00:00','',NULL,NULL),
+(2,174,'新运单待发车','您有运单 YWYD202612110001 待发车，请确认车辆与货物后按时发车。','waybill','0',NULL,'waybill','18','0','马建国','2026-12-11 10:45:00','',NULL,NULL),
+(3,174,'订单调度通知','连程组1第1段已调度给您，请查看运单详情并做好装车准备。','order','1','2026-12-11 11:20:00','order','152','0','马建国','2026-12-11 10:42:00','裘俊华','2026-12-11 11:20:00',NULL),
+(4,174,'运单提醒：连程组4待发车','运单 YWYD202612110002 处于待发车状态，请尽快确认发车。','waybill','0',NULL,'waybill','19','0','马建国','2026-12-12 08:30:00','',NULL,NULL),
+(5,174,'账户安全提示','请勿向他人泄露登录密码与验证码，如非本人操作请立即联系客服。','system','1','2026-12-12 09:10:00',NULL,NULL,'0','system','2026-12-12 08:00:00','裘俊华','2026-12-12 09:10:00',NULL),
+(6,169,'新运单待发车','您有运单 YWYD202612040001 待发车，请按时发车并保持通讯畅通。','waybill','0',NULL,'waybill','1','0','马建国','2026-12-11 14:00:00','',NULL,NULL),
+(7,169,'系统公告：App 功能更新','司机端已支持站内消息与我的运单快捷入口，欢迎体验。','system','1','2026-12-11 16:00:00',NULL,NULL,'0','system','2026-12-11 12:00:00','陆翔','2026-12-11 16:00:00',NULL),
+(8,170,'运单状态提醒','运单 YWYD202612040004 仍为待发车，请尽快处理。','waybill','0',NULL,'waybill','16','0','马建国','2026-12-12 07:30:00','',NULL,NULL),
+(9,170,'系统公告：油卡报销说明','油卡报销需上传发票与行程凭证，详见公司制度。','system','1','2026-12-11 18:00:00',NULL,NULL,'0','system','2026-12-11 11:00:00','厉建','2026-12-11 18:00:00',NULL),
+(10,171,'订单调度通知','您已被调度执行运单 YWYD202612040005，请查看详情。','order','0',NULL,'order','1','0','马建国','2026-12-11 15:20:00','',NULL,NULL),
+(11,171,'系统公告：冬季行车安全提醒','请注意雨雪路段减速慢行，保持安全车距。','system','0',NULL,NULL,NULL,'0','system','2026-12-12 08:00:00','',NULL,NULL),
+(12,172,'运单提醒','运单 YWYD202612040002 待发车，请确认车辆状态。','waybill','1','2026-12-11 17:30:00','waybill','14','0','马建国','2026-12-11 14:30:00','王梅梅','2026-12-11 17:30:00',NULL),
+(13,172,'系统公告：App 功能更新','司机端已支持站内消息，未读消息将在首页提醒。','system','0',NULL,NULL,NULL,'0','system','2026-12-12 09:00:00','',NULL,NULL),
+(14,173,'新运单待发车','您有运单 YWYD202612040003 待发车，请按时发车。','waybill','0',NULL,'waybill','15','0','马建国','2026-12-11 14:30:00','',NULL,NULL),
+(15,173,'订单调度通知','调度已将相关订单分配给您，请及时查看运单列表。','order','1','2026-12-11 19:00:00','order','1','0','马建国','2026-12-11 15:00:00','康翔','2026-12-11 19:00:00',NULL);
 
 SET FOREIGN_KEY_CHECKS = 1;
 SET UNIQUE_CHECKS = 1;

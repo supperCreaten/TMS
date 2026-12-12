@@ -277,7 +277,7 @@ export default function consignmentContract() {
             value={activeTab}
             list={tabList}
             ariaLabel="合同状态筛选"
-            onChange={(value) => setActiveTab(String(value))}
+            onChange={(value) => setActiveTab(`${value}`)}
           />
         </TableSection.ToolbarLeft>
         <BasicTable<ConsignmentRow>

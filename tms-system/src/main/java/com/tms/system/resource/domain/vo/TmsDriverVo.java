@@ -4,6 +4,7 @@ import java.util.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.tms.common.annotation.Excel;
 import com.tms.common.annotation.Excel.Type;
+import com.tms.system.resource.domain.enums.DriverCertStatusEnum;
 import com.tms.system.resource.domain.enums.DriverStatusEnum;
 import lombok.Data;
 
@@ -83,6 +84,26 @@ public class TmsDriverVo {
     /** 驾驶证副页 */
     private String licenseBackUrl;
 
+    /** 资质认证状态 none/pending/approved/rejected */
+    private String certStatus;
+
+    /** 认证状态中文 */
+    private String certStatusText;
+
+    /** 认证驳回原因 */
+    private String certRejectReason;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    /** 认证提交时间 */
+    private Date certSubmitTime;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    /** 认证审核时间 */
+    private Date certAuditTime;
+
+    /** 认证审核人 */
+    private String certAuditBy;
+
     @Excel(name = "状态", readConverterExp = "0=空闲,1=请假,2=休息,3=出车,4=停用", sort = 13)
     /** 状态（0空闲 1请假 2休息 3出车 4停用） */
     private String status;
@@ -104,5 +125,9 @@ public class TmsDriverVo {
 
     public String getStatusText() {
         return DriverStatusEnum.getDescByCode(this.getStatus());
+    }
+
+    public String getCertStatusText() {
+        return DriverCertStatusEnum.getDescByCode(this.getCertStatus());
     }
 }

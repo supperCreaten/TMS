@@ -104,7 +104,7 @@ export default function AddUser(props: AddUserProps) {
   const [form] = Form.useForm()
   const [state, dispatch] = useReducer(addUserReducer, initialAddUserState)
   const { loading, submitting } = state
-  const isEdit = Boolean(userId) && title.includes("修改")
+  const isEdit = !!userId && title.includes("修改")
   const loginOrgType = useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform"
   const isPlatformOperator = loginOrgType !== "customer" && loginOrgType !== "carrier"
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"

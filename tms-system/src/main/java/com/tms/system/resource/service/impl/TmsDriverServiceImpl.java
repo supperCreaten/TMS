@@ -20,14 +20,23 @@ import com.tms.common.utils.StringUtils;
 import com.tms.common.utils.poi.ExcelImportCommitResult;
 import com.tms.common.utils.poi.ExcelImportHelper;
 import com.tms.common.utils.poi.ExcelUtil;
+import com.tms.system.message.domain.dto.SysMessageSaveReq;
+import com.tms.system.message.service.ISysMessageService;
+import com.tms.system.resource.domain.enums.DriverCertStatusEnum;
 import com.tms.system.resource.domain.enums.DriverStatusEnum;
+import com.tms.system.resource.domain.dto.TmsDriverCertAuditReq;
+import com.tms.system.resource.domain.dto.TmsDriverCertSubmitReq;
 import com.tms.system.resource.domain.dto.TmsDriverQuery;
 import com.tms.system.resource.domain.dto.TmsDriverSaveReq;
+import com.tms.system.resource.domain.dto.TmsVehicleQuery;
+import com.tms.system.resource.domain.dto.TmsVehicleSaveReq;
 import com.tms.system.resource.domain.vo.TmsCarrierVo;
 import com.tms.system.resource.domain.vo.TmsDriverVo;
+import com.tms.system.resource.domain.vo.TmsVehicleVo;
 import com.tms.system.resource.mapper.TmsCarrierMapper;
 import com.tms.system.resource.mapper.TmsDriverMapper;
 import com.tms.system.resource.service.ITmsDriverService;
+import com.tms.system.resource.service.ITmsVehicleService;
 
 /**
  * 司机 业务层处理
@@ -38,6 +47,10 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
     private TmsDriverMapper driverMapper;
     @Autowired
     private TmsCarrierMapper carrierMapper;
+    @Autowired
+    private ITmsVehicleService vehicleService;
+    @Autowired
+    private ISysMessageService messageService;
 
     /**
      * 查询司机列表
@@ -133,6 +146,16 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
         fillCompanyByCarrier(req);
         if (StringUtils.isEmpty(req.getDriverType())) {
             req.setDriverType(req.getCarrierId() == null ? "social" : "company");
+        }
+        if (StringUtils.isEmpty(req.getCertStatus())) {
+            // 公司司机后台录入默认通过；社会司机需自助提审
+            req.setCertStatus("company".equals(req.getDriverType())
+                    ? DriverCertStatusEnum.APPROVED.getCode()
+                    : DriverCertStatusEnum.NONE.getCode());
+            if (DriverCertStatusEnum.APPROVED.getCode().equals(req.getCertStatus())) {
+                req.setCertAuditBy(StringUtils.isNotEmpty(req.getCreateBy()) ? req.getCreateBy() : "system");
+                req.setCertAuditTime(new Date());
+            }
         }
         req.setDriverNo(generateDriverNo());
         return driverMapper.insertDriver(req);
@@ -379,5 +402,215 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
         req.setStatus(vo.getStatus());
         req.setRemark(vo.getRemark());
         return req;
+    }
+
+    /**
+     * 社会司机提交资质认证（证件 + 车辆一次提交）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void submitCert(TmsDriverCertSubmitReq req) {
+        TmsDriverVo driver = resolveCurrentDriver();
+        if (driver == null) {
+            throw new ServiceException("未找到司机档案");
+        }
+        if (!"social".equals(driver.getDriverType())) {
+            throw new ServiceException("仅社会司机可自助提交资质认证");
+        }
+        if (DriverCertStatusEnum.PENDING.getCode().equals(driver.getCertStatus())) {
+            throw new ServiceException("认证审核中，请耐心等待");
+        }
+        if (DriverCertStatusEnum.APPROVED.getCode().equals(driver.getCertStatus())) {
+            throw new ServiceException("认证已通过，无需重复提交");
+        }
+        if (!req.getEmergencyPhone().matches("^1\\d{10}$")) {
+            throw new ServiceException("请输入正确的联系人电话");
+        }
+
+        Date now = new Date();
+        TmsDriverSaveReq update = new TmsDriverSaveReq();
+        update.setDriverId(driver.getDriverId());
+        update.setDriverName(req.getDriverName().trim());
+        update.setIdCardNo(driver.getIdCardNo());
+        update.setGender(driver.getGender());
+        update.setPhone(driver.getPhone());
+        update.setLicenseType(req.getLicenseType().trim());
+        update.setDrivingYears(req.getDrivingYears());
+        update.setEmergencyContact(req.getEmergencyContact().trim());
+        update.setEmergencyPhone(req.getEmergencyPhone().trim());
+        update.setAddress(StringUtils.trim(req.getAddress()));
+        update.setCarrierId(driver.getCarrierId());
+        update.setCompanyId(driver.getCompanyId());
+        update.setCompanyName(driver.getCompanyName());
+        update.setDriverType(driver.getDriverType());
+        update.setUserId(driver.getUserId());
+        update.setIdCardFrontUrl(req.getIdCardFrontUrl().trim());
+        update.setIdCardBackUrl(req.getIdCardBackUrl().trim());
+        update.setLicenseFrontUrl(req.getLicenseFrontUrl().trim());
+        update.setLicenseBackUrl(req.getLicenseBackUrl().trim());
+        update.setCertStatus(DriverCertStatusEnum.PENDING.getCode());
+        update.setCertRejectReason("");
+        update.setCertSubmitTime(now);
+        update.setCertAuditTime(null);
+        update.setCertAuditBy("");
+        update.setStatus(driver.getStatus());
+        update.setUpdateBy(SecurityUtils.getUsername());
+        driverMapper.updateDriver(update);
+
+        upsertCertVehicle(driver.getDriverId(), req);
+        notifyDriverCert(
+                driver.getUserId(),
+                driver.getDriverId(),
+                "资质认证已提交",
+                "您的资质认证资料已提交，当前状态：待审核。平台审核通过后即可抢单，可在「我的-资质认证」查看进度。");
+    }
+
+    /**
+     * 审核通过
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void approveCert(Long driverId) {
+        if (driverId == null) {
+            throw new ServiceException("司机ID不能为空");
+        }
+        TmsDriverVo driver = selectDriverById(driverId);
+        if (driver == null) {
+            throw new ServiceException("司机不存在");
+        }
+        if (!DriverCertStatusEnum.PENDING.getCode().equals(driver.getCertStatus())) {
+            throw new ServiceException("仅待审核状态可审核通过");
+        }
+        Date now = new Date();
+        TmsDriverSaveReq update = copyDriverForCertUpdate(driver);
+        update.setCertStatus(DriverCertStatusEnum.APPROVED.getCode());
+        update.setCertRejectReason("");
+        update.setCertAuditTime(now);
+        update.setCertAuditBy(SecurityUtils.getUsername());
+        update.setUpdateBy(SecurityUtils.getUsername());
+        driverMapper.updateDriver(update);
+        notifyDriverCert(
+                driver.getUserId(),
+                driver.getDriverId(),
+                "资质认证已通过",
+                "恭喜！您的资质认证已审核通过，现在可以在货源大厅抢单了。");
+    }
+
+    /**
+     * 驳回认证
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void rejectCert(TmsDriverCertAuditReq req) {
+        if (req == null || req.getDriverId() == null) {
+            throw new ServiceException("司机ID不能为空");
+        }
+        if (StringUtils.isEmpty(req.getRejectReason())) {
+            throw new ServiceException("请填写驳回原因");
+        }
+        TmsDriverVo driver = selectDriverById(req.getDriverId());
+        if (driver == null) {
+            throw new ServiceException("司机不存在");
+        }
+        if (!DriverCertStatusEnum.PENDING.getCode().equals(driver.getCertStatus())) {
+            throw new ServiceException("仅待审核状态可驳回");
+        }
+        String reason = req.getRejectReason().trim();
+        Date now = new Date();
+        TmsDriverSaveReq update = copyDriverForCertUpdate(driver);
+        update.setCertStatus(DriverCertStatusEnum.REJECTED.getCode());
+        update.setCertRejectReason(reason);
+        update.setCertAuditTime(now);
+        update.setCertAuditBy(SecurityUtils.getUsername());
+        update.setUpdateBy(SecurityUtils.getUsername());
+        driverMapper.updateDriver(update);
+        notifyDriverCert(
+                driver.getUserId(),
+                driver.getDriverId(),
+                "资质认证已驳回",
+                "您的资质认证未通过。驳回原因：" + reason + "。请修改资料后重新提交。");
+    }
+
+    /**
+     * 资质认证结果通知司机
+     */
+    private void notifyDriverCert(Long userId, Long driverId, String title, String content) {
+        if (userId == null) {
+            return;
+        }
+        SysMessageSaveReq message = new SysMessageSaveReq();
+        message.setUserId(userId);
+        message.setTitle(title);
+        message.setContent(content);
+        message.setMsgType("system");
+        message.setBizType("driver_cert");
+        message.setBizId(driverId == null ? null : String.valueOf(driverId));
+        message.setCreateBy(SecurityUtils.getUsername());
+        messageService.sendMessage(message);
+    }
+
+    private TmsDriverSaveReq copyDriverForCertUpdate(TmsDriverVo driver) {
+        TmsDriverSaveReq update = new TmsDriverSaveReq();
+        update.setDriverId(driver.getDriverId());
+        update.setUserId(driver.getUserId());
+        update.setDriverType(driver.getDriverType());
+        update.setDriverName(driver.getDriverName());
+        update.setIdCardNo(driver.getIdCardNo());
+        update.setGender(driver.getGender());
+        update.setPhone(driver.getPhone());
+        update.setLicenseType(driver.getLicenseType());
+        update.setDrivingYears(driver.getDrivingYears());
+        update.setEmergencyContact(driver.getEmergencyContact());
+        update.setEmergencyPhone(driver.getEmergencyPhone());
+        update.setCarrierId(driver.getCarrierId());
+        update.setCompanyId(driver.getCompanyId());
+        update.setCompanyName(driver.getCompanyName());
+        update.setAddress(driver.getAddress());
+        update.setIdCardFrontUrl(driver.getIdCardFrontUrl());
+        update.setIdCardBackUrl(driver.getIdCardBackUrl());
+        update.setLicenseFrontUrl(driver.getLicenseFrontUrl());
+        update.setLicenseBackUrl(driver.getLicenseBackUrl());
+        update.setCertSubmitTime(driver.getCertSubmitTime());
+        update.setStatus(driver.getStatus());
+        update.setRemark(driver.getRemark());
+        return update;
+    }
+
+    /** 社会司机认证时写入/更新绑定车辆（无承运商） */
+    private void upsertCertVehicle(Long driverId, TmsDriverCertSubmitReq req) {
+        TmsVehicleQuery query = new TmsVehicleQuery();
+        query.setDriverId(driverId);
+        List<TmsVehicleVo> existing = vehicleService.selectVehicleList(query);
+        TmsVehicleSaveReq vehicle = new TmsVehicleSaveReq();
+        if (existing != null && !existing.isEmpty()) {
+            vehicle.setVehicleId(existing.get(0).getVehicleId());
+        }
+        vehicle.setPlateNo(req.getPlateNo().trim().toUpperCase());
+        vehicle.setVehicleType(req.getVehicleType().trim());
+        vehicle.setVehicleLength(req.getVehicleLength().trim());
+        vehicle.setVehicleColor(req.getVehicleColor().trim());
+        vehicle.setVehicleBrand(StringUtils.isNotEmpty(req.getVehicleBrand()) ? req.getVehicleBrand().trim() : "未知");
+        vehicle.setRatedWeight(req.getRatedWeight() != null ? req.getRatedWeight() : new java.math.BigDecimal("0"));
+        vehicle.setRatedVolume(req.getRatedVolume());
+        vehicle.setManufactureDate(req.getManufactureDate() != null ? req.getManufactureDate() : new Date());
+        vehicle.setServiceYears(req.getServiceYears() != null ? req.getServiceYears() : 1);
+        vehicle.setVehiclePhotoUrl(req.getVehiclePhotoUrl());
+        vehicle.setRoadPermitUrl(StringUtils.trim(req.getRoadPermitUrl()));
+        vehicle.setRoadPermitBackUrl(StringUtils.trim(req.getRoadPermitBackUrl()));
+        vehicle.setDriverId(driverId);
+        vehicle.setCarrierId(null);
+        vehicle.setCompanyId(null);
+        vehicle.setCompanyName(null);
+        vehicle.setStatus("0");
+        vehicle.setRemark("社会司机认证自报车辆");
+
+        if (!vehicleService.checkPlateNoUnique(vehicle)) {
+            throw new ServiceException("车牌号码已存在：" + vehicle.getPlateNo());
+        }
+        if (vehicle.getVehicleId() == null) {
+            vehicleService.insertVehicle(vehicle);
+        } else {
+            vehicleService.updateVehicle(vehicle);
+        }
     }
 }

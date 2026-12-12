@@ -35,3 +35,11 @@ export const downloadDriverImportTemplate = () =>
 /** 导出司机 */
 export const exportDriver = (data: Record<string, unknown>) =>
   request.post<Blob>("/api/driver/export", data, { responseType: "blob" })
+
+/** 资质认证通过 */
+export const approveDriverCert = (id: string | number) =>
+  request.post<void>(`/api/driver/cert/approve/${id}`)
+
+/** 资质认证驳回 */
+export const rejectDriverCert = (data: { driverId: string | number; rejectReason: string }) =>
+  request.post<void>("/api/driver/cert/reject", data)

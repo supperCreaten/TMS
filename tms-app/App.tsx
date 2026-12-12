@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { RequestLoadingHost } from './src/components/RequestLoadingHost/RequestLoadingHost';
 import { ToastHost } from './src/components/ToastHost/ToastHost';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { useAppStore } from './src/store/appStore';
@@ -25,6 +26,7 @@ export default function App() {
         <StatusBar style="dark" />
         <RootNavigator />
         <ToastHost />
+        <RequestLoadingHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

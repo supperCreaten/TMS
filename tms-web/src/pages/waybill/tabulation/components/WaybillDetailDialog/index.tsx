@@ -31,7 +31,7 @@ const STATUS_ACCENT: Record<NonNullable<TagProps["theme"]>, string> = {
 
 function text(value: unknown) {
   if (value == null || value === "") return "—"
-  return String(value)
+  return `${value}`
 }
 
 function Metric({ label, value, extra }: { label: string; value: string; extra: ReactNode }) {

@@ -61,7 +61,7 @@ export function UserDeptField({
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
-  const orgReady = !showCompany || Boolean(selectedOrgId)
+  const orgReady = !showCompany || !!selectedOrgId
   const scopeQuery = orgScopeQuery(isPlatformOperator, companyType, selectedOrgId)
   const [deptTree, setDeptTree] = useState<DeptTreeNode[]>([])
   const deptLoadedKey = useRef("")
@@ -117,7 +117,7 @@ export function UserPostField({
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const selectedDeptId = Form.useWatch("deptId", form) as string | undefined
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
-  const orgReady = !showCompany || Boolean(selectedOrgId)
+  const orgReady = !showCompany || !!selectedOrgId
 
   /**
    * 按当前部门分页请求岗位列表。
@@ -178,7 +178,7 @@ export function UserRoleField({
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const selectedOrgId = Form.useWatch("companyId", form) as string | undefined
   const showCompany = isPlatformOperator && (companyType === "customer" || companyType === "carrier")
-  const orgReady = !showCompany || Boolean(selectedOrgId)
+  const orgReady = !showCompany || !!selectedOrgId
   const [roleOptions, setRoleOptions] = useState<OptionItem[]>(EMPTY_OPTIONS)
   const loadedKeyRef = useRef("")
 

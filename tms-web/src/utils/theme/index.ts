@@ -132,7 +132,7 @@ export function applyThemeColor(brandColor: string, isDark = false): void {
  */
 export function applyThemeRadius(radius: number): void {
   if (typeof document === "undefined") return
-  const base = Number.isFinite(radius) ? Math.max(0, Math.min(16, radius)) : 6
+  const base = isFinite(radius) ? Math.max(0, Math.min(16, radius)) : 6
   const root = document.documentElement
   root.style.setProperty("--td-radius-small", `${Math.round(base * 0.33)}px`)
   root.style.setProperty("--td-radius-default", `${Math.round(base * 0.5)}px`)

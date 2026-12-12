@@ -24,7 +24,7 @@ type Props = NativeStackScreenProps<WaybillStackParamList, "WaybillDetail">
 
 function text(value: unknown) {
   if (value == null || value === "") return "—"
-  return String(value)
+  return `${value}`
 }
 
 function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
@@ -194,14 +194,27 @@ export function WaybillDetailScreen({ navigation, route }: Props) {
 
           <View style={styles.panel}>
             <Text style={styles.panelTitle}>货物信息</Text>
-            <Text style={styles.cargoName}>{text(detail?.cargoName)}</Text>
-            <View style={styles.fields}>
-              <Field icon="cube-outline" label="数量" value={text(detail?.cargoQuantity)} />
-              <Field
-                icon="barbell-outline"
-                label="重量"
-                value={detail?.cargoWeight == null || detail?.cargoWeight === "" ? "—" : `${detail.cargoWeight} kg`}
-              />
+            <View style={styles.cargoHead}>
+              <View style={styles.cargoIcon}>
+                <Ionicons name="cube" size={s(18)} color={colors.primary} />
+              </View>
+              <Text style={styles.cargoName} numberOfLines={2}>
+                {text(detail?.cargoName)}
+              </Text>
+            </View>
+            <View style={styles.cargoMetrics}>
+              <View style={styles.cargoMetric}>
+                <Text style={styles.cargoMetricLabel}>数量</Text>
+                <Text style={styles.cargoMetricValue}>{text(detail?.cargoQuantity)}</Text>
+              </View>
+              <View style={styles.cargoMetric}>
+                <Text style={styles.cargoMetricLabel}>重量</Text>
+                <Text style={styles.cargoMetricValue}>
+                  {detail?.cargoWeight == null || detail?.cargoWeight === ""
+                    ? "—"
+                    : `${detail.cargoWeight} kg`}
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -225,17 +238,17 @@ export function WaybillDetailScreen({ navigation, route }: Props) {
               <TimelineItem
                 label="创建时间"
                 value={text(detail?.createTime)}
-                done={Boolean(detail?.createTime)}
+                done={!!detail?.createTime}
               />
               <TimelineItem
                 label="实际发车"
                 value={text(detail?.actualShipTime)}
-                done={Boolean(detail?.actualShipTime)}
+                done={!!detail?.actualShipTime}
               />
               <TimelineItem
                 label="实际签收"
                 value={text(detail?.actualReceiveTime)}
-                done={Boolean(detail?.actualReceiveTime)}
+                done={!!detail?.actualReceiveTime}
               />
             </View>
           </View>
@@ -414,11 +427,47 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginBottom: spacing.md,
   },
-  cargoName: {
-    fontSize: ms(15),
-    fontWeight: "600",
-    color: colors.text,
+  cargoHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
     marginBottom: spacing.md,
+  },
+  cargoIcon: {
+    width: s(36),
+    height: s(36),
+    borderRadius: s(10),
+    backgroundColor: colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cargoName: {
+    flex: 1,
+    fontSize: ms(16),
+    fontWeight: "700",
+    color: colors.text,
+    lineHeight: ms(22),
+  },
+  cargoMetrics: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  cargoMetric: {
+    flex: 1,
+    backgroundColor: colors.backgroundSoft,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  cargoMetricLabel: {
+    fontSize: ms(12),
+    color: colors.textMuted,
+    marginBottom: 4,
+  },
+  cargoMetricValue: {
+    fontSize: ms(15),
+    fontWeight: "700",
+    color: colors.text,
   },
   fields: {
     gap: spacing.sm,

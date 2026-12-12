@@ -109,7 +109,7 @@ export default function AddCarrier(props: AddCarrierProps) {
   const [contractForm] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(carrierId) && title.includes("修改")
+  const isEdit = !!carrierId && title.includes("修改")
 
   /**
    * 基础信息表单字段配置

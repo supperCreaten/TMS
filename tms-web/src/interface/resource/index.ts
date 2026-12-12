@@ -133,6 +133,7 @@ export interface DriverDetail {
   driverId?: number | string
   driverNo?: string
   driverName?: string
+  driverType?: string
   idCardNo?: string
   gender?: string
   phone?: string
@@ -150,6 +151,12 @@ export interface DriverDetail {
   idCardBackUrl?: string
   licenseFrontUrl?: string
   licenseBackUrl?: string
+  certStatus?: string
+  certStatusText?: string
+  certRejectReason?: string
+  certSubmitTime?: string
+  certAuditTime?: string
+  certAuditBy?: string
   status?: string | number
   remark?: string
 }
@@ -158,6 +165,7 @@ export interface DriverRow {
   driverId: string | number
   driverNo?: string
   driverName?: string
+  driverType?: string
   phone?: string
   gender?: string
   licenseType?: string
@@ -166,6 +174,8 @@ export interface DriverRow {
   carrierName?: string
   companyId?: number | string
   companyName?: string
+  certStatus?: string
+  certStatusText?: string
   status?: string | number
   statusText?: string
   createTime?: string
@@ -198,7 +208,7 @@ export interface AddDriverProps {
 export interface DriverDetailDialogProps {
   visible: boolean
   driverId: string | number
-  onClose: () => void
+  onClose: (changed?: boolean) => void
 }
 
 /** 车辆详情 */
@@ -224,6 +234,10 @@ export interface VehicleDetail {
   companyId?: number | string
   companyName?: string
   vehiclePhotoUrl?: string
+  /** 道路运输证/营运证主证 */
+  roadPermitUrl?: string
+  /** 道路运输证/营运证副证 */
+  roadPermitBackUrl?: string
   status?: string | number
   remark?: string
 }

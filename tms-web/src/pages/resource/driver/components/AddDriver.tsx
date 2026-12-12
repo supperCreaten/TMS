@@ -31,7 +31,7 @@ export default function AddDriver(props: AddDriverProps) {
   const [credentialForm] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(driverId)
+  const isEdit = !!driverId
 
   /**
    * 基础信息表单字段配置

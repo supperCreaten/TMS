@@ -6,6 +6,8 @@ export type SessionUser = {
   account?: string;
   userName?: string;
   phone?: string;
+  email?: string;
+  sex?: string;
   avatar?: string;
   fullAvatar?: string;
   /** social=社会司机；company=公司自有；无档案时 App 按 company 处理 */

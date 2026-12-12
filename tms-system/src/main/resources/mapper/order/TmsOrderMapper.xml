@@ -181,6 +181,26 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				OR concat_ws('/', o.destination_province_text, o.destination_city_text, o.destination_district_text) like concat('%', #{destination}, '%')
 			)
 		</if>
+		<if test="cargoType != null and cargoType != ''">
+			AND EXISTS (
+				SELECT 1 FROM tms_order_cargo oc
+				WHERE oc.order_id = o.order_id
+				  AND oc.is_del = '0'
+				  AND oc.cargo_type = #{cargoType}
+			)
+		</if>
+		<if test="reqVehicleLength != null and reqVehicleLength != ''">
+			AND EXISTS (
+				SELECT 1 FROM tms_order_cargo oc
+				WHERE oc.order_id = o.order_id
+				  AND oc.is_del = '0'
+				  AND (
+					oc.req_vehicle_length = #{reqVehicleLength}
+					OR REPLACE(oc.req_vehicle_length, '米', 'm') = REPLACE(#{reqVehicleLength}, '米', 'm')
+					OR REPLACE(oc.req_vehicle_length, 'm', '米') = REPLACE(#{reqVehicleLength}, 'm', '米')
+				  )
+			)
+		</if>
 		<if test="beginOrderTime != null">
 			AND o.create_time &gt;= #{beginOrderTime}
 		</if>
@@ -188,15 +208,29 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			AND o.create_time &lt; date_add(#{endOrderTime}, interval 1 day)
 		</if>
 		order by
-			case o.order_status
-				when 'accepted' then 0
-				when 'open_for_grab' then 1
-				when 'pending_depart' then 2
-				when 'in_transit' then 3
-				else 4
-			end asc,
-			o.order_status asc,
-			COALESCE(o.grab_publish_time, o.create_time) desc
+		<choose>
+			<when test="quoteSort != null and quoteSort == 'asc'">
+				(o.grab_quote IS NULL) asc,
+				o.grab_quote asc,
+				COALESCE(o.grab_publish_time, o.create_time) desc
+			</when>
+			<when test="quoteSort != null and quoteSort == 'desc'">
+				(o.grab_quote IS NULL) asc,
+				o.grab_quote desc,
+				COALESCE(o.grab_publish_time, o.create_time) desc
+			</when>
+			<otherwise>
+				case o.order_status
+					when 'accepted' then 0
+					when 'open_for_grab' then 1
+					when 'pending_depart' then 2
+					when 'in_transit' then 3
+					else 4
+				end asc,
+				o.order_status asc,
+				COALESCE(o.grab_publish_time, o.create_time) desc
+			</otherwise>
+		</choose>
 	</select>
 
 	<select id="selectOrderById" parameterType="Long" resultMap="TmsOrderVoResult">

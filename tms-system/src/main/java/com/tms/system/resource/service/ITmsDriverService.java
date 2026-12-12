@@ -3,6 +3,8 @@ package com.tms.system.resource.service;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 import com.tms.common.utils.poi.ExcelImportCommitResult;
+import com.tms.system.resource.domain.dto.TmsDriverCertAuditReq;
+import com.tms.system.resource.domain.dto.TmsDriverCertSubmitReq;
 import com.tms.system.resource.domain.dto.TmsDriverQuery;
 import com.tms.system.resource.domain.dto.TmsDriverSaveReq;
 import com.tms.system.resource.domain.vo.TmsDriverVo;
@@ -92,4 +94,25 @@ public interface ITmsDriverService {
      * @return 导入结果
      */
     ExcelImportCommitResult importDriver(MultipartFile file, boolean partialCommit, String operName);
+
+    /**
+     * 社会司机提交资质认证（证件 + 车辆）
+     *
+     * @param req 认证资料
+     */
+    void submitCert(TmsDriverCertSubmitReq req);
+
+    /**
+     * 审核通过资质认证
+     *
+     * @param driverId 司机ID
+     */
+    void approveCert(Long driverId);
+
+    /**
+     * 驳回资质认证
+     *
+     * @param req 含司机ID与驳回原因
+     */
+    void rejectCert(TmsDriverCertAuditReq req);
 }

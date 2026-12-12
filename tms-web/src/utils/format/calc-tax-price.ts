@@ -25,7 +25,8 @@ function isEmpty(value: unknown): boolean {
   if (value == null || value === "") return true;
   const str = `${value}`;
   if (str.endsWith(".")) return true;
-  return Number.isNaN(Number(str));
+  const n = +str;
+  return n !== n;
 }
 
 export type TaxPriceCalcResult = {

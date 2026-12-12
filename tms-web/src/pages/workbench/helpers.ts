@@ -13,13 +13,13 @@ import type {
 } from "./types"
 
 export function formatCount(value: number) {
-  if (!Number.isFinite(value)) return "0"
+  if (!isFinite(value)) return "0"
   if (value >= 10000) return `${(value / 10000).toFixed(value >= 100000 ? 0 : 1)}万`
   return value.toLocaleString("zh-CN")
 }
 
 export function formatAmount(value: number) {
-  if (!Number.isFinite(value) || value <= 0) return "¥0"
+  if (!isFinite(value) || value <= 0) return "¥0"
   if (value >= 10000) return `¥${(value / 10000).toFixed(value >= 100000 ? 0 : 1)}万`
   return `¥${value.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`
 }
@@ -115,8 +115,8 @@ export const EMPTY_CAPACITY: CapacityStats = {
 
 /** 发车时间 + 运输时限 → 预计送达 */
 export function estimateArriveText(row: TabulationRow) {
-  const hours = Number(row.transportLimitHours)
-  if (!row.actualShipTime || !Number.isFinite(hours) || hours <= 0) return "-"
+  const hours = +row.transportLimitHours
+  if (!row.actualShipTime || !isFinite(hours) || hours <= 0) return "-"
   return dayjs(row.actualShipTime).add(hours, "hour").format("MM-DD HH:mm")
 }
 

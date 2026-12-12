@@ -15,12 +15,3 @@ export class ApiError extends Error {
     this.code = code
   }
 }
-export interface ResponseResult<T = unknown> {
-  code: number
-  success?: boolean
-  msg?: string
-  msgId?: string
-  data: {
-    rows: T
-  }
-}

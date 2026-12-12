@@ -1,4 +1,5 @@
 import { ApiError } from "../../interface"
+import { useLoadingStore } from "../../store/loadingStore"
 import {
   HttpClientOptions,
   HttpMethod,
@@ -86,6 +87,7 @@ export class HttpClient {
     const merged: HttpRequestConfig = {
       method: "GET",
       auth: true,
+      showLoading: true,
       timeout: this.defaults.timeout,
       credentials: this.defaults.credentials,
       ...config,
@@ -94,6 +96,11 @@ export class HttpClient {
     }
 
     const finalConfig = (await this.interceptors.request.dispatch(merged)) as HttpRequestConfig
+    const showLoading = finalConfig.showLoading !== false
+    if (showLoading) {
+      useLoadingStore.getState().begin()
+    }
+
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), finalConfig.timeout ?? this.defaults.timeout)
 
@@ -124,16 +131,28 @@ export class HttpClient {
       const aborted =
         error instanceof Error &&
         (error.name === "AbortError" || error.message.includes("aborted"))
-      return this.interceptors.response.dispatch(
-        Promise.reject(
-          new ApiError(aborted ? "请求超时，请稍后重试" : "网络异常，请检查后端是否启动及 API 地址配置"),
-        ),
-      ) as Promise<T>
+      try {
+        return (await this.interceptors.response.dispatch(
+          Promise.reject(
+            new ApiError(aborted ? "请求超时，请稍后重试" : "网络异常，请检查后端是否启动及 API 地址配置"),
+          ),
+        )) as T
+      } finally {
+        if (showLoading) {
+          useLoadingStore.getState().end()
+        }
+      }
     } finally {
       clearTimeout(timer)
     }
 
-    return this.interceptors.response.dispatch(httpResponse) as Promise<T>
+    try {
+      return (await this.interceptors.response.dispatch(httpResponse)) as T
+    } finally {
+      if (showLoading) {
+        useLoadingStore.getState().end()
+      }
+    }
   }
 
   private send<T>(method: HttpMethod, url: string, data?: unknown, config?: HttpRequestOptions) {

@@ -96,7 +96,7 @@ export default function AddDict(props: AddDictProps) {
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(dictId)
+  const isEdit = !!dictId
 
   /**
    * 字典主表和字典项字段。字典项用动态行，避免再开一层表格请求。

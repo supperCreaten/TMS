@@ -57,8 +57,8 @@ function toCountMap(info?: Record<string, string>, fallbackTotal?: number) {
   const out: Record<string, number> = {}
   if (info) {
     for (const [key, raw] of Object.entries(info)) {
-      const n = Number(raw)
-      out[key] = Number.isFinite(n) ? n : 0
+      const n = +raw
+      out[key] = isFinite(n) ? n : 0
     }
   }
   if (out.all == null && fallbackTotal != null) out.all = fallbackTotal
@@ -76,7 +76,7 @@ async function settled<T>(promise: Promise<T>): Promise<T | undefined> {
 function buildRank(rows: TabulationRow[], field: "plateNo" | "driverName", top = 6): RankItem[] {
   const map = new Map<string, number>()
   for (const row of rows) {
-    const name = String(row[field] ?? "").trim()
+    const name = `${row[field] ?? ""}`.trim()
     if (!name) continue
     map.set(name, (map.get(name) ?? 0) + 1)
   }
@@ -88,8 +88,8 @@ function buildRank(rows: TabulationRow[], field: "plateNo" | "driverName", top =
 
 function sumContractAmount(rows: ConsignmentRow[]) {
   return rows.reduce((sum, row) => {
-    const n = Number(row.contractAmount)
-    return sum + (Number.isFinite(n) ? n : 0)
+    const n = +row.contractAmount
+    return sum + (isFinite(n) ? n : 0)
   }, 0)
 }
 

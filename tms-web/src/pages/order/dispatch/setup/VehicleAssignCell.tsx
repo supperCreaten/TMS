@@ -88,7 +88,7 @@ export const VehicleAssignCell = memo(function VehicleAssignCell(props: VehicleA
     return [row.vehicleType, row.vehicleLength, `${row.vehicleId}`]
   }, [row.vehicleId, row.vehicleType, row.vehicleLength])
 
-  const needPickDriver = Boolean(row.vehicleId) && (row.driverId == null || row.driverId === "")
+  const needPickDriver = !!row.vehicleId && (row.driverId == null || row.driverId === "")
 
   return (
     <div className="dispatch-setup__assign-cell">

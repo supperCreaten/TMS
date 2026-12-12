@@ -29,7 +29,7 @@ const STATUS_ACCENT: Record<NonNullable<TagProps["theme"]>, string> = {
 
 function text(value: TabulationRow[keyof TabulationRow]) {
   if (value == null || value === "") return "—"
-  return String(value)
+  return `${value}`
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
@@ -179,7 +179,7 @@ export default function RelatedWaybillsDialog(props: RelatedWaybillsDialogProps)
           ) : (
             <ul className="related-waybill-dialog__list">
               {rows.map((row) => (
-                <WaybillCard key={String(row.waybillId)} row={row} onOpenDetail={setDetailTarget} />
+                <WaybillCard key={`${row.waybillId}`} row={row} onOpenDetail={setDetailTarget} />
               ))}
             </ul>
           )}

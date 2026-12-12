@@ -145,7 +145,7 @@ export default function UserPage() {
    * @returns TDesign Tree keys 配置
    */
   const treeKeys = useMemo(() => ({ label: "deptName", value: "deptId", children: "children" }), [])
-  const isDeptSearch = Boolean(deptKeyword.trim())
+  const isDeptSearch = !!deptKeyword.trim()
 
   /**
    * 按关键词加载完整树或根级懒加载树，并更新展开键。

@@ -58,7 +58,7 @@ function MoreActions(props: MoreActionsProps) {
 
   /** 按 maxVisible 拆分为行内展示与「更多」菜单项 */
   const { inlineItems, moreItems } = useMemo(() => {
-    const limit = Number.isFinite(maxVisible) ? Math.max(0, maxVisible) : visibleItems.length
+    const limit = isFinite(maxVisible) ? Math.max(0, maxVisible) : visibleItems.length
     if (limit >= visibleItems.length) {
       return { inlineItems: visibleItems, moreItems: [] as MoreActionItem[] }
     }

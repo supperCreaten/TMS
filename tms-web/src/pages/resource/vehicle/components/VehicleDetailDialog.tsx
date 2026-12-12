@@ -71,10 +71,22 @@ export default function VehicleDetailDialog(props: VehicleDetailDialogProps) {
   const otherFormConfig = useMemo(
     (): FormConfig[] => [
       {
-        label: "车辆照片",
+        label: "车辆/行驶证",
         name: "vehiclePhotoUrl",
-        colProps: { span: 12 },
-        component: <FileUrlUpload theme="image" tip="车辆照片" disabled />,
+        colProps: { span: 6 },
+        component: <FileUrlUpload theme="image" tip="车辆照片/行驶证" disabled />,
+      },
+      {
+        label: "营运证主证",
+        name: "roadPermitUrl",
+        colProps: { span: 6 },
+        component: <FileUrlUpload theme="image" tip="道路运输证主证" disabled />,
+      },
+      {
+        label: "营运证副证",
+        name: "roadPermitBackUrl",
+        colProps: { span: 6 },
+        component: <FileUrlUpload theme="image" tip="道路运输证副证" disabled />,
       },
     ],
     [],

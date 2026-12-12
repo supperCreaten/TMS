@@ -28,7 +28,7 @@ export const EMPTY_ONLINE: OnlineStats = {
   peakHour: "—",
   peakHourCount: 0,
   hourBuckets: Array.from({ length: 24 }, (_, hour) => ({
-    name: `${String(hour).padStart(2, "0")}:00`,
+    name: `${`${hour}`.padStart(2, "0")}:00`,
     value: 0,
   })),
   dayBuckets: [],

@@ -1,10 +1,10 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StyleSheet } from 'react-native';
-import { HomeScreen } from '../screens/home/HomeScreen';
-import { MessageScreen } from '../screens/message/MessageScreen';
-import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { colors } from '../theme';
 import { AppTabBar } from './AppTabBar';
+import { HomeNavigator } from './HomeNavigator';
+import { MessageNavigator } from './MessageNavigator';
+import { ProfileNavigator } from './ProfileNavigator';
 import { WaybillNavigator } from './WaybillNavigator';
 import { MainTabParamList } from '../interface';
 
@@ -22,10 +22,10 @@ export function MainTabNavigator() {
         sceneStyle: styles.scene,
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Home" component={HomeNavigator} />
       <Tab.Screen name="Waybill" component={WaybillNavigator} />
-      <Tab.Screen name="Message" component={MessageScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="Message" component={MessageNavigator} />
+      <Tab.Screen name="Profile" component={ProfileNavigator} />
     </Tab.Navigator>
   );
 }

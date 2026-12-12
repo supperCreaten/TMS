@@ -17,7 +17,7 @@ export function markLazyChildren<T extends Record<string, unknown>>(
   return list.map((item) => {
     const id = item[idKey]
     const nested = item[childrenKey]
-    const hasChildren = Boolean(item[hasChildrenKey])
+    const hasChildren = !!item[hasChildrenKey]
     const next: Record<string, unknown> = {
       ...item,
       [idKey]: (id != null && `${id}`) || id,

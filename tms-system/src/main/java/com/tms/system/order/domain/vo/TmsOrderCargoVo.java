@@ -50,4 +50,7 @@ public class TmsOrderCargoVo {
     /** 需求车长 */
     private String reqVehicleLength;
 
+    /** 货物条数（汇总查询时） */
+    private Integer cargoCount;
+
 }

@@ -85,7 +85,7 @@ export default function BasicDialog(props: BasicDialogProps) {
             <Button variant="outline" onClick={handleCancel}>
               {cancelText}
             </Button>
-            <Button theme="primary" loading={Boolean(confirmLoading)} onClick={(e) => void handleConfirm(e)}>
+            <Button theme="primary" loading={!!confirmLoading} onClick={(e) => void handleConfirm(e)}>
               {confirmText}
             </Button>
           </div>

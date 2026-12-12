@@ -18,6 +18,12 @@ public class TmsDriverQuery {
     /** 状态 */
     private String status;
 
+    /** 司机类型 social/company */
+    private String driverType;
+
+    /** 资质认证状态 none/pending/approved/rejected */
+    private String certStatus;
+
     /**
      * 为 true 时排除已有待发车、运输中运单的司机。
      * 仅调度选本趟司机时传入。

@@ -122,8 +122,8 @@ function sumCargoField(rows: CargoRow[], field: "quantity" | "weight") {
   return rows.reduce((acc, row) => {
     const raw = row[field]
     if (raw == null || raw === "") return acc
-    const n = Number(raw)
-    if (!Number.isFinite(n)) return acc
+    const n = +raw
+    if (!isFinite(n)) return acc
     return NP.plus(acc, n)
   }, 0)
 }
@@ -149,7 +149,7 @@ export function calcCargoTotals(rows: CargoRow[]): CargoTotals {
  * @returns 展示用字符串
  */
 export function formatCargoTotal(value: number, decimalPlaces?: number) {
-  if (!Number.isFinite(value) || value === 0) return "0"
+  if (!isFinite(value) || value === 0) return "0"
   if (decimalPlaces == null) return `${NP.round(value, 0)}`
   const text = trimTrailingZeros(NP.round(value, decimalPlaces).toFixed(decimalPlaces))
   return text || "0"

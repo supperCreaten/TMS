@@ -103,9 +103,19 @@ public class TmsVehicleVo {
     private String companyName;
 
     /**
-     * 车辆照片
+     * 车辆照片 / 行驶证正页
      */
     private String vehiclePhotoUrl;
+
+    /**
+     * 道路运输证（营运证）主证
+     */
+    private String roadPermitUrl;
+
+    /**
+     * 道路运输证（营运证）副证
+     */
+    private String roadPermitBackUrl;
 
     @Excel(name = "状态", readConverterExp = "0=启用,1=停用", sort = 16)
     /** 状态 */

@@ -129,7 +129,7 @@ export default function AddCustomer(props: AddCustomerProps) {
   const [financeForm] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const isEdit = Boolean(customerId) && title.includes("修改")
+  const isEdit = !!customerId && title.includes("修改")
 
   /**
    * 基础信息表单字段配置

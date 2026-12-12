@@ -12,10 +12,13 @@ import TableSection from "@/components/TableSection"
 import type { DriverDetailDialogState, DriverDialogState, DriverRow, FormConfig } from "@/interface"
 import { showMessage } from "@/utils/methods"
 import {
+  DRIVER_CERT_STATUS_OPTIONS,
   DRIVER_STATUS_OPTIONS,
+  DRIVER_TYPE_OPTIONS,
   LICENSE_TYPE_OPTIONS,
   buildCreateTimeSearchParams,
   downloadBlob,
+  getDriverCertStatusTagTheme,
   getDriverStatusTagTheme,
 } from "../constants"
 import AddDriver from "./components/AddDriver"
@@ -44,6 +47,16 @@ export default function ResourceDriver() {
         label: "驾照类型",
         name: "licenseType",
         component: <Select clearable options={LICENSE_TYPE_OPTIONS} placeholder="全部" />,
+      },
+      {
+        label: "司机类型",
+        name: "driverType",
+        component: <Select clearable options={DRIVER_TYPE_OPTIONS} placeholder="全部" />,
+      },
+      {
+        label: "认证状态",
+        name: "certStatus",
+        component: <Select clearable options={DRIVER_CERT_STATUS_OPTIONS} placeholder="全部" />,
       },
       {
         label: "司机状态",
@@ -109,6 +122,27 @@ export default function ResourceDriver() {
       { title: "家庭住址", colKey: "address", width: 220, align: "center", ellipsis: true },
       { title: "公司名称", colKey: "companyName", width: 180, align: "center", ellipsis: true },
       {
+        title: "司机类型",
+        colKey: "driverType",
+        width: 100,
+        align: "center",
+        cell: ({ row }) =>
+          row.driverType === "social" ? "社会" : row.driverType === "company" ? "公司" : "-",
+      },
+      {
+        title: "认证状态",
+        colKey: "certStatus",
+        width: 100,
+        align: "center",
+        cell: ({ row }) => (
+          <Tag theme={getDriverCertStatusTagTheme(row.certStatus)} variant="light">
+            {row.certStatusText ??
+              DRIVER_CERT_STATUS_OPTIONS.find((item) => item.value === row.certStatus)?.label ??
+              "-"}
+          </Tag>
+        ),
+      },
+      {
         title: "状态",
         colKey: "status",
         width: 90,
@@ -126,7 +160,7 @@ export default function ResourceDriver() {
       {
         title: "操作",
         colKey: "operation",
-        width: 200,
+        width: 220,
         align: "center",
         fixed: "right",
         cell: ({ row }) => (
@@ -267,7 +301,10 @@ export default function ResourceDriver() {
           <DriverDetailDialog
             visible={detailDialog.visible}
             driverId={detailDialog.driverId}
-            onClose={() => setDetailDialog({ visible: false })}
+            onClose={(changed) => {
+              setDetailDialog({ visible: false })
+              if (changed) void tableRef.current?.refresh()
+            }}
           />
         ) : null}
         {importVisible ? (

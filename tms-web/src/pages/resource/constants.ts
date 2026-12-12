@@ -72,6 +72,30 @@ export function resolveCompanyFields(
   }
 }
 
+/** 司机类型 */
+export const DRIVER_TYPE_OPTIONS = [
+  { label: "社会司机", value: "social" },
+  { label: "公司司机", value: "company" },
+]
+
+/** 资质认证状态 */
+export const DRIVER_CERT_STATUS_OPTIONS = [
+  { label: "未提交", value: "none" },
+  { label: "待审核", value: "pending" },
+  { label: "已通过", value: "approved" },
+  { label: "已驳回", value: "rejected" },
+]
+
+/** 认证状态 Tag 主题 */
+export function getDriverCertStatusTagTheme(
+  status?: string | null,
+): "default" | "warning" | "success" | "danger" {
+  if (status === "pending") return "warning"
+  if (status === "approved") return "success"
+  if (status === "rejected") return "danger"
+  return "default"
+}
+
 /** 司机状态（与后端 DriverStatusEnum 一致，0 为空闲，可派车） */
 export const DRIVER_STATUS_OPTIONS = [
   { label: "空闲", value: "0" },

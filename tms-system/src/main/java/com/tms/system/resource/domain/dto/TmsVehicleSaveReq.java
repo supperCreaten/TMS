@@ -75,8 +75,14 @@ public class TmsVehicleSaveReq extends BaseEntity {
     /** 所属公司名称 */
     private String companyName;
 
-    /** 车辆照片 */
+    /** 车辆照片 / 行驶证正页 */
     private String vehiclePhotoUrl;
+
+    /** 道路运输证（营运证）主证 */
+    private String roadPermitUrl;
+
+    /** 道路运输证（营运证）副证 */
+    private String roadPermitBackUrl;
 
     /** 状态（0启用 1停用） */
     private String status;

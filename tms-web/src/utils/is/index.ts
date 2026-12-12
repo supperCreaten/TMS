@@ -5,7 +5,7 @@
  * @returns 为 number 且非 NaN/Infinity 时为 true
  */
 export function isNumber(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value);
+  return typeof value === "number" && isFinite(value);
 }
 
 /**

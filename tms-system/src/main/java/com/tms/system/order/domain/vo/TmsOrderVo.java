@@ -103,6 +103,15 @@ public class TmsOrderVo extends BaseEntity {
     /** 货物名称摘要（首条货物名，列表展示用） */
     private String cargoName;
 
+    /** 需求车型摘要（列表展示，取自货物首行） */
+    private String reqVehicleType;
+
+    /** 需求车长摘要（列表展示，取自货物首行） */
+    private String reqVehicleLength;
+
+    /** 货物条数（列表摘要） */
+    private Integer cargoCount;
+
     /**
      * 发货人
      */

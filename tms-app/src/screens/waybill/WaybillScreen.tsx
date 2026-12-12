@@ -87,11 +87,11 @@ function routeRegion(originText?: string[]) {
 
 function formatCargoWeight(weight?: number | string) {
   if (weight == null || weight === "") return "—"
-  const n = Number(weight)
-  if (!Number.isFinite(n)) return `${weight}`
+  const n = +weight
+  if (n !== n || Math.abs(n) === Infinity) return `${weight}`
   if (n >= 1000) {
     const tons = n / 1000
-    return `${Number.isInteger(tons) ? tons : tons.toFixed(1)}吨`
+    return `${Math.floor(tons) === tons ? tons : tons.toFixed(1)}吨`
   }
   return `${n} kg`
 }
@@ -99,11 +99,11 @@ function formatCargoWeight(weight?: number | string) {
 function formatTimeLine(value?: string, suffix = "") {
   if (!value) return "—"
   const d = new Date(value.replace(/-/g, "/"))
-  if (Number.isNaN(d.getTime())) return `${value}${suffix ? ` ${suffix}` : ""}`
+  if (d.getTime() !== d.getTime()) return `${value}${suffix ? ` ${suffix}` : ""}`
   const month = d.getMonth() + 1
   const day = d.getDate()
-  const hh = String(d.getHours()).padStart(2, "0")
-  const mm = String(d.getMinutes()).padStart(2, "0")
+  const hh = `${d.getHours()}`.padStart(2, "0")
+  const mm = `${d.getMinutes()}`.padStart(2, "0")
   const period = d.getHours() < 12 ? "上午" : "下午"
   return `${month}月${day}日${period} ${hh}:${mm}${suffix ? ` ${suffix}` : ""}`
 }
@@ -111,9 +111,9 @@ function formatTimeLine(value?: string, suffix = "") {
 /** 里程展示：260 km / — */
 function formatMileage(value?: number | string) {
   if (value == null || value === "") return "—"
-  const n = Number(value)
-  if (!Number.isFinite(n)) return `${value} km`
-  return `${Number.isInteger(n) ? n : Number(n.toFixed(1))} km`
+  const n = +value
+  if (n !== n || Math.abs(n) === Infinity) return `${value} km`
+  return `${Math.floor(n) === n ? n : +n.toFixed(1)} km`
 }
 
 const WaybillCard = memo(function WaybillCard({
@@ -456,7 +456,7 @@ export function WaybillScreen({ navigation }: Props) {
 
   const onDepart = useCallback(
     async (item: WaybillItem) => {
-      const id = String(item.waybillId)
+      const id = `${item.waybillId}`
       if (departingId) return
       setDepartingId(id)
       try {
@@ -477,7 +477,7 @@ export function WaybillScreen({ navigation }: Props) {
       filter === "active" ? (
         <ActiveWaybillCard
           item={item}
-          departing={departingId === String(item.waybillId)}
+          departing={departingId === `${item.waybillId}`}
           onPress={onPressCard}
           onDepart={onDepart}
         />
@@ -487,7 +487,7 @@ export function WaybillScreen({ navigation }: Props) {
     [filter, departingId, onPressCard, onDepart],
   )
 
-  const keyExtractor = useCallback((item: WaybillItem) => String(item.waybillId), [])
+  const keyExtractor = useCallback((item: WaybillItem) => `${item.waybillId}`, [])
 
   const ListEmpty = (
     <View style={styles.emptyWrap}>

@@ -339,7 +339,7 @@ export default function TabulationList() {
             value={activeTab}
             list={tabList}
             ariaLabel="运单状态筛选"
-            onChange={(value) => setActiveTab(String(value))}
+            onChange={(value) => setActiveTab(`${value}`)}
           />
         </TableSection.ToolbarLeft>
         <TableSection.ToolbarRight>

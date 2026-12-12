@@ -153,13 +153,27 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         BigDecimal totalQuantity = BigDecimal.ZERO;
         BigDecimal totalWeight = BigDecimal.ZERO;
         String cargoType = null;
+        String cargoName = null;
+        String reqVehicleType = null;
+        String reqVehicleLength = null;
+        int cargoCount = 0;
         if (cargoList != null) {
             for (TmsOrderCargoVo cargo : cargoList) {
                 if (cargo == null) {
                     continue;
                 }
+                cargoCount++;
+                if (cargoName == null) {
+                    cargoName = cargo.getCargoName();
+                }
                 if (cargoType == null) {
                     cargoType = cargo.getCargoType();
+                }
+                if (reqVehicleType == null) {
+                    reqVehicleType = cargo.getReqVehicleType();
+                }
+                if (reqVehicleLength == null) {
+                    reqVehicleLength = cargo.getReqVehicleLength();
                 }
                 if (cargo.getQuantity() != null) {
                     totalQuantity = totalQuantity.add(cargo.getQuantity());
@@ -172,6 +186,10 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         order.setTotalQuantity(totalQuantity);
         order.setTotalWeight(totalWeight);
         order.setCargoType(cargoType);
+        order.setCargoName(cargoName);
+        order.setReqVehicleType(reqVehicleType);
+        order.setReqVehicleLength(reqVehicleLength);
+        order.setCargoCount(cargoCount);
     }
 
     /**
@@ -206,6 +224,9 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             order.setTotalWeight(agg.getWeight() != null ? agg.getWeight() : BigDecimal.ZERO);
             order.setCargoType(agg.getCargoType());
             order.setCargoName(agg.getCargoName());
+            order.setReqVehicleType(agg.getReqVehicleType());
+            order.setReqVehicleLength(agg.getReqVehicleLength());
+            order.setCargoCount(agg.getCargoCount());
         }
     }
 
@@ -656,6 +677,38 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
+     * 货源大厅详情（仅待抢单）
+     */
+    @Override
+    public TmsOrderVo selectHallOrderById(Long orderId) {
+        if (orderId == null) {
+            throw new ServiceException("订单ID不能为空");
+        }
+        TmsOrderVo order = selectOrderById(orderId);
+        if (order == null) {
+            throw new ServiceException("货源不存在");
+        }
+        if (!OrderStatus.OPEN_FOR_GRAB.getCode().equals(order.getOrderStatus())) {
+            throw new ServiceException("该货源已不可抢单");
+        }
+        // 抢单前脱敏联系电话
+        order.setSenderPhone(maskPhone(order.getSenderPhone()));
+        order.setReceiverPhone(maskPhone(order.getReceiverPhone()));
+        return order;
+    }
+
+    private static String maskPhone(String phone) {
+        if (phone == null || phone.isEmpty()) {
+            return phone;
+        }
+        String digits = phone.trim();
+        if (digits.length() < 7) {
+            return "****";
+        }
+        return digits.substring(0, 3) + "****" + digits.substring(digits.length() - 4);
+    }
+
+    /**
      * 司机抢单
      */
     @Override
@@ -668,6 +721,9 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         }
         if (!"social".equals(driver.getDriverType())) {
             throw new ServiceException("仅社会司机可抢单");
+        }
+        if (!"approved".equals(driver.getCertStatus())) {
+            throw new ServiceException("请先完成资质认证并通过审核后再抢单");
         }
         if (driver.getUserId() == null) {
             throw new ServiceException("司机未绑定登录账号");

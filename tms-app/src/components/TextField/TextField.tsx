@@ -21,7 +21,7 @@ function TextFieldComponent({
   style,
   ...rest
 }: Props) {
-  const [hidden, setHidden] = useState(Boolean(secureTextEntry));
+  const [hidden, setHidden] = useState(!!secureTextEntry);
 
   return (
     <View style={styles.wrap}>

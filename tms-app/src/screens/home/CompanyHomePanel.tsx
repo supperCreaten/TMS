@@ -1,5 +1,7 @@
 import { Ionicons } from "@expo/vector-icons"
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs"
+import { CompositeNavigationProp } from "@react-navigation/native"
+import { NativeStackNavigationProp } from "@react-navigation/native-stack"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import {
   ActivityIndicator,
@@ -14,6 +16,7 @@ import { departMyWaybill, queryMyWaybills } from "../../api/waybill"
 import {
   getWaybillStatusColor,
   getWaybillStatusLabel,
+  HomeStackParamList,
   MainTabParamList,
   WaybillItem,
   WaybillStatus,
@@ -22,7 +25,10 @@ import { colors, radius, spacing, s, ms } from "../../theme"
 import { showError, showInfo, showSuccess } from "../../utils/toast"
 
 type Props = {
-  navigation: BottomTabNavigationProp<MainTabParamList, "Home">
+  navigation: CompositeNavigationProp<
+    NativeStackNavigationProp<HomeStackParamList, "HomeMain">,
+    BottomTabNavigationProp<MainTabParamList, "Home">
+  >
   userName?: string
   companyName?: string
 }
@@ -43,7 +49,7 @@ function routeRegion(originText?: string[]) {
 function isSameDay(value?: string) {
   if (!value) return false
   const d = new Date(value.replace(/-/g, "/"))
-  if (Number.isNaN(d.getTime())) return false
+  if (d.getTime() !== d.getTime()) return false
   const now = new Date()
   return (
     d.getFullYear() === now.getFullYear() &&

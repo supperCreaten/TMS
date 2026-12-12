@@ -207,8 +207,8 @@ export default function AvatarCropDialog({
 
   const resetView = (image: HTMLImageElement) => {
     const fit = getCoverZoom(image, 0)
-    const minZ = Number(fit.toFixed(3))
-    const maxZ = Number((fit * 4).toFixed(3))
+    const minZ = +fit.toFixed(3)
+    const maxZ = +(fit * 4).toFixed(3)
     viewRef.current = {
       zoom: minZ,
       minZoom: minZ,
@@ -344,7 +344,7 @@ export default function AvatarCropDialog({
   const changeZoom = (delta: number) => {
     if (!imageRef.current) return
     const view = viewRef.current
-    view.zoom = Number(Math.min(view.maxZoom, Math.max(view.minZoom, view.zoom + delta)).toFixed(3))
+    view.zoom = +Math.min(view.maxZoom, Math.max(view.minZoom, view.zoom + delta)).toFixed(3)
     draw()
   }
 
@@ -353,8 +353,8 @@ export default function AvatarCropDialog({
     const view = viewRef.current
     view.rotate = (view.rotate + delta + 360) % 360
     const fit = getCoverZoom(imageRef.current, view.rotate)
-    view.minZoom = Number(fit.toFixed(3))
-    view.maxZoom = Number((fit * 4).toFixed(3))
+    view.minZoom = +fit.toFixed(3)
+    view.maxZoom = +(fit * 4).toFixed(3)
     if (view.zoom < view.minZoom) view.zoom = view.minZoom
     draw()
   }

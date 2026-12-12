@@ -26,6 +26,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="idCardBackUrl"      column="id_card_back_url"     />
 		<result property="licenseFrontUrl"    column="license_front_url"    />
 		<result property="licenseBackUrl"     column="license_back_url"     />
+		<result property="certStatus"         column="cert_status"          />
+		<result property="certRejectReason"   column="cert_reject_reason"   />
+		<result property="certSubmitTime"     column="cert_submit_time"     />
+		<result property="certAuditTime"      column="cert_audit_time"      />
+		<result property="certAuditBy"        column="cert_audit_by"        />
 		<result property="status"             column="status"               />
 		<result property="remark"             column="remark"               />
 		<result property="createBy"           column="create_by"            />
@@ -38,6 +43,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			d.license_type, d.driving_years, d.emergency_contact, d.emergency_phone,
 			d.carrier_id, ifnull(d.company_name, c.carrier_name) as carrier_name,
 			d.company_id, ifnull(d.company_name, c.carrier_name) as company_name, d.address,
+			d.cert_status, d.cert_reject_reason, d.cert_submit_time, d.cert_audit_time, d.cert_audit_by,
 			d.status, d.remark, d.is_del, d.create_by, d.create_time, d.update_by, d.update_time
 		from tms_driver d
 		left join tms_carrier c on c.carrier_id = d.carrier_id and c.is_del = '0'
@@ -49,6 +55,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			d.carrier_id, ifnull(d.company_name, c.carrier_name) as carrier_name,
 			d.company_id, ifnull(d.company_name, c.carrier_name) as company_name, d.address,
 			d.id_card_front_url, d.id_card_back_url, d.license_front_url, d.license_back_url,
+			d.cert_status, d.cert_reject_reason, d.cert_submit_time, d.cert_audit_time, d.cert_audit_by,
 			d.status, d.remark, d.is_del, d.create_by, d.create_time, d.update_by, d.update_time
 		from tms_driver d
 		left join tms_carrier c on c.carrier_id = d.carrier_id and c.is_del = '0'
@@ -68,6 +75,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="status != null and status != ''">
 			AND d.status = #{status}
+		</if>
+		<if test="driverType != null and driverType != ''">
+			AND d.driver_type = #{driverType}
+		</if>
+		<if test="certStatus != null and certStatus != ''">
+			AND d.cert_status = #{certStatus}
 		</if>
 		<if test="excludeOccupied != null and excludeOccupied">
 			AND NOT EXISTS (
@@ -163,6 +176,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="idCardBackUrl != null and idCardBackUrl != ''">id_card_back_url,</if>
 			<if test="licenseFrontUrl != null and licenseFrontUrl != ''">license_front_url,</if>
 			<if test="licenseBackUrl != null and licenseBackUrl != ''">license_back_url,</if>
+			<if test="certStatus != null and certStatus != ''">cert_status,</if>
+			<if test="certRejectReason != null">cert_reject_reason,</if>
+			<if test="certSubmitTime != null">cert_submit_time,</if>
+			<if test="certAuditTime != null">cert_audit_time,</if>
+			<if test="certAuditBy != null and certAuditBy != ''">cert_audit_by,</if>
 			status,
 			<if test="remark != null and remark != ''">remark,</if>
 			is_del, create_by, update_by, create_time, update_time
@@ -184,6 +202,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="idCardBackUrl != null and idCardBackUrl != ''">#{idCardBackUrl},</if>
 			<if test="licenseFrontUrl != null and licenseFrontUrl != ''">#{licenseFrontUrl},</if>
 			<if test="licenseBackUrl != null and licenseBackUrl != ''">#{licenseBackUrl},</if>
+			<if test="certStatus != null and certStatus != ''">#{certStatus},</if>
+			<if test="certRejectReason != null">#{certRejectReason},</if>
+			<if test="certSubmitTime != null">#{certSubmitTime},</if>
+			<if test="certAuditTime != null">#{certAuditTime},</if>
+			<if test="certAuditBy != null and certAuditBy != ''">#{certAuditBy},</if>
 			#{status},
 			<if test="remark != null and remark != ''">#{remark},</if>
 			'0', #{createBy}, #{updateBy}, sysdate(), sysdate()
@@ -227,6 +250,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			id_card_back_url = #{idCardBackUrl},
 			license_front_url = #{licenseFrontUrl},
 			license_back_url = #{licenseBackUrl},
+			<if test="certStatus != null and certStatus != ''">
+				cert_status = #{certStatus},
+				cert_reject_reason = #{certRejectReason},
+				cert_submit_time = #{certSubmitTime},
+				cert_audit_time = #{certAuditTime},
+				cert_audit_by = #{certAuditBy},
+			</if>
 			<if test="status != null and status != ''">status = #{status},</if>
 			remark = #{remark},
 			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>

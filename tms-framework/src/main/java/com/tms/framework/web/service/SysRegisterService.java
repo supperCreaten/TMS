@@ -155,6 +155,7 @@ public class SysRegisterService implements ISysRegisterService
         req.setEmergencyContact(sysUser.getAccount());
         req.setEmergencyPhone(body.getPhone());
         req.setStatus("0");
+        req.setCertStatus("none");
         req.setRemark("App社会司机注册");
         req.setCreateBy(sysUser.getAccount());
         req.setUpdateBy(sysUser.getAccount());
@@ -193,6 +194,9 @@ public class SysRegisterService implements ISysRegisterService
         req.setLicenseFrontUrl(companyDriver.getLicenseFrontUrl());
         req.setLicenseBackUrl(companyDriver.getLicenseBackUrl());
         req.setStatus(companyDriver.getStatus());
+        req.setCertStatus("approved");
+        req.setCertAuditBy(sysUser.getAccount());
+        req.setCertAuditTime(new java.util.Date());
         req.setRemark(companyDriver.getRemark());
         return driverService.updateDriver(req) > 0 ? "" : "绑定公司司机档案失败";
     }

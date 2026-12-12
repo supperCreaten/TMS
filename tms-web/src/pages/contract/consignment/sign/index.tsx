@@ -126,7 +126,7 @@ export default function ContractSignPage() {
     if (!detail?.cargoList?.length) return []
     return detail.cargoList.map((item, index) => ({
       ...item,
-      id: String(item.cargoId ?? item.id ?? index),
+      id: `${item.cargoId ?? item.id ?? index}`,
     }))
   }, [detail])
 
@@ -219,7 +219,7 @@ export default function ContractSignPage() {
   const fileToBase64 = (file: File) =>
     new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result ?? ""))
+      reader.onload = () => resolve(`${reader.result ?? ""}`)
       reader.onerror = () => reject(new Error("读取印章失败"))
       reader.readAsDataURL(file)
     })

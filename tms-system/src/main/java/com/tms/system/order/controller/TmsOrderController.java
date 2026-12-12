@@ -176,6 +176,15 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
+     * 货源大厅详情（司机端，登录即可）
+     */
+    @Operation(summary = "货源大厅详情")
+    @PostMapping("/hall/queryById/{orderId}")
+    public AjaxResult hallQueryById(@PathVariable("orderId") Long orderId) {
+        return success(orderService.selectHallOrderById(orderId));
+    }
+
+    /**
      * 司机抢单
      */
     @Log(title = "司机抢单", businessType = BusinessType.UPDATE)

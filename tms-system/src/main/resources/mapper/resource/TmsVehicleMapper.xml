@@ -27,13 +27,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="companyId"          column="company_id"           />
 		<result property="companyName"        column="company_name"         />
 		<result property="vehiclePhotoUrl"    column="vehicle_photo_url"    />
+		<result property="roadPermitUrl"      column="road_permit_url"      />
+		<result property="roadPermitBackUrl"  column="road_permit_back_url" />
 		<result property="status"             column="status"               />
 		<result property="remark"             column="remark"               />
 		<result property="createBy"           column="create_by"            />
 		<result property="createTime"         column="create_time"          />
 	</resultMap>
 
-	<!-- 列表轻量字段：不含车辆照片等大字段 -->
+	<!-- 列表字段：含证件 URL，便于 App 资质页回显 -->
 	<sql id="selectVehicleListVo">
 		select v.vehicle_id, v.vehicle_no, v.plate_no, v.vehicle_type, v.vehicle_length,
 			v.rated_passengers, v.vehicle_color, v.vehicle_brand, v.rated_volume, v.rated_weight,
@@ -41,6 +43,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			v.driver_id, d.driver_name, d.phone as driver_phone, d.status as driver_status,
 			v.carrier_id, ifnull(v.company_name, c.carrier_name) as carrier_name,
 			v.company_id, ifnull(v.company_name, c.carrier_name) as company_name,
+			v.vehicle_photo_url, v.road_permit_url, v.road_permit_back_url,
 			v.status, v.remark, v.is_del, v.create_by, v.create_time, v.update_by, v.update_time
 		from tms_vehicle v
 		left join tms_driver d on d.driver_id = v.driver_id and d.is_del = '0'
@@ -53,7 +56,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			v.manufacture_date, v.service_years, v.manufacturer,
 			v.driver_id, d.driver_name, d.phone as driver_phone, d.status as driver_status,
 			v.carrier_id, ifnull(v.company_name, c.carrier_name) as carrier_name,
-			v.company_id, ifnull(v.company_name, c.carrier_name) as company_name, v.vehicle_photo_url,
+			v.company_id, ifnull(v.company_name, c.carrier_name) as company_name,
+			v.vehicle_photo_url, v.road_permit_url, v.road_permit_back_url,
 			v.status, v.remark, v.is_del, v.create_by, v.create_time, v.update_by, v.update_time
 		from tms_vehicle v
 		left join tms_driver d on d.driver_id = v.driver_id and d.is_del = '0'
@@ -124,6 +128,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="companyId != null">company_id,</if>
 			<if test="companyName != null and companyName != ''">company_name,</if>
 			<if test="vehiclePhotoUrl != null and vehiclePhotoUrl != ''">vehicle_photo_url,</if>
+			<if test="roadPermitUrl != null and roadPermitUrl != ''">road_permit_url,</if>
+			<if test="roadPermitBackUrl != null and roadPermitBackUrl != ''">road_permit_back_url,</if>
 			status,
 			<if test="remark != null and remark != ''">remark,</if>
 			is_del, create_by, update_by, create_time, update_time
@@ -142,6 +148,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="companyId != null">#{companyId},</if>
 			<if test="companyName != null and companyName != ''">#{companyName},</if>
 			<if test="vehiclePhotoUrl != null and vehiclePhotoUrl != ''">#{vehiclePhotoUrl},</if>
+			<if test="roadPermitUrl != null and roadPermitUrl != ''">#{roadPermitUrl},</if>
+			<if test="roadPermitBackUrl != null and roadPermitBackUrl != ''">#{roadPermitBackUrl},</if>
 			#{status},
 			<if test="remark != null and remark != ''">#{remark},</if>
 			'0', #{createBy}, #{updateBy}, sysdate(), sysdate()
@@ -185,6 +193,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			company_id = #{companyId},
 			company_name = #{companyName},
 			vehicle_photo_url = #{vehiclePhotoUrl},
+			road_permit_url = #{roadPermitUrl},
+			road_permit_back_url = #{roadPermitBackUrl},
 			<if test="status != null and status != ''">status = #{status},</if>
 			remark = #{remark},
 			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>

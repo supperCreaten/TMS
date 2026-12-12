@@ -91,7 +91,7 @@ export const DonutChart = memo(function DonutChart({
   centerSub,
 }: DonutProps) {
   const { hostRef, chartRef } = useChartHost()
-  const title = centerText ?? String(total)
+  const title = centerText ?? `${total}`
   const sub = centerSub ?? totalLabel
 
   useEffect(() => {
@@ -437,7 +437,7 @@ export const LoginHeatmap = memo(function LoginHeatmap({
   const { hostRef, chartRef } = useChartHost()
   // 自上而下 00 → 23，更接近作息阅读习惯
   const hourLabels = useMemo(
-    () => Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`),
+    () => Array.from({ length: 24 }, (_, hour) => `${`${hour}`.padStart(2, "0")}:00`),
     [],
   )
 
@@ -516,7 +516,7 @@ export const LoginHeatmap = memo(function LoginHeatmap({
           text: ["多", "少"],
           textGap: 6,
           textStyle: { color: "#64748b", fontSize: 11 },
-          formatter: (value: number) => `${Math.round(Number(value))}次`,
+          formatter: (value: number) => `${Math.round(+value)}次`,
           inRange: {
             color: ["#f8fafc", "#bbf7d0", "#34d399", "#059669", "#065f46"],
           },
@@ -531,7 +531,7 @@ export const LoginHeatmap = memo(function LoginHeatmap({
               fontSize: 10,
               formatter: (params: { value?: number[] }) => {
                 const count = params.value?.[2] ?? 0
-                return count > 0 ? String(count) : ""
+                return count > 0 ? `${count}` : ""
               },
             },
             itemStyle: {

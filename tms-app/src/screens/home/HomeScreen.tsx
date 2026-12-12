@@ -1,13 +1,18 @@
 import { BottomTabScreenProps } from "@react-navigation/bottom-tabs"
+import { CompositeScreenProps } from "@react-navigation/native"
+import { NativeStackScreenProps } from "@react-navigation/native-stack"
 import { StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { MainTabParamList } from "../../interface"
+import { HomeStackParamList, MainTabParamList } from "../../interface"
 import { isCompanyDriver, useAuthStore } from "../../store/authStore"
 import { colors } from "../../theme"
 import { CompanyHomePanel } from "./CompanyHomePanel"
 import { SocialHomePanel } from "./SocialHomePanel"
 
-type Props = BottomTabScreenProps<MainTabParamList, "Home">
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<HomeStackParamList, "HomeMain">,
+  BottomTabScreenProps<MainTabParamList, "Home">
+>
 
 export function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets()

@@ -13,6 +13,11 @@ export type HttpRequestConfig = {
   credentials?: RequestCredentials
   /** 为 true 时返回完整业务信封，默认只返回 data */
   rawEnvelope?: boolean
+  /**
+   * 是否展示全局 Loading。
+   * 默认 true；列表/静默刷新等场景传 false，避免与页面内 loading 叠加重闪。
+   */
+  showLoading?: boolean
 }
 
 /** get/delete/post/put/patch 共用配置 */

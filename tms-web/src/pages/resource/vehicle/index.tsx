@@ -3,9 +3,16 @@ import { useSelector } from "react-redux"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, type TableProps } from "tdesign-react"
 import { carrierPageQuery } from "@/api/carrier"
-import { deleteVehicle, exportVehicle, vehiclePageQuery, downloadVehicleImportTemplate, importVehicle } from "@/api/vehicle"
+import {
+  deleteVehicle,
+  exportVehicle,
+  vehiclePageQuery,
+  downloadVehicleImportTemplate,
+  importVehicle,
+} from "@/api/vehicle"
 import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
+import MoreActions from "@/components/MoreActions"
 import PaginationSelect from "@/components/PaginationSelect"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
@@ -14,6 +21,10 @@ import { showMessage } from "@/utils/methods"
 import { VEHICLE_TYPE_OPTIONS, buildCreateTimeSearchParams, downloadBlob } from "../constants"
 import AddVehicle from "./components/AddVehicle"
 import VehicleDetailDialog from "./components/VehicleDetailDialog"
+import TableLink from "@/components/TableLink"
+
+const ACTION_BTN_STYLE = { padding: "0 4px" }
+const ACTION_BTN_PROPS = { size: "small" as const, style: ACTION_BTN_STYLE }
 
 /**
  * 车辆管理列表（详情、增删、导入导出）
@@ -78,7 +89,21 @@ export default function ResourceVehicle() {
   const columns = useMemo<TableProps<VehicleRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
-      { title: "车辆号码", colKey: "plateNo", width: 130, align: "center", fixed: "left", ellipsis: true },
+      {
+        title: "车辆号码",
+        colKey: "plateNo",
+        width: 130,
+        align: "center",
+        ellipsis: true,
+        cell({ row }) {
+          if (!row?.plateNo) return ""
+          return (
+            <TableLink onClick={() => setDetailDialog({ visible: true, vehicleId: row.vehicleId })}>
+              {row?.plateNo}
+            </TableLink>
+          )
+        },
+      },
       { title: "司机姓名", colKey: "driverName", width: 120, align: "center", ellipsis: true },
       { title: "车辆类型", colKey: "vehicleType", width: 120, align: "center", ellipsis: true },
       { title: "车长", colKey: "vehicleLength", width: 100, align: "center" },
@@ -86,40 +111,34 @@ export default function ResourceVehicle() {
       { title: "核载体积", colKey: "ratedVolume", width: 100, align: "center" },
       { title: "核载重量", colKey: "ratedWeight", width: 100, align: "center" },
       { title: "公司名称", colKey: "companyName", width: 180, align: "center", ellipsis: true },
-      { title: "车辆状态", colKey: "statusText", width: 130, align: "center", fixed: "left", ellipsis: true },
+      { title: "车辆状态", colKey: "statusText", width: 130, align: "center", ellipsis: true },
       { title: "创建时间", colKey: "createTime", width: 170, align: "center", ellipsis: true },
       {
         title: "操作",
         colKey: "operation",
-        width: 200,
+        width: 120,
         align: "center",
         fixed: "right",
         cell: ({ row }) => (
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            {permissions.includes("resource:vehicle:detail") && (
-              <Button
-                theme="primary"
-                variant="text"
-                onClick={() => setDetailDialog({ visible: true, vehicleId: row.vehicleId })}
-              >
-                详情
-              </Button>
-            )}
-            {permissions.includes("resource:vehicle:edit") && (
-              <Button
-                theme="primary"
-                variant="text"
-                onClick={() => setDialog({ visible: true, title: "修改车辆", vehicleId: row.vehicleId })}
-              >
-                修改
-              </Button>
-            )}
-            {permissions.includes("resource:vehicle:delete") && (
-              <Button theme="danger" variant="text" onClick={() => handleDelete([row.vehicleId], row.plateNo)}>
-                删除
-              </Button>
-            )}
-          </div>
+          <MoreActions
+            actionButtonProps={ACTION_BTN_PROPS}
+            moreButtonProps={ACTION_BTN_PROPS}
+            items={[
+              {
+                key: "edit",
+                label: "修改",
+                visible: permissions.includes("resource:vehicle:edit"),
+                onClick: () => setDialog({ visible: true, title: "修改车辆", vehicleId: row.vehicleId }),
+              },
+              {
+                key: "delete",
+                label: "删除",
+                theme: "danger",
+                visible: permissions.includes("resource:vehicle:delete"),
+                onClick: () => handleDelete([row.vehicleId], row.plateNo),
+              },
+            ]}
+          />
         ),
       },
     ],
@@ -189,11 +208,7 @@ export default function ResourceVehicle() {
       </TableSection.Header>
       <TableSection.ToolbarRight>
         {permissions.includes("resource:vehicle:add") && (
-          <Button
-            theme="primary"
-            icon={<AddIcon />}
-            onClick={() => setDialog({ visible: true, title: "新增车辆" })}
-          >
+          <Button theme="primary" icon={<AddIcon />} onClick={() => setDialog({ visible: true, title: "新增车辆" })}>
             新增
           </Button>
         )}

@@ -131,28 +131,28 @@ export default function AddDriver(props: AddDriverProps) {
   const credentialFormConfig = useMemo(
     (): FormConfig[] => [
       {
-        label: "身份证",
+        label: "身份证正面",
         name: "idCardFrontUrl",
-        colProps: { span: 6 },
+        colProps: { span: 3 },
         component: <FileUrlUpload theme="image" tip="身份证正面" />,
       },
       {
-        label: " ",
+        label: "身份证反面",
         name: "idCardBackUrl",
-        colProps: { span: 6 },
+        colProps: { span: 3 },
         component: <FileUrlUpload theme="image" tip="身份证反面" />,
       },
       {
-        label: "驾驶证",
+        label: "驾驶证主页",
         name: "licenseFrontUrl",
-        colProps: { span: 6 },
-        component: <FileUrlUpload theme="image" tip="拍摄驾驶证主页" />,
+        colProps: { span: 3 },
+        component: <FileUrlUpload theme="image" tip="驾驶证主页" />,
       },
       {
-        label: " ",
+        label: "驾驶证副页",
         name: "licenseBackUrl",
-        colProps: { span: 6 },
-        component: <FileUrlUpload theme="image" tip="拍摄驾驶证副页" />,
+        colProps: { span: 3 },
+        component: <FileUrlUpload theme="image" tip="驾驶证副页" />,
       },
     ],
     [],
@@ -231,7 +231,7 @@ export default function AddDriver(props: AddDriverProps) {
               form={credentialForm}
               formConfig={credentialFormConfig}
               labelWidth={110}
-              gutter={[16, 0]}
+              gutter={[16, 16]}
               reserveErrorSpace
             />
           </LayoutTitle>

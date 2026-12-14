@@ -3,8 +3,9 @@ type FormValueApi = {
   setFieldsValue: (values: Record<string, unknown>) => void
 }
 
+/** setFormsValues 仅依赖 setFieldsValue */
 export type SetFormValuesEntry = {
-  form: FormValueApi
+  form: Pick<FormValueApi, "setFieldsValue">
   values: object
 }
 
@@ -79,4 +80,15 @@ export function mergeFormValues<T extends object>(
   return forms
     .map((form) => form.getFieldsValue(true))
     .reduce<Record<string, unknown>>((acc, curr) => ({ ...acc, ...curr }), {}) as T
+}
+
+/**
+ * 并行校验多个表单，全部通过返回 true
+ *
+ * @param forms 带 validate 的表单实例列表
+ * @returns 是否全部通过
+ */
+export async function validateForms(forms: Array<{ validate: () => Promise<true | unknown> }>) {
+  const results = await Promise.all(forms.map((form) => form.validate()))
+  return results.every((item) => item === true)
 }

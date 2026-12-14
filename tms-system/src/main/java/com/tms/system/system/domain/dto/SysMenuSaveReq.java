@@ -73,6 +73,10 @@ public class SysMenuSaveReq extends BaseEntity {
     /** 是否缓存（0缓存 1不缓存） */
     private String isCache;
 
+
+    /** 是否开启页面权限（0是 1否） */
+    private String hasPerm;
+
     /** 显示状态（0显示 1隐藏） */
     private String visible;
 

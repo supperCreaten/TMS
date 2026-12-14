@@ -1,10 +1,13 @@
 package com.tms.system.resource.domain.enums;
 
+import lombok.Getter;
+
 import java.util.Arrays;
 
 /**
  * 司机资质认证状态（与运营 status 分离）
  */
+@Getter
 public enum DriverCertStatusEnum {
     NONE("none", "未提交"),
     PENDING("pending", "待审核"),
@@ -17,14 +20,6 @@ public enum DriverCertStatusEnum {
     DriverCertStatusEnum(String code, String desc) {
         this.code = code;
         this.desc = desc;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getDesc() {
-        return desc;
     }
 
     public static DriverCertStatusEnum getByCode(String code) {

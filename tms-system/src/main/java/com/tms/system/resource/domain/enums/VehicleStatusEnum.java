@@ -1,7 +1,10 @@
 package com.tms.system.resource.domain.enums;
 
+import lombok.Getter;
+
 import java.util.Arrays;
 
+@Getter
 public enum VehicleStatusEnum {
     IDLE("0", "空闲"),
     IN_TRANSIT("1", "在途"),
@@ -11,6 +14,7 @@ public enum VehicleStatusEnum {
     STOPPED("5", "停运"),
     SCRAPPED("6", "报废");
 
+    // 获取状态码和描述 (省略 getter)
     private final String code;
     private final String desc;
 
@@ -18,10 +22,6 @@ public enum VehicleStatusEnum {
         this.code = code;
         this.desc = desc;
     }
-
-    // 获取状态码和描述 (省略 getter)
-    public String getCode() { return code; }
-    public String getDesc() { return desc; }
 
     /**
      * 根据 code 获取枚举对象

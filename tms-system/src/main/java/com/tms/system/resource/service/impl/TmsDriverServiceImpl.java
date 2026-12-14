@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,7 +53,37 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
     private ITmsVehicleService vehicleService;
     @Autowired
     private ISysMessageService messageService;
-
+    private static @NonNull TmsDriverSaveReq getUpdate(TmsDriverCertSubmitReq req, TmsDriverVo driver) {
+        Date now = new Date();
+        TmsDriverSaveReq update = new TmsDriverSaveReq();
+        update.setDriverId(driver.getDriverId());
+        update.setDriverName(req.getDriverName().trim());
+        update.setIdCardNo(driver.getIdCardNo());
+        update.setGender(driver.getGender());
+        update.setPhone(driver.getPhone());
+        update.setLicenseType(req.getLicenseType().trim());
+        update.setDrivingYears(req.getDrivingYears());
+        update.setEmergencyContact(req.getEmergencyContact().trim());
+        update.setEmergencyPhone(req.getEmergencyPhone().trim());
+        update.setAddress(StringUtils.trim(req.getAddress()));
+        update.setCarrierId(driver.getCarrierId());
+        update.setCompanyId(driver.getCompanyId());
+        update.setCompanyName(driver.getCompanyName());
+        update.setDriverType(driver.getDriverType());
+        update.setUserId(driver.getUserId());
+        update.setIdCardFrontUrl(req.getIdCardFrontUrl().trim());
+        update.setIdCardBackUrl(req.getIdCardBackUrl().trim());
+        update.setLicenseFrontUrl(req.getLicenseFrontUrl().trim());
+        update.setLicenseBackUrl(req.getLicenseBackUrl().trim());
+        update.setCertStatus(DriverCertStatusEnum.PENDING.getCode());
+        update.setCertRejectReason("");
+        update.setCertSubmitTime(now);
+        update.setCertAuditTime(null);
+        update.setCertAuditBy("");
+        update.setStatus(driver.getStatus());
+        update.setUpdateBy(SecurityUtils.getUsername());
+        return update;
+    }
     /**
      * 查询司机列表
      *
@@ -415,7 +447,7 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
             throw new ServiceException("未找到司机档案");
         }
         if (!"social".equals(driver.getDriverType())) {
-            throw new ServiceException("仅社会司机可自助提交资质认证");
+            throw new ServiceException("仅社会司机可提交资质认证");
         }
         if (DriverCertStatusEnum.PENDING.getCode().equals(driver.getCertStatus())) {
             throw new ServiceException("认证审核中，请耐心等待");
@@ -427,34 +459,7 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
             throw new ServiceException("请输入正确的联系人电话");
         }
 
-        Date now = new Date();
-        TmsDriverSaveReq update = new TmsDriverSaveReq();
-        update.setDriverId(driver.getDriverId());
-        update.setDriverName(req.getDriverName().trim());
-        update.setIdCardNo(driver.getIdCardNo());
-        update.setGender(driver.getGender());
-        update.setPhone(driver.getPhone());
-        update.setLicenseType(req.getLicenseType().trim());
-        update.setDrivingYears(req.getDrivingYears());
-        update.setEmergencyContact(req.getEmergencyContact().trim());
-        update.setEmergencyPhone(req.getEmergencyPhone().trim());
-        update.setAddress(StringUtils.trim(req.getAddress()));
-        update.setCarrierId(driver.getCarrierId());
-        update.setCompanyId(driver.getCompanyId());
-        update.setCompanyName(driver.getCompanyName());
-        update.setDriverType(driver.getDriverType());
-        update.setUserId(driver.getUserId());
-        update.setIdCardFrontUrl(req.getIdCardFrontUrl().trim());
-        update.setIdCardBackUrl(req.getIdCardBackUrl().trim());
-        update.setLicenseFrontUrl(req.getLicenseFrontUrl().trim());
-        update.setLicenseBackUrl(req.getLicenseBackUrl().trim());
-        update.setCertStatus(DriverCertStatusEnum.PENDING.getCode());
-        update.setCertRejectReason("");
-        update.setCertSubmitTime(now);
-        update.setCertAuditTime(null);
-        update.setCertAuditBy("");
-        update.setStatus(driver.getStatus());
-        update.setUpdateBy(SecurityUtils.getUsername());
+        TmsDriverSaveReq update = getUpdate(req, driver);
         driverMapper.updateDriver(update);
 
         upsertCertVehicle(driver.getDriverId(), req);
@@ -464,6 +469,8 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
                 "资质认证已提交",
                 "您的资质认证资料已提交，当前状态：待审核。平台审核通过后即可抢单，可在「我的-资质认证」查看进度。");
     }
+
+
 
     /**
      * 审核通过

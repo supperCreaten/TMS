@@ -1,10 +1,13 @@
 package com.tms.system.resource.domain.enums;
 
+import lombok.Getter;
+
 import java.util.Arrays;
 
 /**
  * 司机状态。0 保持为空闲，与历史「启用」数据以及派车筛选一致。
  */
+@Getter
 public enum DriverStatusEnum {
     IDLE("0", "空闲"),
     LEAVE("1", "请假"),
@@ -18,14 +21,6 @@ public enum DriverStatusEnum {
     DriverStatusEnum(String code, String desc) {
         this.code = code;
         this.desc = desc;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getDesc() {
-        return desc;
     }
 
     public static DriverStatusEnum getByCode(String code) {

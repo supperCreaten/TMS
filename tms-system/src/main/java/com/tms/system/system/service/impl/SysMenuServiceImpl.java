@@ -37,11 +37,15 @@ import java.util.stream.Collectors;
 @Service
 public class SysMenuServiceImpl implements ISysMenuService {
     public static final Long MENU_ROOT_ID = 0L;
-    /** 同级菜单按 sys_menu.order_num，再按 menu_id 稳定排序 */
+    /**
+     * 同级菜单按 sys_menu.order_num，再按 menu_id 稳定排序
+     */
     private static final Comparator<SysMenuVo> MENU_ORDER = Comparator
             .comparing(SysMenuVo::getOrderNum, Comparator.nullsLast(Integer::compareTo))
             .thenComparing(SysMenuVo::getMenuId, Comparator.nullsLast(Long::compareTo));
-    /** 菜单层级上限，防止父级链路成环时一直向上查 */
+    /**
+     * 菜单层级上限，防止父级链路成环时一直向上查
+     */
     private static final int MAX_MENU_LEVEL = 32;
     private static final Logger log = LoggerFactory.getLogger(SysMenuServiceImpl.class);
     @Autowired
@@ -609,7 +613,9 @@ public class SysMenuServiceImpl implements ISysMenuService {
         return result + ':' + segment;
     }
 
-    /** 按钮用 btnKey，页面用 path；兼容旧数据仅填 path 的按钮。 */
+    /**
+     * 按钮用 btnKey，页面用 path；兼容旧数据仅填 path 的按钮。
+     */
     private String resolvePermSegment(SysMenuSaveReq menu) {
         if (MenuType.BUTTON.getCode().equals(menu.getMenuType())) {
             if (StringUtils.isNotEmpty(menu.getBtnKey())) {
@@ -636,7 +642,8 @@ public class SysMenuServiceImpl implements ISysMenuService {
             menu.setPerms(getPerms(menu));
             return;
         }
-        if (MenuType.PAGE.getCode().equals(menuType)) {
+        String hasPerm = menu.getHasPerm();
+        if (MenuType.PAGE.getCode().equals(menuType) && StringUtils.isEmpty(hasPerm)) {
             menu.setPerms(getPerms(menu));
         }
     }

@@ -135,20 +135,20 @@ export default function AddVehicle(props: AddVehicleProps) {
       {
         label: "车辆/行驶证",
         name: "vehiclePhotoUrl",
-        colProps: { span: 6 },
-        component: <FileUrlUpload theme="image" tip="上传车辆照片/行驶证" />,
+        colProps: { span: 3 },
+        component: <FileUrlUpload theme="image" tip="车辆照片/行驶证" />,
       },
       {
         label: "营运证主证",
         name: "roadPermitUrl",
-        colProps: { span: 6 },
-        component: <FileUrlUpload theme="image" tip="上传道路运输证主证" />,
+        colProps: { span: 3 },
+        component: <FileUrlUpload theme="image" tip="道路运输证主证" />,
       },
       {
         label: "营运证副证",
         name: "roadPermitBackUrl",
-        colProps: { span: 6 },
-        component: <FileUrlUpload theme="image" tip="上传道路运输证副证" />,
+        colProps: { span: 3 },
+        component: <FileUrlUpload theme="image" tip="道路运输证副证" />,
       },
     ],
     [],
@@ -218,12 +218,12 @@ export default function AddVehicle(props: AddVehicleProps) {
               reserveErrorSpace
             />
           </LayoutTitle>
-          <LayoutTitle title="其他信息" className="rounded-none bg-transparent" isbodyPPadding="none">
+          <LayoutTitle title="证件信息" className="rounded-none bg-transparent" isbodyPPadding="none">
             <BasicForm
               form={otherForm}
               formConfig={otherFormConfig}
               labelWidth={110}
-              gutter={[16, 0]}
+              gutter={[16, 16]}
               reserveErrorSpace
             />
           </LayoutTitle>

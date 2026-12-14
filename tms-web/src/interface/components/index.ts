@@ -241,3 +241,37 @@ export interface BasicTabProps {
   /** nav 无障碍标签 */
   ariaLabel?: string
 }
+
+/** 审核结果：同意 / 驳回 */
+export type AuditResult = "approve" | "reject"
+
+/** 审核提交载荷 */
+export interface AuditSubmitPayload {
+  /** 批注（驳回时必填非空） */
+  remark: string
+}
+
+/** 通用审核弹窗：业务详情放 children，底部固定审批意见区 */
+export interface AuditDialogProps {
+  visible: boolean
+  /** 弹窗标题，支持自定义节点 */
+  header?: ReactNode
+  width?: number | string
+  /** 业务详情等内容 */
+  children?: ReactNode
+  /** 审批区块标题，默认「审批意见」 */
+  auditTitle?: string
+  /** 表单 label 宽度，默认 110 */
+  labelWidth?: number
+  /** 默认审批结果，默认同意 */
+  defaultResult?: AuditResult
+  /** 批注字数上限，默认 200 */
+  remarkMaxLength?: number
+  confirmText?: string
+  cancelText?: string
+  onClose: (changed?: boolean) => void
+  /** 选择同意并校验通过后调用 */
+  onApprove: (payload: AuditSubmitPayload) => void | Promise<void>
+  /** 选择驳回并校验通过后调用（remark 已 trim 且非空） */
+  onReject: (payload: AuditSubmitPayload) => void | Promise<void>
+}

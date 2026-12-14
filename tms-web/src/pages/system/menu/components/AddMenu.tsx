@@ -97,7 +97,7 @@ function buildSubmitPayload(values?: MenuFormValues, menuId?: string) {
     visible: values?.hidden ?? "0",
     isCache: keepAliveToIsCache(keepAlive),
     isFrame: values?.isFrame ?? "1",
-    path: menuType === MENU_TYPE.BUTTON ? btnKey || "" : values?.path ?? "",
+    path: menuType === MENU_TYPE.BUTTON ? btnKey || "" : (values?.path ?? ""),
     ...(menuType === MENU_TYPE.BUTTON ? { btnKey } : {}),
   }
 }
@@ -193,11 +193,9 @@ export default function AddMenu(props: AddMenuProps) {
   const orderNumField = useMemo(() => <InputNumber min={0} theme="normal" placeholder="排序" className="w-full" />, [])
   const frameField = useMemo(() => <Radio.Group options={FRAME_OPTIONS} />, [])
   const pathField = useMemo(() => <InputText clearable placeholder="如 user；外链填完整 URL；页面如 create" />, [])
-  const btnKeyField = useMemo(
-    () => <InputText clearable placeholder="如 add、edit、export、list" />,
-    [],
-  )
+  const btnKeyField = useMemo(() => <InputText clearable placeholder="如 add、edit、export、list" />, [])
   const keepAliveField = useMemo(() => <Radio.Group options={KEEP_ALIVE_OPTIONS} />, [])
+  const hasPermField = useMemo(() => <Radio.Group options={FRAME_OPTIONS} />, [])
   const visibleField = useMemo(() => <Radio.Group options={VISIBLE_OPTIONS} />, [])
   const statusField = useMemo(() => <Radio.Group options={STATUS_OPTIONS} />, [])
 
@@ -297,6 +295,15 @@ export default function AddMenu(props: AddMenuProps) {
         colProps: { span: 12 },
         rules: [{ required: true, message: "请输入按钮标识" }],
         component: btnKeyField,
+      })
+    }
+    if (menuType === MENU_TYPE.PAGE) {
+      fileList.push({
+        label: "页面权限",
+        name: "hidden",
+        colProps: { span: 6 },
+        rules: [{ required: true, message: "请选择页面权限" }],
+        component: hasPermField,
       })
     }
     if (menuType !== MENU_TYPE.BUTTON) {

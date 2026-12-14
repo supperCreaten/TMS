@@ -52,6 +52,9 @@ public class SysMenuVo {
     /** 是否缓存（0缓存 1不缓存），由 keep_alive 换算 */
     private String isCache = "0";
 
+    /** 是否开启页面权限（0是 1否） */
+    private String hasPerm;
+
     /** 菜单类型（0目录 1菜单 2按钮 3页面） */
     @NotBlank(message = "菜单类型不能为空")
     private String menuType;

@@ -1,23 +1,27 @@
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
+import { useNavigate } from "react-router-dom"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { deleteCarrier, exportCarrier, carrierPageQuery, downloadCarrierImportTemplate, importCarrier } from "@/api/carrier"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
 import InputText from "@/components/InputText"
+import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
+import TableLink from "@/components/TableLink"
 import TableSection from "@/components/TableSection"
-import type { CarrierDialogState, CarrierRow, FormConfig } from "@/interface"
-import { getParams, showMessage } from "@/utils/methods"
+import type { CarrierRow, FormConfig } from "@/interface"
+import { showMessage } from "@/utils/methods"
 import {
   CARRIER_LEVEL_OPTIONS,
   CARRIER_TYPE_OPTIONS,
   CONTRACT_SIGNED_OPTIONS,
   COOP_STATUS_OPTIONS,
+  buildCreateTimeSearchParams,
+  downloadBlob,
   labelOf,
 } from "../constants"
-import AddCarrier from "./components/AddCarrier"
 
 type CarrierTableRow = CarrierRow & {
   companyAddress?: string
@@ -26,30 +30,17 @@ type CarrierTableRow = CarrierRow & {
   vehicleCount?: number
 }
 
-/**
- * 触发浏览器下载 Blob 文件
- *
- * @param blob 文件内容
- * @param filename 保存文件名
- */
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
+const ACTION_BTN_STYLE = { padding: "0 4px" }
+const ACTION_BTN_PROPS = { size: "small" as const, style: ACTION_BTN_STYLE }
 
 /**
  * 承运商管理列表（增删改查、导入导出）
  */
 export default function ResourceCarrier() {
+  const navigate = useNavigate()
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<CarrierTableRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
-  const [dialog, setDialog] = useState<CarrierDialogState>({ visible: false, title: "" })
   const [importVisible, setImportVisible] = useState(false)
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
@@ -58,7 +49,6 @@ export default function ResourceCarrier() {
    *
    * @returns 查询表单字段列表
    */
-
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -100,11 +90,24 @@ export default function ResourceCarrier() {
    *
    * @returns 表格 columns
    */
-
   const columns = useMemo<TableProps<CarrierTableRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
-      { title: "承运商编号", colKey: "carrierNo", width: 150, align: "center", fixed: "left", ellipsis: true },
+      {
+        title: "承运商编号",
+        colKey: "carrierNo",
+        width: 150,
+        align: "center",
+        ellipsis: true,
+        cell: ({ row }) =>
+          permissions.includes("resource:carrier:detail") ? (
+            <TableLink onClick={() => navigate(`/resource/carrier/detail/?carrierId=${row.carrierId}`)}>
+              {row.carrierNo}
+            </TableLink>
+          ) : (
+            row.carrierNo
+          ),
+      },
       { title: "承运商名称", colKey: "carrierName", width: 180, align: "center", ellipsis: true },
       { title: "公司地址", colKey: "companyAddress", width: 200, align: "center", ellipsis: true },
       { title: "承运商类型", colKey: "carrierType", width: 140, align: "center", ellipsis: true },
@@ -121,11 +124,7 @@ export default function ResourceCarrier() {
         width: 120,
         align: "center",
         cell: ({ row }) =>
-          row.contractSigned === "1" ? (
-            <span className="text-(--td-brand-color)">是</span>
-          ) : (
-            "否"
-          ),
+          row.contractSigned === "1" ? <span className="text-(--td-brand-color)">是</span> : "否",
       },
       {
         title: "状态",
@@ -161,32 +160,33 @@ export default function ResourceCarrier() {
       {
         title: "操作",
         colKey: "operation",
-        width: 160,
+        width: 120,
         align: "center",
         fixed: "right",
         cell: ({ row }) => (
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            {permissions.includes("resource:carrier:edit") && (
-              <Button
-                theme="primary"
-                variant="text"
-                onClick={() =>
-                  setDialog({ visible: true, title: "修改承运商", carrierId: `${row.carrierId}` })
-                }
-              >
-                修改
-              </Button>
-            )}
-            {permissions.includes("resource:carrier:delete") && (
-              <Button theme="danger" variant="text" onClick={() => handleDelete([row.carrierId], row.carrierName)}>
-                删除
-              </Button>
-            )}
-          </div>
+          <MoreActions
+            actionButtonProps={ACTION_BTN_PROPS}
+            moreButtonProps={ACTION_BTN_PROPS}
+            items={[
+              {
+                key: "edit",
+                label: "修改",
+                visible: permissions.includes("resource:carrier:edit"),
+                onClick: () => navigate(`/resource/carrier/edit/?carrierId=${row.carrierId}`),
+              },
+              {
+                key: "delete",
+                label: "删除",
+                theme: "danger",
+                visible: permissions.includes("resource:carrier:delete"),
+                onClick: () => handleDelete([row.carrierId], row.carrierName),
+              },
+            ]}
+          />
         ),
       },
     ],
-    [permissions],
+    [navigate, permissions],
   )
 
   /**
@@ -194,22 +194,12 @@ export default function ResourceCarrier() {
    *
    * @returns 接口查询参数
    */
-
-  const buildSearchParams = () => {
-    const raw = searchRef.current?.getFieldsValue(true) ?? {}
-    const { createTimeRange, ...rest } = raw as Record<string, unknown>
-    const params = getParams(rest)
-    if (Array.isArray(createTimeRange) && createTimeRange.length === 2) {
-      params.beginCreateTime = createTimeRange[0]
-      params.endCreateTime = createTimeRange[1]
-    }
-    return params
-  }
+  const buildSearchParams = () =>
+    buildCreateTimeSearchParams((searchRef.current?.getFieldsValue(true) ?? {}) as Record<string, unknown>)
 
   /**
    * 触发列表重新查询（重置到第一页）
    */
-
   const handleSearch = () => {
     void tableRef.current?.refresh({ resetCurrent: true })
   }
@@ -220,7 +210,6 @@ export default function ResourceCarrier() {
    * @param ids 主键列表
    * @param name 单条删除时的展示名称
    */
-
   const handleDelete = (ids: Array<string | number>, name?: string) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
@@ -243,7 +232,6 @@ export default function ResourceCarrier() {
   /**
    * 按当前筛选条件导出 Excel
    */
-
   const handleExport = async () => {
     try {
       const blob = await exportCarrier(buildSearchParams())
@@ -259,7 +247,6 @@ export default function ResourceCarrier() {
    *
    * @param keys 选中行主键
    */
-
   const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
     setSelectedKeys(keys as Array<string | number>)
   }, [])
@@ -269,7 +256,6 @@ export default function ResourceCarrier() {
    *
    * @returns 传给 BasicTable 的 tableProps
    */
-
   const tableProps = useMemo(
     () => ({
       tableLayout: "fixed" as const,
@@ -285,8 +271,8 @@ export default function ResourceCarrier() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        {permissions.includes("resource:carrier:add") && (
-          <Button theme="primary" icon={<AddIcon />} onClick={() => setDialog({ visible: true, title: "新增承运商" })}>
+        {permissions.includes("resource:carrier:create") && (
+          <Button theme="primary" icon={<AddIcon />} onClick={() => navigate("/resource/carrier/create")}>
             新增
           </Button>
         )}
@@ -320,17 +306,6 @@ export default function ResourceCarrier() {
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />
-        {dialog.visible ? (
-          <AddCarrier
-            visible={dialog.visible}
-            title={dialog.title}
-            carrierId={dialog.carrierId}
-            onClose={(submitted) => {
-              setDialog({ visible: false, title: "" })
-              if (submitted) void tableRef.current?.refresh()
-            }}
-          />
-        ) : null}
         {importVisible ? (
           <ImportDialog
             visible={importVisible}

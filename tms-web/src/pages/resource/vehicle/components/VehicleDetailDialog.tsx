@@ -73,19 +73,19 @@ export default function VehicleDetailDialog(props: VehicleDetailDialogProps) {
       {
         label: "车辆/行驶证",
         name: "vehiclePhotoUrl",
-        colProps: { span: 6 },
+        colProps: { span: 3 },
         component: <FileUrlUpload theme="image" tip="车辆照片/行驶证" disabled />,
       },
       {
         label: "营运证主证",
         name: "roadPermitUrl",
-        colProps: { span: 6 },
+        colProps: { span: 3 },
         component: <FileUrlUpload theme="image" tip="道路运输证主证" disabled />,
       },
       {
         label: "营运证副证",
         name: "roadPermitBackUrl",
-        colProps: { span: 6 },
+        colProps: { span: 3 },
         component: <FileUrlUpload theme="image" tip="道路运输证副证" disabled />,
       },
     ],
@@ -127,8 +127,8 @@ export default function VehicleDetailDialog(props: VehicleDetailDialogProps) {
           <LayoutTitle title="基础信息" className="rounded-none bg-transparent" isbodyPPadding="none">
             <BasicForm form={baseInfoForm} formConfig={basicFormConfig} labelWidth={110} gutter={[16, 0]} />
           </LayoutTitle>
-          <LayoutTitle title="其他信息" className="rounded-none bg-transparent" isbodyPPadding="none">
-            <BasicForm form={otherForm} formConfig={otherFormConfig} labelWidth={110} gutter={[16, 0]} />
+          <LayoutTitle title="证件信息" className="rounded-none bg-transparent" isbodyPPadding="none">
+            <BasicForm form={otherForm} formConfig={otherFormConfig} labelWidth={110} gutter={[16, 16]} />
           </LayoutTitle>
         </div>
       </Loading>

@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { Button, Upload, type UploadFile, type UploadProps } from "tdesign-react"
+import { BrowseIcon, DeleteIcon } from "tdesign-icons-react"
+import { Button, Dialog, Upload, type UploadFile, type UploadProps } from "tdesign-react"
 import { uploadApi } from "@/api/common"
 import { showMessage } from "@/utils/methods"
 
@@ -22,6 +23,7 @@ type FileUrlUploadProps = {
 export default function FileUrlUpload(props: FileUrlUploadProps) {
   const { value, onChange, accept, tip, theme = "file", disabled = false } = props
   const [loading, setLoading] = useState(false)
+  const [previewVisible, setPreviewVisible] = useState(false)
 
   /**
    * 自定义上传：调用接口后将 url 回写表单
@@ -29,7 +31,6 @@ export default function FileUrlUpload(props: FileUrlUploadProps) {
    * @param file 待上传文件
    * @returns 上传结果
    */
-
   const requestMethod: UploadProps["requestMethod"] = async (file) => {
     const uploadFile = file as UploadFile
     const blob = uploadFile.raw
@@ -56,17 +57,59 @@ export default function FileUrlUpload(props: FileUrlUploadProps) {
 
   if (theme === "image") {
     return (
-      <div>
-        <Upload
-          theme="image"
-          accept={accept ?? "image/*"}
-          disabled={disabled || loading}
-          requestMethod={requestMethod}
-          showUploadProgress={false}
-          tips={tip}
-          files={value ? [{ name: "license", url: value, status: "success" }] : []}
-          onRemove={disabled ? undefined : () => onChange?.(undefined)}
-        />
+      <div className="inline-flex w-[132px] flex-col gap-1.5">
+        <div className="group relative h-[132px] w-[132px] overflow-hidden rounded-lg border border-dashed border-(--td-component-border) bg-(--td-bg-color-container)">
+          {value ? (
+            <>
+              <img src={value} alt={tip || "证件"} className="h-full w-full object-cover" />
+              <div className="absolute inset-0 flex items-center justify-center gap-1 bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                <Button
+                  shape="square"
+                  variant="text"
+                  className="!text-white"
+                  icon={<BrowseIcon />}
+                  onClick={() => setPreviewVisible(true)}
+                />
+                {!disabled ? (
+                  <Button
+                    shape="square"
+                    variant="text"
+                    className="!text-white"
+                    icon={<DeleteIcon />}
+                    onClick={() => onChange?.(undefined)}
+                  />
+                ) : null}
+              </div>
+            </>
+          ) : disabled ? (
+            <div className="flex h-full w-full items-center justify-center text-xs text-(--td-text-color-placeholder)">
+              暂无图片
+            </div>
+          ) : (
+            <Upload
+              theme="image"
+              accept={accept ?? "image/*"}
+              disabled={loading}
+              requestMethod={requestMethod}
+              showUploadProgress={false}
+              showImageFileName={false}
+              files={[]}
+              className="!h-full !w-full [&_.t-upload__card-item]:!m-0 [&_.t-upload__card-container]:!h-[130px] [&_.t-upload__card-container]:!w-[130px] [&_.t-upload__card-container]:!rounded-lg [&_.t-upload__card-container]:!border-0"
+            />
+          )}
+        </div>
+        {tip ? (
+          <span className="line-clamp-2 text-center text-xs leading-4 text-(--td-text-color-secondary)">{tip}</span>
+        ) : null}
+        <Dialog
+          visible={previewVisible}
+          header={tip || "预览"}
+          footer={false}
+          width={720}
+          onClose={() => setPreviewVisible(false)}
+        >
+          {value ? <img src={value} alt={tip || "证件"} className="mx-auto max-h-[70vh] max-w-full object-contain" /> : null}
+        </Dialog>
       </div>
     )
   }

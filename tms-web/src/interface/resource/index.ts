@@ -78,20 +78,7 @@ export interface CustomerRow {
   createTime?: string
 }
 
-export interface CustomerDialogState {
-  visible: boolean
-  title: string
-  customerId?: string
-}
-
 export interface CustomerFormValues extends CustomerDetail {}
-
-export interface AddCustomerProps {
-  visible: boolean
-  title: string
-  customerId?: string
-  onClose: (changed?: boolean) => void
-}
 
 export interface CarrierRow {
   carrierId: string | number
@@ -106,20 +93,7 @@ export interface CarrierRow {
   createTime?: string
 }
 
-export interface CarrierDialogState {
-  visible: boolean
-  title: string
-  carrierId?: string
-}
-
 export interface CarrierFormValues extends CarrierDetail {}
-
-export interface AddCarrierProps {
-  visible: boolean
-  title: string
-  carrierId?: string
-  onClose: (changed?: boolean) => void
-}
 
 /** 含税价计算结果 */
 export interface TaxPriceCalcResult {
@@ -194,6 +168,12 @@ export interface DriverDetailDialogState {
   driverId?: string | number
 }
 
+/** 司机审核弹窗状态 */
+export interface DriverAuditDialogState {
+  visible: boolean
+  driverId?: string | number
+}
+
 export interface DriverFormValues extends DriverDetail {}
 
 /** 司机新增/修改（共用） */
@@ -206,6 +186,13 @@ export interface AddDriverProps {
 
 /** 司机详情 */
 export interface DriverDetailDialogProps {
+  visible: boolean
+  driverId: string | number
+  onClose: (changed?: boolean) => void
+}
+
+/** 司机资质审核 */
+export interface DriverAuditDialogProps {
   visible: boolean
   driverId: string | number
   onClose: (changed?: boolean) => void

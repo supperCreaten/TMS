@@ -1,52 +1,43 @@
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useSelector } from "react-redux"
+import { useNavigate } from "react-router-dom"
 import { AddIcon, FileExportIcon, FileImportIcon } from "tdesign-icons-react"
 import { Button, DateRangePicker, DialogPlugin, Select, Tag, type TableProps } from "tdesign-react"
 import { deleteCustomer, exportCustomer, customerPageQuery, downloadCustomerImportTemplate, importCustomer } from "@/api/customer"
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
 import InputText from "@/components/InputText"
+import MoreActions from "@/components/MoreActions"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
+import TableLink from "@/components/TableLink"
 import TableSection from "@/components/TableSection"
-import type { CustomerDialogState, CustomerRow, FormConfig } from "@/interface"
-import { getParams, showMessage } from "@/utils/methods"
+import type { CustomerRow, FormConfig } from "@/interface"
+import { showMessage } from "@/utils/methods"
 import {
   COOP_STATUS_OPTIONS,
   CUSTOMER_LEVEL_OPTIONS,
   SETTLE_TYPE_OPTIONS,
+  buildCreateTimeSearchParams,
+  downloadBlob,
   labelOf,
 } from "../constants"
-import AddCustomer from "./components/AddCustomer"
 
 type CustomerTableRow = CustomerRow & {
   settleType?: string
   salesUserName?: string
 }
 
-/**
- * 触发浏览器下载 Blob 文件
- *
- * @param blob 文件内容
- * @param filename 保存文件名
- */
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
+const ACTION_BTN_STYLE = { padding: "0 4px" }
+const ACTION_BTN_PROPS = { size: "small" as const, style: ACTION_BTN_STYLE }
 
 /**
  * 客户管理列表（增删改查、导入导出）
  */
 export default function ResourceCustomer() {
+  const navigate = useNavigate()
   const searchRef = useRef<SearchBoxRef>(null)
   const tableRef = useRef<BasicTableRef<CustomerTableRow>>(null)
   const [selectedKeys, setSelectedKeys] = useState<Array<string | number>>([])
-  const [dialog, setDialog] = useState<CustomerDialogState>({ visible: false, title: "" })
   const [importVisible, setImportVisible] = useState(false)
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
@@ -55,7 +46,6 @@ export default function ResourceCustomer() {
    *
    * @returns 查询表单字段列表
    */
-
   const formConfig = useMemo<FormConfig[]>(
     () => [
       {
@@ -92,11 +82,24 @@ export default function ResourceCustomer() {
    *
    * @returns 表格 columns
    */
-
   const columns = useMemo<TableProps<CustomerTableRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
-      { title: "客户编号", colKey: "customerNo", width: 150, align: "center", fixed: "left", ellipsis: true },
+      {
+        title: "客户编号",
+        colKey: "customerNo",
+        width: 150,
+        align: "center",
+        ellipsis: true,
+        cell: ({ row }) =>
+          permissions.includes("resource:customer:detail") ? (
+            <TableLink onClick={() => navigate(`/resource/customer/detail/?customerId=${row.customerId}`)}>
+              {row.customerNo}
+            </TableLink>
+          ) : (
+            row.customerNo
+          ),
+      },
       { title: "客户名称", colKey: "customerName", width: 180, align: "center", ellipsis: true },
       {
         title: "客户级别",
@@ -133,32 +136,33 @@ export default function ResourceCustomer() {
       {
         title: "操作",
         colKey: "operation",
-        width: 160,
+        width: 120,
         align: "center",
         fixed: "right",
         cell: ({ row }) => (
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            {permissions.includes("resource:customer:edit") && (
-              <Button
-                theme="primary"
-                variant="text"
-                onClick={() =>
-                  setDialog({ visible: true, title: "修改客户", customerId: `${row.customerId}` })
-                }
-              >
-                修改
-              </Button>
-            )}
-            {permissions.includes("resource:customer:delete") && (
-              <Button theme="danger" variant="text" onClick={() => handleDelete([row.customerId], row.customerName)}>
-                删除
-              </Button>
-            )}
-          </div>
+          <MoreActions
+            actionButtonProps={ACTION_BTN_PROPS}
+            moreButtonProps={ACTION_BTN_PROPS}
+            items={[
+              {
+                key: "edit",
+                label: "修改",
+                visible: permissions.includes("resource:customer:edit"),
+                onClick: () => navigate(`/resource/customer/edit/?customerId=${row.customerId}`),
+              },
+              {
+                key: "delete",
+                label: "删除",
+                theme: "danger",
+                visible: permissions.includes("resource:customer:delete"),
+                onClick: () => handleDelete([row.customerId], row.customerName),
+              },
+            ]}
+          />
         ),
       },
     ],
-    [permissions],
+    [navigate, permissions],
   )
 
   /**
@@ -166,22 +170,12 @@ export default function ResourceCustomer() {
    *
    * @returns 接口查询参数
    */
-
-  const buildSearchParams = () => {
-    const raw = searchRef.current?.getFieldsValue(true) ?? {}
-    const { createTimeRange, ...rest } = raw as Record<string, unknown>
-    const params = getParams(rest)
-    if (Array.isArray(createTimeRange) && createTimeRange.length === 2) {
-      params.beginCreateTime = createTimeRange[0]
-      params.endCreateTime = createTimeRange[1]
-    }
-    return params
-  }
+  const buildSearchParams = () =>
+    buildCreateTimeSearchParams((searchRef.current?.getFieldsValue(true) ?? {}) as Record<string, unknown>)
 
   /**
    * 触发列表重新查询（重置到第一页）
    */
-
   const handleSearch = () => {
     void tableRef.current?.refresh({ resetCurrent: true })
   }
@@ -192,7 +186,6 @@ export default function ResourceCustomer() {
    * @param ids 主键列表
    * @param name 单条删除时的展示名称
    */
-
   const handleDelete = (ids: Array<string | number>, name?: string) => {
     const dialogInstance = DialogPlugin.confirm({
       header: "提示",
@@ -215,7 +208,6 @@ export default function ResourceCustomer() {
   /**
    * 按当前筛选条件导出 Excel
    */
-
   const handleExport = async () => {
     try {
       const blob = await exportCustomer(buildSearchParams())
@@ -231,7 +223,6 @@ export default function ResourceCustomer() {
    *
    * @param keys 选中行主键
    */
-
   const onSelectChange = useCallback((keys: Array<string | number | bigint>) => {
     setSelectedKeys(keys as Array<string | number>)
   }, [])
@@ -241,7 +232,6 @@ export default function ResourceCustomer() {
    *
    * @returns 传给 BasicTable 的 tableProps
    */
-
   const tableProps = useMemo(
     () => ({
       tableLayout: "fixed" as const,
@@ -257,8 +247,8 @@ export default function ResourceCustomer() {
         <SearchBox ref={searchRef} formConfig={formConfig} onSearch={handleSearch} />
       </TableSection.Header>
       <TableSection.ToolbarRight>
-        {permissions.includes("resource:customer:add") && (
-          <Button theme="primary" icon={<AddIcon />} onClick={() => setDialog({ visible: true, title: "新增客户" })}>
+        {permissions.includes("resource:customer:create") && (
+          <Button theme="primary" icon={<AddIcon />} onClick={() => navigate("/resource/customer/create")}>
             新增
           </Button>
         )}
@@ -292,17 +282,6 @@ export default function ResourceCustomer() {
           searchParams={buildSearchParams}
           tableProps={tableProps}
         />
-        {dialog.visible ? (
-          <AddCustomer
-            visible={dialog.visible}
-            title={dialog.title}
-            customerId={dialog.customerId}
-            onClose={(submitted) => {
-              setDialog({ visible: false, title: "" })
-              if (submitted) void tableRef.current?.refresh()
-            }}
-          />
-        ) : null}
         {importVisible ? (
           <ImportDialog
             visible={importVisible}

@@ -1,12 +1,12 @@
-import { Platform } from 'react-native';
+import { Platform } from "react-native"
 
 /** 锁住浏览器视口，消除页面级横/纵滚动条 */
 export function lockWebViewport() {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-  if (document.getElementById('tms-viewport-lock')) return;
+  if (Platform.OS !== "web" || typeof document === "undefined") return
+  if (document.getElementById("tms-viewport-lock")) return
 
-  const style = document.createElement('style');
-  style.id = 'tms-viewport-lock';
+  const style = document.createElement("style")
+  style.id = "tms-viewport-lock"
   style.textContent = `
 html, body, #root {
   width: 100% !important;
@@ -28,6 +28,6 @@ html, body {
   max-width: 100% !important;
   max-height: 100% !important;
 }
-`.trim();
-  document.head.appendChild(style);
+`.trim()
+  document.head.appendChild(style)
 }

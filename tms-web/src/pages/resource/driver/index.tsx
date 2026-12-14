@@ -6,10 +6,17 @@ import { carrierPageQuery } from "@/api/carrier"
 import { deleteDriver, exportDriver, driverPageQuery, downloadDriverImportTemplate, importDriver } from "@/api/driver"
 import BasicTable, { TABLE_LAYOUT_FIXED, type BasicTableRef } from "@/components/BasicTable"
 import ImportDialog from "@/components/ImportDialog"
+import MoreActions from "@/components/MoreActions"
 import PaginationSelect from "@/components/PaginationSelect"
 import SearchBox, { type SearchBoxRef } from "@/components/SearchBox"
 import TableSection from "@/components/TableSection"
-import type { DriverDetailDialogState, DriverDialogState, DriverRow, FormConfig } from "@/interface"
+import type {
+  DriverAuditDialogState,
+  DriverDetailDialogState,
+  DriverDialogState,
+  DriverRow,
+  FormConfig,
+} from "@/interface"
 import { showMessage } from "@/utils/methods"
 import {
   DRIVER_CERT_STATUS_OPTIONS,
@@ -22,7 +29,12 @@ import {
   getDriverStatusTagTheme,
 } from "../constants"
 import AddDriver from "./components/AddDriver"
+import DriverAuditDialog from "./components/DriverAuditDialog"
 import DriverDetailDialog from "./components/DriverDetailDialog"
+import TableLink from "@/components/TableLink"
+
+const ACTION_BTN_STYLE = { padding: "0 4px" }
+const ACTION_BTN_PROPS = { size: "small" as const, style: ACTION_BTN_STYLE }
 
 /**
  * 司机管理列表（详情、增删、导入导出）
@@ -32,6 +44,7 @@ export default function ResourceDriver() {
   const tableRef = useRef<BasicTableRef<DriverRow>>(null)
   const [dialog, setDialog] = useState<DriverDialogState>({ visible: false, title: "" })
   const [detailDialog, setDetailDialog] = useState<DriverDetailDialogState>({ visible: false })
+  const [auditDialog, setAuditDialog] = useState<DriverAuditDialogState>({ visible: false })
   const [importVisible, setImportVisible] = useState(false)
   const permissions = useSelector((state: { user: { permissions: string[] } }) => state.user.permissions)
 
@@ -102,8 +115,41 @@ export default function ResourceDriver() {
   const columns = useMemo<TableProps<DriverRow>["columns"]>(
     () => [
       { colKey: "row-select", type: "multiple", width: 50, fixed: "left" },
-      { title: "司机编号", colKey: "driverNo", width: 150, align: "center", fixed: "left", ellipsis: true },
-      { title: "司机姓名", colKey: "driverName", width: 120, align: "center", ellipsis: true },
+      {
+        title: "司机编号",
+        colKey: "driverNo",
+        width: 150,
+        align: "center",
+        ellipsis: true,
+        cell({ row }) {
+          if (!row?.driverNo) return ""
+          return (
+            <TableLink onClick={() => setDetailDialog({ visible: true, driverId: row?.driverId })}>
+              {row?.driverNo}
+            </TableLink>
+          )
+        },
+      },
+      {
+        title: "司机姓名",
+        colKey: "driverName",
+        width: 120,
+        align: "center",
+        ellipsis: true,
+      },
+      {
+        title: "认证状态",
+        colKey: "certStatus",
+        width: 100,
+        align: "center",
+        cell: ({ row }) => (
+          <Tag theme={getDriverCertStatusTagTheme(row.certStatus)} variant="light">
+            {row.certStatusText ??
+              DRIVER_CERT_STATUS_OPTIONS.find((item) => item.value === row.certStatus)?.label ??
+              "-"}
+          </Tag>
+        ),
+      },
       { title: "手机号码", colKey: "phone", width: 130, align: "center" },
       {
         title: "性别",
@@ -126,32 +172,20 @@ export default function ResourceDriver() {
         colKey: "driverType",
         width: 100,
         align: "center",
-        cell: ({ row }) =>
-          row.driverType === "social" ? "社会" : row.driverType === "company" ? "公司" : "-",
+        cell: ({ row }) => (row.driverType === "social" ? "社会" : row.driverType === "company" ? "公司" : "-"),
       },
+
       {
-        title: "认证状态",
-        colKey: "certStatus",
-        width: 100,
-        align: "center",
-        cell: ({ row }) => (
-          <Tag theme={getDriverCertStatusTagTheme(row.certStatus)} variant="light">
-            {row.certStatusText ??
-              DRIVER_CERT_STATUS_OPTIONS.find((item) => item.value === row.certStatus)?.label ??
-              "-"}
-          </Tag>
-        ),
-      },
-      {
-        title: "状态",
+        title: "司机状态",
         colKey: "status",
         width: 90,
         align: "center",
         cell: ({ row }) => (
           <Tag theme={getDriverStatusTagTheme(row.status)} variant="light">
             {row.statusText ??
-              DRIVER_STATUS_OPTIONS.find((item) => item.value === row.status || `${item.value}` === `${row.status ?? ""}`)
-                ?.label ??
+              DRIVER_STATUS_OPTIONS.find(
+                (item) => item.value === row.status || `${item.value}` === `${row.status ?? ""}`,
+              )?.label ??
               "-"}
           </Tag>
         ),
@@ -160,35 +194,35 @@ export default function ResourceDriver() {
       {
         title: "操作",
         colKey: "operation",
-        width: 220,
+        width: 120,
         align: "center",
         fixed: "right",
         cell: ({ row }) => (
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            {permissions.includes("resource:driver:detail") && (
-              <Button
-                theme="primary"
-                variant="text"
-                onClick={() => setDetailDialog({ visible: true, driverId: row.driverId })}
-              >
-                详情
-              </Button>
-            )}
-            {permissions.includes("resource:driver:edit") && (
-              <Button
-                theme="primary"
-                variant="text"
-                onClick={() => setDialog({ visible: true, title: "修改司机", driverId: row.driverId })}
-              >
-                修改
-              </Button>
-            )}
-            {permissions.includes("resource:driver:delete") && (
-              <Button theme="danger" variant="text" onClick={() => handleDelete([row.driverId], row.driverName)}>
-                删除
-              </Button>
-            )}
-          </div>
+          <MoreActions
+            actionButtonProps={ACTION_BTN_PROPS}
+            moreButtonProps={ACTION_BTN_PROPS}
+            items={[
+              {
+                key: "audit",
+                label: "审核",
+                visible: permissions.includes("resource:driver:edit") && row?.certStatus === "pending",
+                onClick: () => setAuditDialog({ visible: true, driverId: row.driverId }),
+              },
+              {
+                key: "edit",
+                label: "修改",
+                visible: permissions.includes("resource:driver:edit") && row?.certStatus === "none",
+                onClick: () => setDialog({ visible: true, title: "修改司机", driverId: row.driverId }),
+              },
+              {
+                key: "delete",
+                label: "删除",
+                theme: "danger",
+                visible: permissions.includes("resource:driver:delete"),
+                onClick: () => handleDelete([row.driverId], row.driverName),
+              },
+            ]}
+          />
         ),
       },
     ],
@@ -258,11 +292,7 @@ export default function ResourceDriver() {
       </TableSection.Header>
       <TableSection.ToolbarRight>
         {permissions.includes("resource:driver:add") && (
-          <Button
-            theme="primary"
-            icon={<AddIcon />}
-            onClick={() => setDialog({ visible: true, title: "新增司机" })}
-          >
+          <Button theme="primary" icon={<AddIcon />} onClick={() => setDialog({ visible: true, title: "新增司机" })}>
             新增
           </Button>
         )}
@@ -303,6 +333,16 @@ export default function ResourceDriver() {
             driverId={detailDialog.driverId}
             onClose={(changed) => {
               setDetailDialog({ visible: false })
+              if (changed) void tableRef.current?.refresh()
+            }}
+          />
+        ) : null}
+        {auditDialog.visible && auditDialog.driverId != null ? (
+          <DriverAuditDialog
+            visible={auditDialog.visible}
+            driverId={auditDialog.driverId}
+            onClose={(changed) => {
+              setAuditDialog({ visible: false })
               if (changed) void tableRef.current?.refresh()
             }}
           />

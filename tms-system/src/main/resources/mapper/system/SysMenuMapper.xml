@@ -13,6 +13,7 @@
 		<result property="path"           column="menu_path"      />
 		<result property="component"      column="component"      />
 		<result property="isCache"        column="is_cache"       />
+		<result property="hasPerm"        column="has_perm"       />
 		<result property="menuType"       column="menu_type"      />
 		<result property="visible"        column="hidden"         />
 		<result property="status"         column="status"         />
@@ -28,7 +29,7 @@
 	</resultMap>
 
 	<sql id="selectMenuVo">
-        select menu_id, menu_name, parent_id, order_num, menu_path, NULL as component,
+        select menu_id, menu_name, parent_id, order_num, menu_path, NULL as component,has_perm,
                CASE WHEN keep_alive = 1 THEN '0' ELSE '1' END as is_cache,
                CAST(menu_type AS CHAR) as menu_type, hidden, status, is_del,
                ifnull(perms,'') as perms, btn_key, icon, create_time,
@@ -193,6 +194,10 @@
 			<if test="isCache != null and isCache != ''">keep_alive = CASE WHEN #{isCache} = '0' THEN 1 ELSE 0 END,</if>
 			<if test="menuType != null and menuType != ''">menu_type = #{menuType},</if>
 			<if test="visible != null">hidden = #{visible},</if>
+			<choose>
+				<when test="hasPerm != null and hasPerm != ''">#{path},</when>
+				<otherwise>'1',</otherwise>
+			</choose>
 			<if test="status != null">status = #{status},</if>
 			<if test="perms !=null">perms = #{perms},</if>
 			<if test="btnKey != null">btn_key = #{btnKey},</if>
@@ -214,6 +219,7 @@
 		hidden,
 		keep_alive,
 		status,
+		has_perm,
 		is_del,
 		perms,
 		btn_key,
@@ -253,6 +259,10 @@
 		<choose>
 			<when test="status != null">#{status},</when>
 			<otherwise>0,</otherwise>
+		</choose>
+		<choose>
+			<when test="hasPerm != null and hasPerm">#{hasPerm},</when>
+			<otherwise>"1",</otherwise>
 		</choose>
 		'0',
 		#{perms},

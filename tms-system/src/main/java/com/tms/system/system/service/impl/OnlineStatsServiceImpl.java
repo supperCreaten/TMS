@@ -10,6 +10,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.tms.common.constant.CacheConstants;
+import com.tms.common.core.domain.model.LoginUser;
 import com.tms.common.core.redis.RedisCache;
 import com.tms.common.utils.StringUtils;
 import com.tms.system.system.domain.vo.OnlineMonitorStatsVo;
@@ -17,7 +18,8 @@ import com.tms.system.system.mapper.SysLogininforMapper;
 import com.tms.system.system.service.IOnlineStatsService;
 
 /**
- * 基于 Redis refreshToken + 登录日志统计在线与活跃。
+ * 基于 Redis accessToken 会话 + 登录日志统计在线与活跃。
+ * <p>App 不下发 refreshToken，在线人数按 accessToken 会话（设备）计数。</p>
  */
 @Service
 public class OnlineStatsServiceImpl implements IOnlineStatsService
@@ -69,19 +71,17 @@ public class OnlineStatsServiceImpl implements IOnlineStatsService
     {
         int web = 0;
         int app = 0;
-        Set<String> keys = redisCache.scanKeys(CacheConstants.REFRESH_TOKEN_KEY + "*");
+        Set<String> keys = redisCache.scanKeys(CacheConstants.ACCESS_TOKEN_KEY + "*");
         if (keys != null)
         {
             for (String key : keys)
             {
                 Object raw = redisCache.getCacheObject(key);
-                if (!(raw instanceof Map<?, ?> session) || session.isEmpty())
+                if (!(raw instanceof LoginUser loginUser) || loginUser.getUserId() == null)
                 {
                     continue;
                 }
-                Object clientTypeObj = session.get("clientType");
-                String clientType = clientTypeObj == null ? "" : StringUtils.trim(String.valueOf(clientTypeObj));
-                if (CLIENT_APP.equalsIgnoreCase(clientType))
+                if (CLIENT_APP.equalsIgnoreCase(StringUtils.trim(loginUser.getClientType())))
                 {
                     app++;
                 }

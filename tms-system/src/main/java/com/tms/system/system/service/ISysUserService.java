@@ -42,12 +42,12 @@ public interface ISysUserService
     public List<SysUserPageVo> selectUnallocatedList(SysUserQuery query);
 
     /**
-     * 通过用户名查询用户
-     * 
-     * @param userName 用户名
+     * 通过登录账号查询用户
+     *
+     * @param query 登录信息
      * @return 用户对象信息
      */
-    public SysUserVo selectUserByUserName(String userName);
+    public SysUserVo selectUserForAuth(SysUserQuery query);
 
     /**
      * 通过用户ID查询用户

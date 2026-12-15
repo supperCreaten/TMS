@@ -17,7 +17,7 @@ import com.tms.common.utils.StringUtils;
 import com.tms.framework.web.service.TokenService;
 
 /**
- * STOMP CONNECT 时校验 JWT，并将认证写入会话 Principal。
+ * STOMP CONNECT 校验 JWT，写入会话 Principal；后续入站帧恢复 SecurityContext。
  */
 @Component
 public class WebSocketAuthChannelInterceptor implements ChannelInterceptor
@@ -48,17 +48,25 @@ public class WebSocketAuthChannelInterceptor implements ChannelInterceptor
             {
                 throw new ServiceException("登录状态已过期", 401);
             }
-            UsernamePasswordAuthenticationToken authentication =
+            Authentication authentication =
                     new UsernamePasswordAuthenticationToken(loginUser, null, loginUser.getAuthorities());
             accessor.setUser(authentication);
             SecurityContextHolder.getContext().setAuthentication(authentication);
             return message;
         }
 
+        // SUBSCRIBE / SEND 等：从会话 Principal 恢复线程上下文，供 SecurityUtils 使用
         if (accessor.getUser() instanceof Authentication authentication)
         {
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }
         return message;
+    }
+
+    @Override
+    public void afterSendCompletion(Message<?> message, MessageChannel channel, boolean sent, Exception ex)
+    {
+        // 入站线程池复用时避免串号
+        SecurityContextHolder.clearContext();
     }
 }

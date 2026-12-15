@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react"
 import { getMyDriverProfile } from "../api/driver"
 import { grabHallOrder, HallCargoItem } from "../api/hall"
-import { showError, showInfo, showSuccess } from "../utils/toast"
+import { showInfo, showSuccess } from "../utils/toast"
 
 /** 货源大厅抢单（含资质校验） */
 export function useHallGrab(options: {
@@ -34,9 +34,8 @@ export function useHallGrab(options: {
         showSuccess("抢单成功")
         onSuccess?.(id)
       } catch (err) {
-        const message = err instanceof Error ? (err?.message ?? "抢单失败") : "抢单失败"
-        showError(message)
-        if (message?.includes?.("资质认证")) {
+        const message = err instanceof Error ? (err?.message ?? "") : ""
+        if (message.includes("资质认证")) {
           onNeedCert?.()
         }
         onFailRefresh?.()

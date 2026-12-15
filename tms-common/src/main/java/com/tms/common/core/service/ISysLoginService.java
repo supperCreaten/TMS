@@ -3,21 +3,20 @@ package com.tms.common.core.service;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Login service abstraction. Implemented in framework.
+ * 登录服务。web 传 account，app 传 phone。
  *
  * @author tms
  */
 public interface ISysLoginService
 {
-    String login(String username, String password);
-
     /**
-     * 登录并写入 refreshToken Cookie（对齐 server）
+     * 登录并返回 accessToken；web 额外写入 refreshToken Cookie。
+     *
+     * @param account    web 登录账号，app 传 null
+     * @param phone      app 登录手机号，web 传 null
+     * @param password   明文密码
+     * @param clientType web / app
+     * @param response   用于写入 refreshToken（仅 web）
      */
-    String login(String username, String password, HttpServletResponse response);
-
-    /**
-     * 按客户端类型登录（web/app 使用不同 token 有效期）
-     */
-    String login(String username, String password, String clientType, HttpServletResponse response);
+    String login(String account, String phone, String password, String clientType, HttpServletResponse response);
 }

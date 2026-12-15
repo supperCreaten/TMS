@@ -18,13 +18,12 @@ import {
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { getDictByCode, DictItem } from "../../api/dict"
-import { HallCargoItem, queryHallPage } from "../../api/hall"
+import { HallCargoItem, HallPageQuery, queryHallPage } from "../../api/hall"
 import { HallCargoCard } from "../../components/hall"
 import { ListLoadFooter } from "../../components/ListLoadFooter/ListLoadFooter"
 import { useHallGrab } from "../../hooks/useHallGrab"
 import { HomeStackParamList } from "../../interface"
 import { colors, radius, spacing, s, ms } from "../../theme"
-import { showError } from "../../utils/toast"
 
 type Props = NativeStackScreenProps<HomeStackParamList, "Hall">
 type QuoteSort = "" | "asc" | "desc"
@@ -43,13 +42,30 @@ const EMPTY_FILTERS: HallFilters = {
   vehicleLength: "",
 }
 
+function buildHallQuery(params: {
+  page: number
+  filters: HallFilters
+  quoteSort: QuoteSort
+  mode: string
+  keyword: string
+}): HallPageQuery {
+  const keyword = params.keyword.trim()
+  return {
+    pageNum: params.page,
+    pageSize: PAGE_SIZE,
+    transportType: params.filters.transportType || undefined,
+    cargoType: params.filters.cargoType || undefined,
+    reqVehicleLength: params.filters.vehicleLength || undefined,
+    origin: keyword || (params.mode === "nearby" ? NEARBY_CITY : undefined),
+    quoteSort: params.quoteSort || undefined,
+  }
+}
+
 export function HallScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets()
   const mode = route.params?.mode ?? "all"
   const initialTransport = route.params?.transportType ?? ""
-  const title =
-    route.params?.title ??
-    (mode === "nearby" ? "附近货源" : "抢单大厅")
+  const title = route.params?.title ?? (mode === "nearby" ? "附近货源" : "抢单大厅")
 
   const [filters, setFilters] = useState<HallFilters>({
     ...EMPTY_FILTERS,
@@ -74,36 +90,23 @@ export function HallScreen({ navigation, route }: Props) {
   const loadingMoreRef = useRef(false)
 
   useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      try {
-        const [transport, cargo, length] = await Promise.all([
-          getDictByCode("tms_transport_type"),
-          getDictByCode("tms_cargo_type"),
-          getDictByCode("tms_vehicle_length"),
-        ])
-        if (cancelled) return
-        setTransportOptions(transport)
-        setCargoTypeOptions(cargo)
-        setLengthOptions(length)
-      } catch {
-        if (!cancelled) showError("筛选条件加载失败")
-      }
-    })()
-    return () => {
-      cancelled = true
+    const init = async () => {
+      const [transport, cargo, length] = await Promise.all([
+        getDictByCode("tms_transport_type"),
+        getDictByCode("tms_cargo_type"),
+        getDictByCode("tms_vehicle_length"),
+      ])
+      setTransportOptions(transport)
+      setCargoTypeOptions(cargo)
+      setLengthOptions(length)
     }
+    init()
   }, [])
-
-  const resolveHasMore = (loaded: number, pageTotal: number | undefined, pageRows: number) => {
-    if (pageTotal != null) return loaded < pageTotal
-    return pageRows >= PAGE_SIZE
-  }
 
   const fetchList = useCallback(
     async (options?: { silent?: boolean; page?: number; append?: boolean; originOverride?: string }) => {
       const page = options?.page ?? 1
-      const append = options?.append === true
+      const append = !!options?.append
       if (append) {
         if (loadingMoreRef.current) return
         loadingMoreRef.current = true
@@ -111,41 +114,29 @@ export function HallScreen({ navigation, route }: Props) {
       } else if (!options?.silent) {
         setLoading(true)
       }
-      try {
-        const keywordText = (options?.originOverride ?? appliedKeyword)?.trim?.() ?? ""
-        const origin =
-          mode === "nearby"
-            ? (keywordText !== "" ? keywordText : NEARBY_CITY)
-            : (keywordText !== "" ? keywordText : undefined)
-        const result = await queryHallPage({
-          pageNum: page,
-          pageSize: PAGE_SIZE,
-          ...(filters.transportType !== "" ? { transportType: filters.transportType } : {}),
-          ...(filters.cargoType !== "" ? { cargoType: filters.cargoType } : {}),
-          ...(filters.vehicleLength !== "" ? { reqVehicleLength: filters.vehicleLength } : {}),
-          ...(origin ? { origin } : {}),
-          ...(quoteSort !== "" ? { quoteSort } : {}),
-        })
-        const rows = result?.rows ?? []
-        const pageTotal = result?.total ?? 0
-        setPageNum(page)
-        setList((prev) => {
-          const next = append ? [...prev, ...rows] : rows
-          setHasMore(resolveHasMore(next.length, pageTotal, rows.length))
-          return next
-        })
-      } catch (err) {
-        if (!append) {
-          setList([])
-          setHasMore(false)
-        }
-        showError(err instanceof Error ? err.message : "加载货源失败")
-      } finally {
+      setList([])
+      setHasMore(false)
+      const data = await queryHallPage(
+        buildHallQuery({
+          page,
+          filters,
+          quoteSort,
+          mode,
+          keyword: options?.originOverride ?? appliedKeyword,
+        }),
+      ).finally(() => {
         setLoading(false)
         setRefreshing(false)
         setLoadingMore(false)
         loadingMoreRef.current = false
-      }
+      })
+      const rows = data?.rows ?? []
+      setPageNum(page)
+      setList((prev) => {
+        const next = append ? [...prev, ...rows] : rows
+        setHasMore(data?.total != null ? next.length < data.total : rows.length >= PAGE_SIZE)
+        return next
+      })
     },
     [appliedKeyword, filters, mode, quoteSort],
   )
@@ -154,14 +145,14 @@ export function HallScreen({ navigation, route }: Props) {
     setList([])
     setPageNum(1)
     setHasMore(true)
-    void fetchList({ page: 1 })
+    fetchList({ page: 1 })
   }, [fetchList])
 
   const onSearchSubmit = useCallback(() => {
     Keyboard.dismiss()
     const next = keyword?.trim?.() ?? ""
     if (next === appliedKeyword) {
-      void fetchList({ page: 1, originOverride: next })
+      fetchList({ page: 1, originOverride: next })
       return
     }
     setAppliedKeyword(next)
@@ -287,9 +278,7 @@ export function HallScreen({ navigation, route }: Props) {
             onSubmitEditing={onSearchSubmit}
             selectionColor={colors.primary}
             underlineColorAndroid="transparent"
-            {...(Platform.OS === "web"
-              ? ({ caretHidden: false, caretColor: colors.primary } as object)
-              : null)}
+            {...(Platform.OS === "web" ? ({ caretHidden: false, caretColor: colors.primary } as object) : null)}
           />
           <Pressable
             onPress={onSearchSubmit}
@@ -300,26 +289,16 @@ export function HallScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
 
-        {mode === "nearby" ? (
-          <Text style={styles.nearbyHint}>当前展示始发地含「{nearbyLabel}」的货源</Text>
-        ) : null}
+        {mode === "nearby" ? <Text style={styles.nearbyHint}>当前展示始发地含「{nearbyLabel}」的货源</Text> : null}
 
         <View style={styles.sortBar}>
-          <Pressable
-            style={styles.sortItem}
-            onPress={onPress综合}
-            accessibilityRole="button"
-          >
+          <Pressable style={styles.sortItem} onPress={onPress综合} accessibilityRole="button">
             <Text style={[styles.sortText, quoteSort === "" && styles.sortTextActive]}>综合</Text>
           </Pressable>
           <Pressable style={styles.sortItem} onPress={onPress报价} accessibilityRole="button">
             <Text style={[styles.sortText, quoteActive && styles.sortTextActive]}>报价</Text>
             <View style={styles.sortArrows}>
-              <Ionicons
-                name="caret-up"
-                size={s(10)}
-                color={quoteSort === "asc" ? colors.primary : colors.textMuted}
-              />
+              <Ionicons name="caret-up" size={s(10)} color={quoteSort === "asc" ? colors.primary : colors.textMuted} />
               <Ionicons
                 name="caret-down"
                 size={s(10)}
@@ -343,12 +322,11 @@ export function HallScreen({ navigation, route }: Props) {
       </View>
 
       <FlatList
+        style={styles.list}
         data={loading && list.length === 0 ? [] : list}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
-        ListFooterComponent={
-          <ListLoadFooter loadingMore={loadingMore} hasMore={hasMore} listLength={list.length} />
-        }
+        ListFooterComponent={<ListLoadFooter loadingMore={loadingMore} hasMore={hasMore} listLength={list.length} />}
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             {loading ? (
@@ -361,9 +339,7 @@ export function HallScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.3}
         initialNumToRender={8}
@@ -371,12 +347,7 @@ export function HallScreen({ navigation, route }: Props) {
         windowSize={7}
       />
 
-      <Modal
-        visible={filterVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setFilterVisible(false)}
-      >
+      <Modal visible={filterVisible} animationType="slide" transparent onRequestClose={() => setFilterVisible(false)}>
         <View style={styles.sheetRoot}>
           <Pressable style={styles.sheetMask} onPress={() => setFilterVisible(false)} />
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
@@ -398,9 +369,7 @@ export function HallScreen({ navigation, route }: Props) {
                 options={transportOptions}
                 value={draftFilters.transportType}
                 allLabel="全部"
-                onChange={(next) =>
-                  setDraftFilters((prev) => ({ ...prev, transportType: next }))
-                }
+                onChange={(next) => setDraftFilters((prev) => ({ ...prev, transportType: next }))}
               />
               <FilterSection
                 title="货物类型"
@@ -415,23 +384,15 @@ export function HallScreen({ navigation, route }: Props) {
                 value={draftFilters.vehicleLength}
                 allLabel="不限"
                 valueMode="label"
-                onChange={(next) =>
-                  setDraftFilters((prev) => ({ ...prev, vehicleLength: next }))
-                }
+                onChange={(next) => setDraftFilters((prev) => ({ ...prev, vehicleLength: next }))}
               />
             </ScrollView>
 
             <View style={styles.sheetFooter}>
-              <Pressable
-                style={({ pressed }) => [styles.resetBtn, pressed && styles.pressed]}
-                onPress={resetDraft}
-              >
+              <Pressable style={({ pressed }) => [styles.resetBtn, pressed && styles.pressed]} onPress={resetDraft}>
                 <Text style={styles.resetText}>重置</Text>
               </Pressable>
-              <Pressable
-                style={({ pressed }) => [styles.confirmBtn, pressed && styles.pressed]}
-                onPress={applyDraft}
-              >
+              <Pressable style={({ pressed }) => [styles.confirmBtn, pressed && styles.pressed]} onPress={applyDraft}>
                 <Text style={styles.confirmText}>确定</Text>
               </Pressable>
             </View>
@@ -462,13 +423,8 @@ function FilterSection({
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
       <View style={styles.optionGrid}>
-        <Pressable
-          onPress={() => onChange("")}
-          style={[styles.option, value === "" && styles.optionActive]}
-        >
-          <Text style={[styles.optionText, value === "" && styles.optionTextActive]}>
-            {allLabel}
-          </Text>
+        <Pressable onPress={() => onChange("")} style={[styles.option, value === "" && styles.optionActive]}>
+          <Text style={[styles.optionText, value === "" && styles.optionTextActive]}>{allLabel}</Text>
         </Pressable>
         {options.map((item) => {
           const key = valueMode === "label" ? (item?.dictLabel ?? "") : (item?.dictValue ?? "")
@@ -480,9 +436,7 @@ function FilterSection({
               onPress={() => onChange(key)}
               style={[styles.option, active && styles.optionActive]}
             >
-              <Text style={[styles.optionText, active && styles.optionTextActive]}>
-                {item?.dictLabel ?? key}
-              </Text>
+              <Text style={[styles.optionText, active && styles.optionTextActive]}>{item?.dictLabel ?? key}</Text>
             </Pressable>
           )
         })}
@@ -587,6 +541,7 @@ const styles = StyleSheet.create({
   filterIcon: {
     marginLeft: 2,
   },
+  list: { flex: 1 },
   listContent: { paddingTop: spacing.sm, paddingBottom: spacing.xxxl, flexGrow: 1 },
   emptyWrap: {
     paddingVertical: spacing.xxxl,
@@ -598,7 +553,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   sheetMask: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.overlay,
   },
   sheet: {

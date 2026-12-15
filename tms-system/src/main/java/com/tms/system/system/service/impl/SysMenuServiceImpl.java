@@ -40,9 +40,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
     /**
      * 同级菜单按 sys_menu.order_num，再按 menu_id 稳定排序
      */
-    private static final Comparator<SysMenuVo> MENU_ORDER = Comparator
-            .comparing(SysMenuVo::getOrderNum, Comparator.nullsLast(Integer::compareTo))
-            .thenComparing(SysMenuVo::getMenuId, Comparator.nullsLast(Long::compareTo));
+    private static final Comparator<SysMenuVo> MENU_ORDER = Comparator.comparing(SysMenuVo::getOrderNum, Comparator.nullsLast(Integer::compareTo)).thenComparing(SysMenuVo::getMenuId, Comparator.nullsLast(Long::compareTo));
     /**
      * 菜单层级上限，防止父级链路成环时一直向上查
      */
@@ -189,10 +187,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
     /**
      * 种子权限所在「目录/菜单」补全其全部子孙，并补齐祖先链路。
      */
-    private Set<Long> completeRoleGrantScope(
-            Set<Long> seedIds,
-            Map<Long, SysMenuVo> byId,
-            Map<Long, List<SysMenuVo>> childrenByParent) {
+    private Set<Long> completeRoleGrantScope(Set<Long> seedIds, Map<Long, SysMenuVo> byId, Map<Long, List<SysMenuVo>> childrenByParent) {
         Set<Long> includeIds = new HashSet<>();
         for (Long seedId : seedIds) {
             SysMenuVo scopeRoot = findRoleGrantScopeRoot(seedId, byId);
@@ -221,8 +216,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
     private SysMenuVo findRoleGrantScopeRoot(Long menuId, Map<Long, SysMenuVo> byId) {
         SysMenuVo current = byId.get(menuId);
         while (current != null) {
-            if (MenuType.DIRECTORY.matches(current.getMenuType())
-                    || MenuType.MENU.matches(current.getMenuType())) {
+            if (MenuType.DIRECTORY.matches(current.getMenuType()) || MenuType.MENU.matches(current.getMenuType())) {
                 return current;
             }
             Long parentId = current.getParentId();
@@ -234,10 +228,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
         return byId.get(menuId);
     }
 
-    private void addSelfAndDescendants(
-            Long menuId,
-            Map<Long, List<SysMenuVo>> childrenByParent,
-            Set<Long> includeIds) {
+    private void addSelfAndDescendants(Long menuId, Map<Long, List<SysMenuVo>> childrenByParent, Set<Long> includeIds) {
         if (menuId == null || !includeIds.add(menuId)) {
             return;
         }
@@ -858,15 +849,12 @@ public class SysMenuServiceImpl implements ISysMenuService {
             if (!batchIds.isEmpty()) {
                 List<SysMenuVo> ancestors = menuMapper.selectMenuByIds(batchIds);
                 for (SysMenuVo ancestorMenu : ancestors) {
-                    if (ancestorMenu == null || ancestorMenu.getMenuId() == null
-                            || menuById.containsKey(ancestorMenu.getMenuId())) {
+                    if (ancestorMenu == null || ancestorMenu.getMenuId() == null || menuById.containsKey(ancestorMenu.getMenuId())) {
                         continue;
                     }
                     menuById.put(ancestorMenu.getMenuId(), ancestorMenu);
                     Long ancestorParentId = ancestorMenu.getParentId();
-                    if (ancestorParentId != null
-                            && !ancestorParentId.equals(parentId)
-                            && !menuById.containsKey(ancestorParentId)) {
+                    if (ancestorParentId != null && !ancestorParentId.equals(parentId) && !menuById.containsKey(ancestorParentId)) {
                         nextParentIds.add(ancestorParentId);
                     }
                 }

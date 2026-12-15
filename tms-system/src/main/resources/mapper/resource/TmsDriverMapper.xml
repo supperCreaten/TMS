@@ -12,6 +12,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="driverName"         column="driver_name"          />
 		<result property="idCardNo"           column="id_card_no"           />
 		<result property="gender"             column="gender"               />
+		<result property="age"                column="age"                  />
 		<result property="phone"              column="phone"                />
 		<result property="licenseType"        column="license_type"         />
 		<result property="drivingYears"       column="driving_years"        />
@@ -39,7 +40,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 	<!-- 列表轻量字段：不含证件照等大字段 -->
 	<sql id="selectDriverListVo">
-		select d.driver_id, d.user_id, d.driver_type, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
+		select d.driver_id, d.user_id, d.driver_type, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.age, d.phone,
 			d.license_type, d.driving_years, d.emergency_contact, d.emergency_phone,
 			d.carrier_id, ifnull(d.company_name, c.carrier_name) as carrier_name,
 			d.company_id, ifnull(d.company_name, c.carrier_name) as company_name, d.address,
@@ -50,7 +51,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</sql>
 
 	<sql id="selectDriverVo">
-		select d.driver_id, d.user_id, d.driver_type, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.phone,
+		select d.driver_id, d.user_id, d.driver_type, d.driver_no, d.driver_name, d.id_card_no, d.gender, d.age, d.phone,
 			d.license_type, d.driving_years, d.emergency_contact, d.emergency_phone,
 			d.carrier_id, ifnull(d.company_name, c.carrier_name) as carrier_name,
 			d.company_id, ifnull(d.company_name, c.carrier_name) as company_name, d.address,
@@ -163,7 +164,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			driver_type,
 			driver_no, driver_name,
 			<if test="idCardNo != null and idCardNo != ''">id_card_no,</if>
-			gender, phone,
+			gender,
+			<if test="age != null">age,</if>
+			phone,
 			<if test="licenseType != null and licenseType != ''">license_type,</if>
 			<if test="drivingYears != null">driving_years,</if>
 			<if test="emergencyContact != null and emergencyContact != ''">emergency_contact,</if>
@@ -189,7 +192,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			#{driverType},
 			#{driverNo}, #{driverName},
 			<if test="idCardNo != null and idCardNo != ''">#{idCardNo},</if>
-			#{gender}, #{phone},
+			#{gender},
+			<if test="age != null">#{age},</if>
+			#{phone},
 			<if test="licenseType != null and licenseType != ''">#{licenseType},</if>
 			<if test="drivingYears != null">#{drivingYears},</if>
 			<if test="emergencyContact != null and emergencyContact != ''">#{emergencyContact},</if>
@@ -215,13 +220,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 	<insert id="batchInsertDriver">
 		insert into tms_driver(
-			driver_no, driver_name, id_card_no, gender, phone, license_type, driving_years,
+			driver_no, driver_name, id_card_no, gender, age, phone, license_type, driving_years,
 			emergency_contact, emergency_phone, carrier_id, company_id, company_name, address,
 			status, remark, is_del, create_by, update_by, create_time, update_time
 		) values
 		<foreach collection="list" item="item" separator=",">
 			(
-				#{item.driverNo}, #{item.driverName}, #{item.idCardNo}, #{item.gender}, #{item.phone}, #{item.licenseType},
+				#{item.driverNo}, #{item.driverName}, #{item.idCardNo}, #{item.gender}, #{item.age}, #{item.phone}, #{item.licenseType},
 				#{item.drivingYears}, #{item.emergencyContact}, #{item.emergencyPhone},
 				#{item.carrierId}, #{item.companyId}, #{item.companyName}, #{item.address},
 				#{item.status}, #{item.remark}, '0', #{item.createBy}, #{item.updateBy}, sysdate(), sysdate()
@@ -237,6 +242,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="driverName != null and driverName != ''">driver_name = #{driverName},</if>
 			<if test="idCardNo != null and idCardNo != ''">id_card_no = #{idCardNo},</if>
 			<if test="gender != null and gender != ''">gender = #{gender},</if>
+			age = #{age},
 			<if test="phone != null and phone != ''">phone = #{phone},</if>
 			<if test="licenseType != null and licenseType != ''">license_type = #{licenseType},</if>
 			driving_years = #{drivingYears},

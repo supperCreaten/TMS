@@ -1,13 +1,13 @@
 package com.tms.system.system.service;
 
-import java.util.List;
-import java.util.Set;
-
 import com.tms.common.core.domain.TreeSelect;
-import com.tms.system.system.domain.vo.SysMenuVo;
 import com.tms.system.system.domain.dto.SysMenuQuery;
 import com.tms.system.system.domain.dto.SysMenuSaveReq;
 import com.tms.system.system.domain.vo.AuthMenuVo;
+import com.tms.system.system.domain.vo.SysMenuVo;
+
+import java.util.List;
+import java.util.Set;
 
 /**
  * 菜单 业务层
@@ -21,7 +21,7 @@ public interface ISysMenuService {
      * @param userId 用户ID
      * @return 菜单列表
      */
-     List<SysMenuVo> selectMenuList(Long userId);
+    List<SysMenuVo> selectMenuList(Long userId);
 
     /**
      * 根据用户查询系统菜单列表
@@ -30,7 +30,7 @@ public interface ISysMenuService {
      * @param userId 用户ID
      * @return 菜单列表
      */
-     List<SysMenuVo> selectMenuList(SysMenuQuery query, Long userId);
+    List<SysMenuVo> selectMenuList(SysMenuQuery query, Long userId);
 
     /**
      * 菜单管理列表（懒加载返回直属子级，否则返回树）
@@ -64,7 +64,7 @@ public interface ISysMenuService {
      * @param userId 用户ID
      * @return 权限列表
      */
-     Set<String> selectMenuPermsByUserId(Long userId);
+    Set<String> selectMenuPermsByUserId(Long userId);
 
     /**
      * 根据角色ID查询权限
@@ -72,7 +72,7 @@ public interface ISysMenuService {
      * @param roleId 角色ID
      * @return 权限列表
      */
-     Set<String> selectMenuPermsByRoleId(Long roleId);
+    Set<String> selectMenuPermsByRoleId(Long roleId);
 
     /**
      * 查询全部菜单权限标识
@@ -87,7 +87,7 @@ public interface ISysMenuService {
      * @param userId 用户ID
      * @return 菜单列表
      */
-     List<SysMenuVo> selectMenuTreeByUserId(Long userId);
+    List<SysMenuVo> selectMenuTreeByUserId(Long userId);
 
     /**
      * 是否授予全部菜单

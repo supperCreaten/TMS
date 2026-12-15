@@ -118,8 +118,8 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         if (StringUtils.isNotEmpty(maxNo) && maxNo.length() >= prefix.length() + 4) {
             try {
                 seq = Integer.parseInt(maxNo.substring(prefix.length())) + 1;
-            } catch (NumberFormatException ignored) {
-                throw new SecurityException(ignored);
+            } catch (NumberFormatException e) {
+                throw new ServiceException("订单编号格式异常");
             }
         }
         return prefix + String.format("%04d", seq);
@@ -239,23 +239,18 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void insertOrder(TmsOrderSaveReq orderSaveReq) {
-
-        try {
-            List<TmsOrderCargoSaveReq> cargoList = orderSaveReq.getCargoList();
-            if (cargoList == null || cargoList.isEmpty()) {
-                throw new SecurityException("请至少添加一条货物信息");
-            }
-            String orderNo = generateOrderNo();
-            orderSaveReq.setOrderNo(orderNo);
-            tmsOrderMapper.insertOrder(orderSaveReq);
-            Long orderId = orderSaveReq.getOrderId();
-            for (TmsOrderCargoSaveReq cargo : cargoList) {
-                cargo.setOrderId(orderId);
-            }
-            tmsOrderCargoMapper.batchInsertCargo(cargoList);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        List<TmsOrderCargoSaveReq> cargoList = orderSaveReq.getCargoList();
+        if (cargoList == null || cargoList.isEmpty()) {
+            throw new ServiceException("请至少添加一条货物信息");
         }
+        String orderNo = generateOrderNo();
+        orderSaveReq.setOrderNo(orderNo);
+        tmsOrderMapper.insertOrder(orderSaveReq);
+        Long orderId = orderSaveReq.getOrderId();
+        for (TmsOrderCargoSaveReq cargo : cargoList) {
+            cargo.setOrderId(orderId);
+        }
+        tmsOrderCargoMapper.batchInsertCargo(cargoList);
     }
 
     /**
@@ -266,21 +261,16 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateOrder(TmsOrderSaveReq orderSaveReq) {
-        try {
-
-            Long orderId = orderSaveReq.getOrderId();
-            if (orderId == null) {
-                throw new RuntimeException("主键ID不能为空");
-            }
-            List<TmsOrderCargoSaveReq> cargoList = orderSaveReq.getCargoList();
-            if (cargoList == null || cargoList.isEmpty()) {
-                throw new SecurityException("请至少添加一条货物信息");
-            }
-            tmsOrderMapper.updateOrder(orderSaveReq);
-            tmsOrderCargoMapper.batchUpdateCargo(cargoList);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        Long orderId = orderSaveReq.getOrderId();
+        if (orderId == null) {
+            throw new ServiceException("主键ID不能为空");
         }
+        List<TmsOrderCargoSaveReq> cargoList = orderSaveReq.getCargoList();
+        if (cargoList == null || cargoList.isEmpty()) {
+            throw new ServiceException("请至少添加一条货物信息");
+        }
+        tmsOrderMapper.updateOrder(orderSaveReq);
+        tmsOrderCargoMapper.batchUpdateCargo(cargoList);
     }
 
     /**
@@ -292,19 +282,14 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public TmsOrderVo selectOrderById(Long orderId) {
-        try {
-            if (orderId == null) {
-                throw new RuntimeException("主键ID不能为空");
-            }
-            TmsOrderVo orderVos = tmsOrderMapper.selectOrderById(orderId);
-            List<TmsOrderCargoVo> cargoList = tmsOrderCargoMapper.selectCargoListByOrderId(orderId);
-            orderVos.setCargoList(cargoList);
-            fillTotalsFromCargoList(orderVos, cargoList);
-            return orderVos;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        if (orderId == null) {
+            throw new ServiceException("主键ID不能为空");
         }
-
+        TmsOrderVo orderVos = tmsOrderMapper.selectOrderById(orderId);
+        List<TmsOrderCargoVo> cargoList = tmsOrderCargoMapper.selectCargoListByOrderId(orderId);
+        orderVos.setCargoList(cargoList);
+        fillTotalsFromCargoList(orderVos, cargoList);
+        return orderVos;
     }
 
     /**
@@ -315,7 +300,7 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     @Override
     public void deleteBatchById(List<Long> orderIds) {
         if (orderIds == null || orderIds.isEmpty()) {
-            throw new RuntimeException("主键id集合不能为空");
+            throw new ServiceException("主键id集合不能为空");
         }
         tmsOrderMapper.deleteOrderByIds(orderIds);
         tmsOrderCargoMapper.deleteCargoByOrderIds(orderIds);

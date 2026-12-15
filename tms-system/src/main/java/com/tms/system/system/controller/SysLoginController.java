@@ -1,31 +1,34 @@
 package com.tms.system.system.controller;
 
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Validator;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Operation;
-import com.tms.common.core.domain.AjaxResult;
-import com.tms.system.system.domain.vo.SysRoleVo;
-import com.tms.system.system.domain.vo.SysUserVo;
 import com.tms.common.config.TmsConfig;
+import com.tms.common.core.domain.AjaxResult;
 import com.tms.common.core.domain.model.LoginBody;
 import com.tms.common.core.domain.model.RegisterBody;
+import com.tms.common.core.service.ISysLoginService;
+import com.tms.common.core.service.ISysRegisterService;
 import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
 import com.tms.common.utils.bean.BeanValidators;
 import com.tms.common.utils.sign.AesUtils;
-import com.tms.common.core.service.ISysLoginService;
-import com.tms.common.core.service.ISysRegisterService;
 import com.tms.system.resource.domain.vo.TmsDriverVo;
 import com.tms.system.resource.service.ITmsDriverService;
+import com.tms.system.system.domain.vo.SysRoleVo;
+import com.tms.system.system.domain.vo.SysUserVo;
 import com.tms.system.system.domain.vo.UserInfoVo;
 import com.tms.system.system.service.ISysUserService;
 import com.tms.system.system.service.SysPermissionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Validator;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 登录认证（对齐 server /login、/refreshToken、/userInfo、/authRoutes）
@@ -57,19 +60,28 @@ public class SysLoginController {
      * 用户登录（账号与密码为 AES 密文）
      *
      * @param loginBody 登录请求体
-     * @param response HTTP 响应（用于写入刷新令牌 Cookie 等）
+     * @param response  HTTP 响应（用于写入刷新令牌 Cookie 等）
      * @return 操作结果，data 为访问令牌
      */
     @Operation(summary = "用户登录")
     @PostMapping("/login")
     public AjaxResult login(@RequestBody LoginBody loginBody, HttpServletResponse response) {
-        String account = AesUtils.decrypt(loginBody.getAccount());
+        boolean isApp = "app".equals(loginBody.getClientType());
         String password = AesUtils.decrypt(loginBody.getPassword());
-        if (StringUtils.isEmpty(account)) {
-            return AjaxResult.error("账号不能为空");
+        String account = null;
+        String phone = null;
+        if (isApp) {
+            if (StringUtils.isEmpty(loginBody.getPhone())) {
+                return AjaxResult.error("手机号不能为空");
+            }
+            phone = AesUtils.decrypt(loginBody.getPhone());
+        } else {
+            if (StringUtils.isEmpty(loginBody.getAccount())) {
+                return AjaxResult.error("账号不能为空");
+            }
+            account = AesUtils.decrypt(loginBody.getAccount());
         }
-        String clientType = StringUtils.isEmpty(loginBody.getClientType()) ? "web" : loginBody.getClientType().trim();
-        String token = loginService.login(account, password, clientType, response);
+        String token = loginService.login(account, phone, password, isApp ? "app" : "web", response);
         // token 是 String，必须走 success(msg, data)，否则会命中 success(String msg) 把 JWT 写进 msg
         return AjaxResult.success("操作成功", token);
     }
@@ -86,10 +98,8 @@ public class SysLoginController {
         if (!TmsConfig.isRegisterUser()) {
             return AjaxResult.error("当前系统没有开启注册功能");
         }
-        // 先解密，再走注解校验（密文长度不符合账号/密码规则）
-        registerBody.setAccount(AesUtils.decrypt(registerBody.getAccount()));
+        // 先解密密码，再走注解校验（密文长度不符合密码规则）
         registerBody.setPassword(AesUtils.decrypt(registerBody.getPassword()));
-        registerBody.setUsername(registerBody.getAccount());
         if (StringUtils.isEmpty(registerBody.getEmail())) {
             registerBody.setEmail(null);
         }

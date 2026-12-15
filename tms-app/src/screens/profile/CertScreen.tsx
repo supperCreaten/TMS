@@ -264,15 +264,11 @@ export function CertScreen({ navigation }: Props) {
       const picked = await pickImage()
       if (!picked) return
       setUploadingKey(key)
-      try {
-        const url = await uploadFile(picked)
-        setDocs((prev) => ({ ...prev, [key]: url }))
-        showSuccess("上传成功")
-      } catch (err) {
-        showError(err instanceof Error ? err.message : "上传失败")
-      } finally {
+      const url = await uploadFile(picked).finally(() => {
         setUploadingKey(null)
-      }
+      })
+      setDocs((prev) => ({ ...prev, [key]: url }))
+      showSuccess("上传成功")
     },
     [editable, uploadingKey],
   )
@@ -293,35 +289,31 @@ export function CertScreen({ navigation }: Props) {
     if (!vehicleColor.trim()) return showError("请填写车辆颜色")
 
     setSaving(true)
-    try {
-      await submitDriverCert({
-        driverName: driverName.trim(),
-        licenseType: licenseType.trim(),
-        drivingYears: drivingYears ? +drivingYears : undefined,
-        emergencyContact: emergencyContact.trim(),
-        emergencyPhone: emergencyPhone.trim(),
-        address: address.trim() || undefined,
-        idCardFrontUrl: docs.idCardFrontUrl,
-        idCardBackUrl: docs.idCardBackUrl,
-        licenseFrontUrl: docs.licenseFrontUrl,
-        licenseBackUrl: docs.licenseBackUrl,
-        plateNo: plateNo.trim(),
-        vehicleType: vehicleType.trim(),
-        vehicleLength: vehicleLength.trim(),
-        vehicleColor: vehicleColor.trim(),
-        vehicleBrand: vehicleBrand.trim() || undefined,
-        ratedWeight: ratedWeight ? +ratedWeight : undefined,
-        vehiclePhotoUrl: docs.vehiclePhotoUrl || undefined,
-        roadPermitUrl: docs.roadPermitUrl,
-        roadPermitBackUrl: docs.roadPermitBackUrl,
-      })
-      showSuccess("已提交审核")
-      await load()
-    } catch (err) {
-      showError(err instanceof Error ? err.message : "提交失败")
-    } finally {
+    await submitDriverCert({
+      driverName: driverName.trim(),
+      licenseType: licenseType.trim(),
+      drivingYears: drivingYears ? +drivingYears : undefined,
+      emergencyContact: emergencyContact.trim(),
+      emergencyPhone: emergencyPhone.trim(),
+      address: address.trim() || undefined,
+      idCardFrontUrl: docs.idCardFrontUrl,
+      idCardBackUrl: docs.idCardBackUrl,
+      licenseFrontUrl: docs.licenseFrontUrl,
+      licenseBackUrl: docs.licenseBackUrl,
+      plateNo: plateNo.trim(),
+      vehicleType: vehicleType.trim(),
+      vehicleLength: vehicleLength.trim(),
+      vehicleColor: vehicleColor.trim(),
+      vehicleBrand: vehicleBrand.trim() || undefined,
+      ratedWeight: ratedWeight ? +ratedWeight : undefined,
+      vehiclePhotoUrl: docs.vehiclePhotoUrl || undefined,
+      roadPermitUrl: docs.roadPermitUrl,
+      roadPermitBackUrl: docs.roadPermitBackUrl,
+    }).finally(() => {
       setSaving(false)
-    }
+    })
+    showSuccess("已提交审核")
+    await load()
   }, [
     address,
     docs,

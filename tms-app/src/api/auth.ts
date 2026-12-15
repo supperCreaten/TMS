@@ -2,11 +2,11 @@ import { RegisterPayload, UserInfoRes } from '../interface';
 import { aesEncrypt } from '../utils/crypto';
 import { http } from '../utils/http';
 
-export async function loginApi(account: string, password: string) {
+export async function loginApi(phone: string, password: string) {
   return http.post<string>(
     '/login',
     {
-      account: aesEncrypt(account),
+      phone: aesEncrypt(phone),
       password: aesEncrypt(password),
       clientType: 'app',
     },
@@ -18,14 +18,11 @@ export async function registerApi(payload: RegisterPayload) {
   return http.post<unknown>(
     '/register',
     {
-      account: aesEncrypt(payload.account),
       password: aesEncrypt(payload.password),
       phone: payload.phone,
       idCard: payload.idCard,
       email: payload.email || undefined,
       sex: payload.sex,
-      driverType: payload.driverType,
-      companyName: payload.companyName || undefined,
     },
     { auth: false, showLoading: true },
   );
@@ -41,4 +38,16 @@ export async function logoutApi() {
   } catch {
     // 本地退出仍继续清理
   }
+}
+
+/** 忘记密码：按账号重置（免登录，账号/密码 AES 加密） */
+export async function forgotPasswordApi(account: string, password: string) {
+  return http.post<void>(
+    '/user/changePassword',
+    {
+      account: aesEncrypt(account),
+      password: aesEncrypt(password),
+    },
+    { auth: false, showLoading: true },
+  );
 }

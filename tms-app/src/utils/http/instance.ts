@@ -33,7 +33,7 @@ http.interceptors.response.use(
 
     if (status < 200 || status >= 300) {
       const message = (data as ApiEnvelope<unknown> | null)?.msg ?? `请求失败(${status})`
-      if (status === 500) showError(message)
+      showError(message)
       throw new ApiError(message, status)
     }
 
@@ -43,15 +43,22 @@ http.interceptors.response.use(
     if (envelope.code !== 200) {
       if (envelope.code === 401) notifyUnauthorized()
       const message = envelope.msg || "业务处理失败"
-      if (envelope.code === 500) showError(message)
+      // 业务错误统一在此 toast，页面 catch 只做状态收尾，不再重复提示
+      showError(message)
       throw new ApiError(message, envelope.code)
     }
 
     return config.rawEnvelope ? envelope : envelope.data
   },
   (error) => {
-    if (error instanceof ApiError) return Promise.reject(error)
-    if (error instanceof Error) return Promise.reject(new ApiError(error.message))
-    return Promise.reject(new ApiError("请求失败"))
+    // 网络超时等走 reject 链；业务错误已在上方 fulfilled 中 toast 并 throw，不会进入此处
+    const message =
+      error instanceof ApiError
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : "请求失败"
+    showError(message)
+    return Promise.reject(error instanceof ApiError ? error : new ApiError(message))
   },
 )

@@ -110,6 +110,8 @@ export interface DriverDetail {
   driverType?: string
   idCardNo?: string
   gender?: string
+  /** InputText 录入时为字符串，详情回填可能为数字 */
+  age?: number | string
   phone?: string
   licenseType?: string
   /** InputText 录入时为字符串，详情回填可能为数字 */
@@ -142,6 +144,7 @@ export interface DriverRow {
   driverType?: string
   phone?: string
   gender?: string
+  age?: number | string
   licenseType?: string
   drivingYears?: number | string
   address?: string

@@ -173,7 +173,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       hmr: {
         host: "127.0.0.1",
       },
-      open: true,
       proxy: {
         "/api": {
           target: "http://localhost:8080",

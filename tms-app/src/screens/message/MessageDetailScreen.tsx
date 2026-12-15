@@ -1,14 +1,7 @@
 import { Ionicons } from "@expo/vector-icons"
 import { NativeStackScreenProps } from "@react-navigation/native-stack"
 import { useCallback, useEffect, useState } from "react"
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native"
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { getMyMessageDetail } from "../../api/message"
 import { MessageDetail, MessageStackParamList } from "../../interface"
@@ -44,15 +37,10 @@ export function MessageDetailScreen({ navigation, route }: Props) {
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
-    try {
-      const data = await getMyMessageDetail(messageId)
-      setDetail(data ?? null)
-    } catch (err) {
-      setDetail(null)
-      setError(err instanceof Error ? err.message : "加载失败，请重试")
-    } finally {
+    const data = await getMyMessageDetail(messageId).finally(() => {
       setLoading(false)
-    }
+    })
+    setDetail(data ?? null)
   }, [messageId])
 
   useEffect(() => {

@@ -141,114 +141,119 @@ export function PersonalCenterScreen({ navigation }: Props) {
           </Pressable>
         </View>
       ) : (
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxxl }]}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true)
-                void load(true)
-              }}
-              tintColor={colors.primary}
-            />
-          }
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.hero}>
-            <View style={styles.avatar}>
-              {avatarUrl ? (
-                <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
-              ) : (
-                <Ionicons name="person" size={s(32)} color={colors.primary} />
-              )}
-            </View>
-            <View style={styles.heroMeta}>
-              <Text style={styles.heroName}>{name}</Text>
-              <Text style={styles.heroAccount}>{account}</Text>
-              <View style={styles.badgeRow}>
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{driverLabel}</Text>
+        <View style={styles.body}>
+          <View style={styles.fixed}>
+            <View style={styles.hero}>
+              <View style={styles.avatar}>
+                {avatarUrl ? (
+                  <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
+                ) : (
+                  <Ionicons name="person" size={s(32)} color={colors.primary} />
+                )}
+              </View>
+              <View style={styles.heroMeta}>
+                <Text style={styles.heroName}>{name}</Text>
+                <Text style={styles.heroAccount}>{account}</Text>
+                <View style={styles.badgeRow}>
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{driverLabel}</Text>
+                  </View>
+                  {companyName ? (
+                    <Text style={styles.company} numberOfLines={1}>
+                      {companyName}
+                    </Text>
+                  ) : null}
                 </View>
-                {companyName ? (
-                  <Text style={styles.company} numberOfLines={1}>
-                    {companyName}
-                  </Text>
-                ) : null}
               </View>
             </View>
+
+            {driver && !isCompanyDriver(driver.driverType) ? (
+              <Pressable
+                onPress={() => navigation.navigate("Cert")}
+                style={({ pressed }) => [styles.certBanner, pressed && styles.pressed]}
+              >
+                <View style={styles.certBannerBody}>
+                  <Text style={styles.certBannerTitle}>
+                    资质认证：{driver.certStatusText || driver.certStatus || "未提交"}
+                  </Text>
+                  <Text style={styles.certBannerDesc} numberOfLines={2}>
+                    {driver.certStatus === "approved"
+                      ? "已通过，可正常抢单"
+                      : driver.certStatus === "pending"
+                        ? "审核中，通过前暂不可抢单"
+                        : driver.certStatus === "rejected"
+                          ? `已驳回：${driver.certRejectReason || "请修改后重新提交"}`
+                          : "点击前往完善证件与车辆并提交审核"}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={s(18)} color={colors.primary} />
+              </Pressable>
+            ) : null}
           </View>
 
-          {driver && !isCompanyDriver(driver.driverType) ? (
-            <Pressable
-              onPress={() => navigation.navigate("Cert")}
-              style={({ pressed }) => [styles.certBanner, pressed && styles.pressed]}
-            >
-              <View style={styles.certBannerBody}>
-                <Text style={styles.certBannerTitle}>
-                  资质认证：{driver.certStatusText || driver.certStatus || "未提交"}
-                </Text>
-                <Text style={styles.certBannerDesc} numberOfLines={2}>
-                  {driver.certStatus === "approved"
-                    ? "已通过，可正常抢单"
-                    : driver.certStatus === "pending"
-                      ? "审核中，通过前暂不可抢单"
-                      : driver.certStatus === "rejected"
-                        ? `已驳回：${driver.certRejectReason || "请修改后重新提交"}`
-                        : "点击前往完善证件与车辆并提交审核"}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={s(18)} color={colors.primary} />
-            </Pressable>
-          ) : null}
-
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>基本资料</Text>
-            <Pressable
-              onPress={() => navigation.navigate("EditProfile")}
-              hitSlop={8}
-              style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.editText}>编辑</Text>
-              <Ionicons name="chevron-forward" size={s(14)} color={colors.primary} />
-            </Pressable>
-          </View>
-          <View style={styles.card}>
-            <InfoRow label="账号" value={display(account)} />
-            <InfoRow label="手机号" value={display(profile?.phone || sessionUser?.phone)} />
-            <InfoRow label="邮箱" value={display(profile?.email || sessionUser?.email)} />
-            <InfoRow label="性别" value={display(profile?.sex || sessionUser?.sex)} />
-            <InfoRow label="所属公司" value={display(companyName)} />
-          </View>
-
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>我的车辆</Text>
-            <Text style={styles.sectionCount}>
-              {vehicles.length > 0 ? `${vehicles.length} 辆` : ""}
-            </Text>
-          </View>
-
-          {vehicleError ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>{vehicleError}</Text>
-              <Pressable style={styles.retryBtn} onPress={() => void load(true)}>
-                <Text style={styles.retryText}>重新加载</Text>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxxl }]}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => {
+                  setRefreshing(true)
+                  void load(true)
+                }}
+                tintColor={colors.primary}
+              />
+            }
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>基本资料</Text>
+              <Pressable
+                onPress={() => navigation.navigate("EditProfile")}
+                hitSlop={8}
+                style={({ pressed }) => [styles.editBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.editText}>编辑</Text>
+                <Ionicons name="chevron-forward" size={s(14)} color={colors.primary} />
               </Pressable>
             </View>
-          ) : vehicles.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Ionicons name="car-outline" size={s(36)} color={colors.textMuted} />
-              <Text style={styles.emptyTitle}>暂无绑定车辆</Text>
-              <Text style={styles.emptyDesc}>请联系调度为您绑定车辆</Text>
+            <View style={styles.card}>
+              <InfoRow label="账号" value={display(account)} />
+              <InfoRow label="手机号" value={display(profile?.phone || sessionUser?.phone)} />
+              <InfoRow label="邮箱" value={display(profile?.email || sessionUser?.email)} />
+              <InfoRow label="性别" value={display(profile?.sex || sessionUser?.sex)} />
+              <InfoRow label="所属公司" value={display(companyName)} />
             </View>
-          ) : (
-            <View style={styles.vehicleList}>
-              {vehicles.map((item) => (
-                <VehicleCard key={`${item.vehicleId}`} item={item} />
-              ))}
+
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>我的车辆</Text>
+              <Text style={styles.sectionCount}>
+                {vehicles.length > 0 ? `${vehicles.length} 辆` : ""}
+              </Text>
             </View>
-          )}
-        </ScrollView>
+
+            {vehicleError ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>{vehicleError}</Text>
+                <Pressable style={styles.retryBtn} onPress={() => void load(true)}>
+                  <Text style={styles.retryText}>重新加载</Text>
+                </Pressable>
+              </View>
+            ) : vehicles.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Ionicons name="car-outline" size={s(36)} color={colors.textMuted} />
+                <Text style={styles.emptyTitle}>暂无绑定车辆</Text>
+                <Text style={styles.emptyDesc}>请联系调度为您绑定车辆</Text>
+              </View>
+            ) : (
+              <View style={styles.vehicleList}>
+                {vehicles.map((item) => (
+                  <VehicleCard key={`${item.vehicleId}`} item={item} />
+                ))}
+              </View>
+            )}
+          </ScrollView>
+        </View>
       )}
     </View>
   )
@@ -258,6 +263,15 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.backgroundSoft,
+  },
+  body: {
+    flex: 1,
+  },
+  fixed: {
+    backgroundColor: colors.backgroundSoft,
+  },
+  scroll: {
+    flex: 1,
   },
   navBar: {
     height: s(48),

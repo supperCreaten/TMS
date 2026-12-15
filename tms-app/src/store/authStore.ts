@@ -29,7 +29,8 @@ type AuthState = {
   loggingIn: boolean;
   registering: boolean;
   hydrate: () => Promise<void>;
-  login: (account: string, password: string) => Promise<void>;
+  /** App 使用手机号登录 */
+  login: (phone: string, password: string) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
@@ -98,16 +99,17 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }
     },
 
-    login: async (account, password) => {
+    login: async (phone, password) => {
       set({ loggingIn: true });
       try {
-        const token = await loginApi(account.trim(), password);
+        const phoneValue = phone.trim();
+        const token = await loginApi(phoneValue, password);
         if (!token) {
           throw new ApiError('登录成功但未返回令牌');
         }
         setAccessToken(token);
         const info = await getUserInfoApi();
-        const user = mapUser(info, account.trim());
+        const user = mapUser(info, phoneValue);
         await persistSession(token, user);
         set({ token, user, loggingIn: false });
       } catch (error) {
@@ -122,11 +124,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         await registerApi({
           ...payload,
-          account: payload.account.trim(),
           phone: payload.phone.trim(),
           idCard: payload.idCard.trim().toUpperCase(),
           email: payload.email?.trim() || undefined,
-          companyName: payload.companyName?.trim() || undefined,
         });
         set({ registering: false });
       } catch (error) {

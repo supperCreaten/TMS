@@ -40,6 +40,9 @@ public class TmsDriverSaveReq extends BaseEntity {
     /** 性别（0男 1女） */
     private String gender;
 
+    /** 年龄 */
+    private Integer age;
+
     @NotBlank(message = "手机号码不能为空")
     /** 手机号码 */
     private String phone;

@@ -1,38 +1,29 @@
 package com.tms.system.system.controller;
 
-import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.annotations.Operation;
 import com.tms.common.annotation.Log;
 import com.tms.common.core.controller.BaseController;
 import com.tms.common.core.domain.AjaxResult;
 import com.tms.common.core.domain.model.LoginUser;
+import com.tms.common.core.service.ITokenService;
 import com.tms.common.enums.BusinessType;
 import com.tms.common.utils.StringUtils;
-import com.tms.common.core.service.ITokenService;
-import com.tms.system.system.domain.dto.SysRoleMenuReq;
-import com.tms.system.system.domain.dto.SysRoleQuery;
-import com.tms.system.system.domain.dto.SysRoleSaveReq;
-import com.tms.system.system.domain.dto.SysRoleStatusReq;
-import com.tms.system.system.domain.dto.SysRoleUserReq;
-import com.tms.system.system.domain.dto.SysUserQuery;
+import com.tms.system.system.domain.dto.*;
 import com.tms.system.system.domain.vo.SysRoleVo;
 import com.tms.system.system.domain.vo.SysUserPageVo;
 import com.tms.system.system.domain.vo.SysUserVo;
-import com.tms.system.system.service.SysPermissionService;
-import jakarta.validation.groups.Default;
 import com.tms.system.system.service.ISysMenuService;
 import com.tms.system.system.service.ISysRoleService;
 import com.tms.system.system.service.ISysUserService;
+import com.tms.system.system.service.SysPermissionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.groups.Default;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 角色管理（对齐 server /api/role，无重复接口）
@@ -42,8 +33,7 @@ import com.tms.system.system.service.ISysUserService;
 @RestController
 @Tag(name = "角色管理")
 @RequestMapping("/role")
-public class SysRoleController extends BaseController
-{
+public class SysRoleController extends BaseController {
     @Autowired
     private ISysRoleService roleService;
 
@@ -68,8 +58,7 @@ public class SysRoleController extends BaseController
     @PreAuthorize("@ss.hasAnyPermi('system:role:list,system:user:add,system:user:edit,system:user:authRole')")
     @Operation(summary = "角色分页列表")
     @PostMapping("/pageQuery")
-    public AjaxResult pageQuery(@RequestBody(required = false) SysRoleQuery query)
-    {
+    public AjaxResult pageQuery(@RequestBody(required = false) SysRoleQuery query) {
         startPage();
         List<SysRoleVo> list = roleService.selectRoleVoList(query);
         return getDataTable(list);
@@ -85,18 +74,14 @@ public class SysRoleController extends BaseController
     @Log(title = "角色管理", businessType = BusinessType.INSERT)
     @Operation(summary = "新增角色")
     @PostMapping("/insert")
-    public AjaxResult insert(@Validated @RequestBody SysRoleSaveReq role)
-    {
-        if (!roleService.checkRoleNameUnique(role))
-        {
+    public AjaxResult insert(@Validated @RequestBody SysRoleSaveReq role) {
+        if (!roleService.checkRoleNameUnique(role)) {
             return error("角色名称已存在");
         }
-        if (!roleService.checkRoleKeyUnique(role))
-        {
+        if (!roleService.checkRoleKeyUnique(role)) {
             return error("权限字符已存在");
         }
-        if (!roleService.checkRoleCodeUnique(role))
-        {
+        if (!roleService.checkRoleCodeUnique(role)) {
             return error("角色编码已存在");
         }
         return toAjax(roleService.insertRole(role));
@@ -112,22 +97,17 @@ public class SysRoleController extends BaseController
     @Log(title = "角色管理", businessType = BusinessType.UPDATE, bizId = "#role.roleId")
     @Operation(summary = "编辑角色")
     @PostMapping("/update")
-    public AjaxResult update(@Validated({ SysRoleSaveReq.Update.class, Default.class }) @RequestBody SysRoleSaveReq role)
-    {
-        if (!roleService.checkRoleNameUnique(role))
-        {
+    public AjaxResult update(@Validated({SysRoleSaveReq.Update.class, Default.class}) @RequestBody SysRoleSaveReq role) {
+        if (!roleService.checkRoleNameUnique(role)) {
             return error("角色名称已存在");
         }
-        if (!roleService.checkRoleKeyUnique(role))
-        {
+        if (!roleService.checkRoleKeyUnique(role)) {
             return error("权限字符已存在");
         }
-        if (!roleService.checkRoleCodeUnique(role))
-        {
+        if (!roleService.checkRoleCodeUnique(role)) {
             return error("角色编码已存在");
         }
-        if (roleService.updateRole(role) > 0)
-        {
+        if (roleService.updateRole(role) > 0) {
             refreshLoginUserCache();
             return success();
         }
@@ -143,8 +123,7 @@ public class SysRoleController extends BaseController
     @PreAuthorize("@ss.hasPermi('system:role:detail')")
     @Operation(summary = "角色详情")
     @GetMapping("/detail")
-    public AjaxResult detail(@RequestParam Long roleId)
-    {
+    public AjaxResult detail(@RequestParam Long roleId) {
         return success(roleService.selectRoleVoById(roleId));
     }
 
@@ -158,8 +137,7 @@ public class SysRoleController extends BaseController
     @Log(title = "角色管理", businessType = BusinessType.UPDATE, bizId = "#role.roleId")
     @Operation(summary = "更新角色状态")
     @PostMapping("/updateStatus")
-    public AjaxResult updateStatus(@Validated @RequestBody SysRoleStatusReq role)
-    {
+    public AjaxResult updateStatus(@Validated @RequestBody SysRoleStatusReq role) {
         return toAjax(roleService.updateRoleStatus(role));
     }
 
@@ -172,8 +150,7 @@ public class SysRoleController extends BaseController
     @PreAuthorize("@ss.hasAnyPermi('system:role:add,system:role:edit')")
     @Operation(summary = "角色授权菜单树")
     @GetMapping("/menuTree")
-    public AjaxResult menuTree(@RequestParam(required = false) Long roleId)
-    {
+    public AjaxResult menuTree(@RequestParam(required = false) Long roleId) {
         return success(menuService.selectRoleGrantMenuTree(getUserId(), roleId));
     }
 
@@ -186,8 +163,7 @@ public class SysRoleController extends BaseController
     @PreAuthorize("@ss.hasPermi('system:role:edit')")
     @Operation(summary = "查询角色菜单")
     @GetMapping("/roleToMenu")
-    public AjaxResult roleToMenu(@RequestParam Long roleId)
-    {
+    public AjaxResult roleToMenu(@RequestParam Long roleId) {
         java.util.Map<String, Object> data = new java.util.HashMap<>();
         data.put("checkedKeys", menuService.selectMenuListByRoleId(roleId));
         data.put("menus", menuService.selectRoleGrantMenuTree(getUserId(), roleId));
@@ -204,8 +180,7 @@ public class SysRoleController extends BaseController
     @Log(title = "角色管理", businessType = BusinessType.GRANT, bizId = "#role.roleId")
     @Operation(summary = "保存角色菜单")
     @PostMapping("/saveMenuToRole")
-    public AjaxResult saveMenuToRole(@Validated @RequestBody SysRoleMenuReq role)
-    {
+    public AjaxResult saveMenuToRole(@Validated @RequestBody SysRoleMenuReq role) {
         return toAjax(roleService.saveRoleMenu(role));
     }
 
@@ -218,8 +193,7 @@ public class SysRoleController extends BaseController
     @PreAuthorize("@ss.hasPermi('system:role:authUser')")
     @Operation(summary = "查询角色用户")
     @GetMapping("/roleToUser")
-    public AjaxResult roleToUser(@RequestParam Long roleId)
-    {
+    public AjaxResult roleToUser(@RequestParam Long roleId) {
         startPage();
         SysUserQuery query = new SysUserQuery();
         query.setRoleId(roleId);
@@ -237,8 +211,7 @@ public class SysRoleController extends BaseController
     @Log(title = "角色管理", businessType = BusinessType.GRANT, bizId = "#body['roleId']")
     @Operation(summary = "保存角色用户")
     @PostMapping("/saveUserToRole")
-    public AjaxResult saveUserToRole(@Validated @RequestBody SysRoleUserReq req)
-    {
+    public AjaxResult saveUserToRole(@Validated @RequestBody SysRoleUserReq req) {
         return toAjax(roleService.insertAuthUsers(req.getRoleId(), req.toUserIdArray()));
     }
 
@@ -252,8 +225,7 @@ public class SysRoleController extends BaseController
     @Log(title = "角色管理", businessType = BusinessType.GRANT, bizId = "#body['roleId']")
     @Operation(summary = "取消角色用户")
     @PostMapping("/cancelUserToRole")
-    public AjaxResult cancelUserToRole(@Validated @RequestBody SysRoleUserReq req)
-    {
+    public AjaxResult cancelUserToRole(@Validated @RequestBody SysRoleUserReq req) {
         return toAjax(roleService.deleteAuthUsers(req.getRoleId(), req.toUserIdArray()));
     }
 
@@ -267,17 +239,16 @@ public class SysRoleController extends BaseController
     @Log(title = "角色管理", businessType = BusinessType.DELETE, bizId = "#roleId")
     @Operation(summary = "删除角色")
     @GetMapping("/delete")
-    public AjaxResult delete(@RequestParam Long roleId)
-    {
-        return toAjax(roleService.deleteRoleByIds(new Long[] { roleId }));
+    public AjaxResult delete(@RequestParam Long roleId) {
+        return toAjax(roleService.deleteRoleByIds(new Long[]{roleId}));
     }
 
-    private void refreshLoginUserCache()
-    {
+    private void refreshLoginUserCache() {
         LoginUser loginUser = getLoginUser();
-        if (StringUtils.isNotNull(loginUser.getUser()) && !loginUser.getUser().isAdmin())
-        {
-            SysUserVo user = userService.selectUserByUserName(loginUser.getUsername());
+        if (StringUtils.isNotNull(loginUser.getUser()) && !loginUser.getUser().isAdmin()) {
+            SysUserQuery query = new SysUserQuery();
+            query.setAccount(loginUser.getUsername());
+            SysUserVo user = userService.selectUserForAuth(query);
             loginUser.setUser(user);
             loginUser.setPermissions(permissionService.getMenuPermission(user));
             tokenService.setLoginUser(loginUser);

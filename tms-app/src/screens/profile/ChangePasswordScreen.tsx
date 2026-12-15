@@ -45,15 +45,11 @@ export function ChangePasswordScreen({ navigation }: Props) {
       return
     }
     setSaving(true)
-    try {
-      await updatePasswordApi({ oldPassword, newPassword })
-      showSuccess("密码已修改")
-      navigation.goBack()
-    } catch (err) {
-      showError(err instanceof Error ? err.message : "修改失败")
-    } finally {
+    await updatePasswordApi({ oldPassword, newPassword }).finally(() => {
       setSaving(false)
-    }
+    })
+    showSuccess("密码已修改")
+    navigation.goBack()
   }, [confirmPassword, navigation, newPassword, oldPassword])
 
   return (

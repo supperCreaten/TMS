@@ -28,7 +28,7 @@ import {
 } from "../../interface"
 import { isCompanyDriver, useAuthStore } from "../../store/authStore"
 import { colors, radius, spacing, typography, s, ms } from "../../theme"
-import { showError, showSuccess } from "../../utils/toast"
+import { showSuccess } from "../../utils/toast"
 
 const PAGE_SIZE = 20
 
@@ -459,15 +459,11 @@ export function WaybillScreen({ navigation }: Props) {
       const id = `${item.waybillId}`
       if (departingId) return
       setDepartingId(id)
-      try {
-        await departMyWaybill(item.waybillId)
-        showSuccess("已确认发车")
-        await fetchList({ silent: true, page: 1 })
-      } catch (err) {
-        showError(err instanceof Error ? err.message : "确认发车失败")
-      } finally {
+      await departMyWaybill(item.waybillId).finally(() => {
         setDepartingId(null)
-      }
+      })
+      showSuccess("已确认发车")
+      await fetchList({ silent: true, page: 1 })
     },
     [departingId, fetchList],
   )
@@ -535,6 +531,7 @@ export function WaybillScreen({ navigation }: Props) {
       </View>
 
       <FlatList
+        style={styles.listFlex}
         data={loading && sourceData.length === 0 ? [] : sourceData}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
@@ -605,6 +602,9 @@ const styles = StyleSheet.create({
   segmentTextActive: {
     color: colors.textInverse,
     fontWeight: "700",
+  },
+  listFlex: {
+    flex: 1,
   },
   list: {
     paddingHorizontal: spacing.lg,

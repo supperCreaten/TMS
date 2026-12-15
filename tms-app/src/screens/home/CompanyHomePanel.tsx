@@ -2,16 +2,9 @@ import { Ionicons } from "@expo/vector-icons"
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs"
 import { CompositeNavigationProp } from "@react-navigation/native"
 import { NativeStackNavigationProp } from "@react-navigation/native-stack"
+import { LinearGradient } from "expo-linear-gradient"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native"
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native"
 import { departMyWaybill, queryMyWaybills } from "../../api/waybill"
 import {
   getWaybillStatusColor,
@@ -22,7 +15,7 @@ import {
   WaybillStatus,
 } from "../../interface"
 import { colors, radius, spacing, s, ms } from "../../theme"
-import { showError, showInfo, showSuccess } from "../../utils/toast"
+import { showSuccess } from "../../utils/toast"
 
 type Props = {
   navigation: CompositeNavigationProp<
@@ -33,12 +26,6 @@ type Props = {
   companyName?: string
 }
 
-const QUICK_ACTIONS = [
-  { key: "waybill", label: "我的运单", icon: "document-text-outline" as const, action: "waybill" as const },
-  { key: "message", label: "消息", icon: "chatbubble-outline" as const, action: "message" as const },
-  { key: "vehicle", label: "车辆信息", icon: "car-outline" as const, action: "soon" as const },
-  { key: "notice", label: "公司公告", icon: "megaphone-outline" as const, action: "soon" as const },
-] as const
 
 function routeRegion(originText?: string[]) {
   if (!originText?.length) return "—"
@@ -51,11 +38,7 @@ function isSameDay(value?: string) {
   const d = new Date(value.replace(/-/g, "/"))
   if (d.getTime() !== d.getTime()) return false
   const now = new Date()
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  )
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
 }
 
 function activeStatusTitle(status?: string, fallback?: string) {
@@ -76,32 +59,28 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
   const fetchBoard = useCallback(async (options?: { silent?: boolean }) => {
     if (!options?.silent) setLoading(true)
     try {
+      setPendingCount(0)
+      setTransitCount(0)
+      setSignedTodayCount(0)
+      setCurrentTask(null)
       const [pendingPage, transitPage, signedPage] = await Promise.all([
         queryMyWaybills({ pageNum: 1, pageSize: 20, waybillStatus: WaybillStatus.PendingDepart }),
         queryMyWaybills({ pageNum: 1, pageSize: 20, waybillStatus: WaybillStatus.InTransit }),
         queryMyWaybills({ pageNum: 1, pageSize: 50, waybillStatus: WaybillStatus.Signed }),
-      ])
+      ]).finally(() => {
+        setLoading(false)
+        setRefreshing(false)
+      })
       const pendingRows = pendingPage?.rows ?? []
       const transitRows = transitPage?.rows ?? []
       const signedRows = signedPage?.rows ?? []
 
       setPendingCount(pendingRows.length)
       setTransitCount(transitRows.length)
-      setSignedTodayCount(
-        signedRows.filter((row) => isSameDay(row.actualReceiveTime || row.createTime)).length,
-      )
+      setSignedTodayCount(signedRows.filter((row) => isSameDay(row.actualReceiveTime || row.createTime)).length)
 
-      const task =
-        pendingRows[0] ??
-        transitRows[0] ??
-        null
+      const task = pendingRows[0] ?? transitRows[0] ?? null
       setCurrentTask(task)
-    } catch (err) {
-      setPendingCount(0)
-      setTransitCount(0)
-      setSignedTodayCount(0)
-      setCurrentTask(null)
-      showError(err instanceof Error ? err.message : "加载失败，请重试")
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -120,25 +99,6 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
     navigation.navigate("Message")
   }, [navigation])
 
-  const onSoon = useCallback((label: string) => {
-    showInfo(`${label}即将开放`)
-  }, [])
-
-  const onQuickAction = useCallback(
-    (action: (typeof QUICK_ACTIONS)[number]) => {
-      if (action.action === "waybill") {
-        goWaybill()
-        return
-      }
-      if (action.action === "message") {
-        goMessage()
-        return
-      }
-      onSoon(action.label)
-    },
-    [goMessage, goWaybill, onSoon],
-  )
-
   const onOpenTask = useCallback(() => {
     if (!currentTask) {
       goWaybill()
@@ -150,15 +110,11 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
   const onDepart = useCallback(async () => {
     if (!currentTask || departing) return
     setDeparting(true)
-    try {
-      await departMyWaybill(currentTask.waybillId)
-      showSuccess("已确认发车")
-      await fetchBoard({ silent: true })
-    } catch (err) {
-      showError(err instanceof Error ? err.message : "确认发车失败")
-    } finally {
+    await departMyWaybill(currentTask.waybillId).finally(() => {
       setDeparting(false)
-    }
+    })
+    showSuccess("已确认发车")
+    await fetchBoard({ silent: true })
   }, [currentTask, departing, fetchBoard])
 
   const taskMeta = useMemo(() => {
@@ -177,213 +133,235 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
   }, [currentTask])
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => {
-            setRefreshing(true)
-            void fetchBoard({ silent: true })
-          }}
-          tintColor={colors.primary}
-        />
-      }
-    >
-      <View style={styles.hero}>
-        <View style={styles.heroTop}>
-          <View style={styles.heroLeft}>
-            {companyName ? (
-              <Text style={styles.company} numberOfLines={1}>
-                {companyName}
-              </Text>
-            ) : null}
-            <Text style={styles.hello}>你好，{userName || "司机师傅"}</Text>
-            <Text style={styles.heroDesc}>按调度任务执行，完成装货后确认发车</Text>
-          </View>
-          <Pressable
-            onPress={goMessage}
-            style={({ pressed }) => [styles.msgBtn, pressed && styles.pressed]}
-            hitSlop={8}
-          >
-            <Ionicons name="notifications-outline" size={s(22)} color={colors.textInverse} />
-          </Pressable>
-        </View>
-
-        <View style={styles.statRow}>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{pendingCount}</Text>
-            <Text style={styles.statLabel}>待发车</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{transitCount}</Text>
-            <Text style={styles.statLabel}>运输中</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{signedTodayCount}</Text>
-            <Text style={styles.statLabel}>今日签收</Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.actionsCard}>
-        {QUICK_ACTIONS.map((action) => (
-          <Pressable
-            key={action.key}
-            onPress={() => onQuickAction(action)}
-            style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
-          >
-            <View style={styles.actionIcon}>
-              <Ionicons name={action.icon} size={s(22)} color={colors.primary} />
-            </View>
-            <Text style={styles.actionLabel}>{action.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>当前任务</Text>
-        <Pressable onPress={goWaybill} hitSlop={8}>
-          <Text style={styles.sectionLink}>全部运单</Text>
-        </Pressable>
-      </View>
-
-      {loading ? (
-        <View style={styles.loadingBox}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
-      ) : taskMeta && currentTask ? (
-        <Pressable
-          onPress={onOpenTask}
-          style={({ pressed }) => [styles.taskCard, pressed && styles.pressed]}
+    <View style={styles.root}>
+      <View style={styles.fixed}>
+        <LinearGradient
+          colors={[colors.primary, colors.primaryDark]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
         >
-          <View style={styles.taskTop}>
-            <View style={[styles.statusPill, { backgroundColor: `${taskMeta.statusColor}1A` }]}>
-              <Text style={[styles.statusText, { color: taskMeta.statusColor }]}>
-                {taskMeta.statusTitle}
-              </Text>
+          <View style={styles.heroTop}>
+            <View style={styles.heroLeft}>
+              {companyName ? (
+                <View style={styles.companyChip}>
+                  <Ionicons name="business-outline" size={s(12)} color={colors.textInverse} />
+                  <Text style={styles.company} numberOfLines={1}>
+                    {companyName}
+                  </Text>
+                </View>
+              ) : null}
+              <Text style={styles.hello}>你好，{userName || "司机师傅"}</Text>
             </View>
-            <Text style={styles.waybillNo} numberOfLines={1}>
-              {currentTask.waybillNo || "—"}
-            </Text>
-          </View>
-
-          <View style={styles.routeRow}>
-            <Text style={styles.city} numberOfLines={1}>
-              {taskMeta.origin}
-            </Text>
-            <Text style={styles.arrow}>——&gt;</Text>
-            <Text style={styles.city} numberOfLines={1}>
-              {taskMeta.destination}
-            </Text>
-          </View>
-
-          <Text style={styles.cargoLine} numberOfLines={1}>
-            {taskMeta.cargo}
-            <Text style={styles.metaSep}>{"  ·  "}</Text>
-            车牌 {taskMeta.plate}
-          </Text>
-
-          {taskMeta.canDepart ? (
             <Pressable
-              onPress={(e) => {
-                e.stopPropagation?.()
-                void onDepart()
-              }}
-              disabled={departing}
-              style={({ pressed }) => [
-                styles.departBtn,
-                (pressed || departing) && styles.pressed,
-              ]}
+              onPress={goMessage}
+              style={({ pressed }) => [styles.msgBtn, pressed && styles.pressed]}
+              hitSlop={8}
             >
-              {departing ? (
-                <ActivityIndicator color={colors.textInverse} />
-              ) : (
-                <Text style={styles.departBtnText}>确认发车</Text>
-              )}
+              <Ionicons name="notifications-outline" size={s(20)} color={colors.textInverse} />
             </Pressable>
-          ) : (
-            <View style={styles.taskFooter}>
-              <Text style={styles.taskFooterText}>点击查看运单详情</Text>
-              <Ionicons name="chevron-forward" size={s(16)} color={colors.textMuted} />
+          </View>
+
+          <View style={styles.statRow}>
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{pendingCount}</Text>
+              <Text style={styles.statLabel}>待发车</Text>
             </View>
-          )}
-        </Pressable>
-      ) : (
-        <View style={styles.emptyCard}>
-          <Ionicons name="cube-outline" size={s(36)} color={colors.textMuted} />
-          <Text style={styles.emptyTitle}>暂无进行中任务</Text>
-          <Text style={styles.emptyDesc}>等待调度派单后，任务会显示在这里</Text>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{transitCount}</Text>
+              <Text style={styles.statLabel}>运输中</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statValue}>{signedTodayCount}</Text>
+              <Text style={styles.statLabel}>今日签收</Text>
+            </View>
+          </View>
+        </LinearGradient>
+
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionTitleRow}>
+            <View style={styles.sectionAccent} />
+            <Text style={styles.sectionTitle}>当前任务</Text>
+          </View>
           <Pressable
             onPress={goWaybill}
-            style={({ pressed }) => [styles.emptyBtn, pressed && styles.pressed]}
+            hitSlop={8}
+            style={({ pressed }) => [styles.moreChip, pressed && styles.pressed]}
           >
-            <Text style={styles.emptyBtnText}>查看我的运单</Text>
+            <Text style={styles.sectionLink}>全部运单</Text>
+            <Ionicons name="chevron-forward" size={s(13)} color={colors.primary} />
           </Pressable>
         </View>
-      )}
-    </ScrollView>
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true)
+              void fetchBoard({ silent: true })
+            }}
+            tintColor={colors.primary}
+          />
+        }
+      >
+        {loading ? (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator color={colors.primary} />
+          </View>
+        ) : taskMeta && currentTask ? (
+          <Pressable onPress={onOpenTask} style={({ pressed }) => [styles.taskCard, pressed && styles.pressed]}>
+            <View style={styles.taskTop}>
+              <View style={[styles.statusPill, { backgroundColor: `${taskMeta.statusColor}1A` }]}>
+                <Text style={[styles.statusText, { color: taskMeta.statusColor }]}>{taskMeta.statusTitle}</Text>
+              </View>
+              <Text style={styles.waybillNo} numberOfLines={1}>
+                {currentTask.waybillNo || "—"}
+              </Text>
+            </View>
+
+            <View style={styles.routeRow}>
+              <Text style={styles.city} numberOfLines={1}>
+                {taskMeta.origin}
+              </Text>
+              <View style={styles.routeMid}>
+                <View style={styles.routeLine} />
+                <Ionicons name="arrow-forward-circle" size={s(18)} color={colors.primary} />
+                <View style={styles.routeLine} />
+              </View>
+              <Text style={[styles.city, styles.cityEnd]} numberOfLines={1}>
+                {taskMeta.destination}
+              </Text>
+            </View>
+
+            <Text style={styles.cargoLine} numberOfLines={1}>
+              {taskMeta.cargo}
+              <Text style={styles.metaSep}>{"  ·  "}</Text>
+              车牌 {taskMeta.plate}
+            </Text>
+
+            {taskMeta.canDepart ? (
+              <Pressable
+                onPress={(e) => {
+                  e.stopPropagation?.()
+                  void onDepart()
+                }}
+                disabled={departing}
+                style={({ pressed }) => [styles.departBtn, (pressed || departing) && styles.pressed]}
+              >
+                {departing ? (
+                  <ActivityIndicator color={colors.textInverse} />
+                ) : (
+                  <Text style={styles.departBtnText}>确认发车</Text>
+                )}
+              </Pressable>
+            ) : (
+              <View style={styles.taskFooter}>
+                <Text style={styles.taskFooterText}>点击查看运单详情</Text>
+                <Ionicons name="chevron-forward" size={s(16)} color={colors.textMuted} />
+              </View>
+            )}
+          </Pressable>
+        ) : (
+          <View style={styles.emptyCard}>
+            <Ionicons name="cube-outline" size={s(36)} color={colors.textMuted} />
+            <Text style={styles.emptyTitle}>暂无进行中任务</Text>
+            <Text style={styles.emptyDesc}>等待调度派单后，任务会显示在这里</Text>
+            <Pressable onPress={goWaybill} style={({ pressed }) => [styles.emptyBtn, pressed && styles.pressed]}>
+              <Text style={styles.emptyBtnText}>查看我的运单</Text>
+            </Pressable>
+          </View>
+        )}
+      </ScrollView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.backgroundSoft,
+  },
+  fixed: {
+    backgroundColor: colors.backgroundSoft,
+  },
+  scroll: {
+    flex: 1,
+  },
   content: {
     paddingBottom: spacing.xxxl,
+    flexGrow: 1,
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.88,
+    transform: [{ scale: 0.98 }],
   },
   hero: {
-    backgroundColor: colors.primary,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.lg,
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
   },
   heroTop: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
   },
   heroLeft: {
     flex: 1,
     minWidth: 0,
     paddingRight: spacing.md,
   },
+  companyChip: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: s(4),
+    paddingHorizontal: s(10),
+    paddingVertical: s(4),
+    borderRadius: radius.full,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    marginBottom: s(8),
+  },
   company: {
-    fontSize: ms(13),
-    color: "rgba(255,255,255,0.85)",
+    flexShrink: 1,
+    fontSize: ms(12),
+    color: colors.textInverse,
+    fontWeight: "600",
   },
   hello: {
-    marginTop: s(4),
     fontSize: ms(22),
     fontWeight: "700",
     color: colors.textInverse,
-  },
-  heroDesc: {
-    marginTop: s(6),
-    color: "rgba(255,255,255,0.85)",
-    fontSize: ms(13),
+    letterSpacing: 0.2,
   },
   msgBtn: {
-    width: s(40),
-    height: s(40),
-    borderRadius: s(20),
-    backgroundColor: "rgba(255,255,255,0.18)",
+    width: s(38),
+    height: s(38),
+    borderRadius: radius.full,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.28)",
     alignItems: "center",
     justifyContent: "center",
   },
   statRow: {
-    marginTop: spacing.xl,
+    marginTop: spacing.md,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.14)",
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    borderRadius: radius.lg,
+    paddingVertical: spacing.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.22)",
   },
   stat: {
     flex: 1,
@@ -400,52 +378,46 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   statLabel: {
-    marginTop: s(4),
-    color: "rgba(255,255,255,0.8)",
-    fontSize: ms(12),
-  },
-  actionsCard: {
-    marginTop: -spacing.md,
-    marginHorizontal: spacing.lg,
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.lg,
-    flexDirection: "row",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  actionItem: {
-    flex: 1,
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  actionIcon: {
-    width: s(44),
-    height: s(44),
-    borderRadius: s(14),
-    backgroundColor: colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionLabel: {
-    fontSize: ms(12),
-    color: colors.textSecondary,
+    marginTop: s(2),
+    color: "rgba(255,255,255,0.82)",
+    fontSize: ms(11),
+    fontWeight: "500",
   },
   sectionHeader: {
-    marginTop: spacing.xl,
+    marginTop: spacing.md,
     marginHorizontal: spacing.lg,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: s(8),
+  },
+  sectionAccent: {
+    width: s(3),
+    height: s(14),
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
   },
   sectionTitle: {
     fontSize: ms(16),
     fontWeight: "700",
     color: colors.text,
   },
+  moreChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: s(1),
+    paddingHorizontal: s(10),
+    paddingVertical: s(4),
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
+  },
   sectionLink: {
-    fontSize: ms(13),
+    fontSize: ms(12),
     fontWeight: "600",
     color: colors.primary,
   },
@@ -459,8 +431,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: s(3) },
+    elevation: 2,
   },
   taskTop: {
     flexDirection: "row",
@@ -489,15 +464,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   city: {
-    flexShrink: 1,
+    flex: 1,
     fontSize: ms(16),
     fontWeight: "700",
     color: colors.text,
   },
-  arrow: {
+  cityEnd: {
+    textAlign: "right",
+  },
+  routeMid: {
+    flexDirection: "row",
+    alignItems: "center",
     marginHorizontal: s(8),
-    fontSize: ms(12),
-    color: colors.textMuted,
+    gap: s(4),
+  },
+  routeLine: {
+    width: s(12),
+    height: StyleSheet.hairlineWidth * 2,
+    backgroundColor: colors.border,
   },
   cargoLine: {
     marginTop: spacing.sm,
@@ -510,7 +494,7 @@ const styles = StyleSheet.create({
   departBtn: {
     marginTop: spacing.lg,
     height: s(44),
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
@@ -538,8 +522,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xxl,
     paddingHorizontal: spacing.lg,
     alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: s(2) },
+    elevation: 1,
   },
   emptyTitle: {
     marginTop: spacing.md,
@@ -557,7 +544,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     paddingHorizontal: spacing.xl,
     height: s(40),
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     backgroundColor: colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",

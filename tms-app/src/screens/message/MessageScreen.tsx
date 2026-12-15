@@ -17,7 +17,7 @@ import { queryMyMessages, readAllMyMessages } from "../../api/message"
 import { ListLoadFooter } from "../../components/ListLoadFooter/ListLoadFooter"
 import { MessageItem, MessageStackParamList } from "../../interface"
 import { colors, spacing, typography, s, ms } from "../../theme"
-import { showError, showSuccess } from "../../utils/toast"
+import { showSuccess } from "../../utils/toast"
 
 const PAGE_SIZE = 20
 
@@ -176,15 +176,11 @@ export function MessageScreen({ navigation }: Props) {
       return
     }
     setReadingAll(true)
-    try {
-      await readAllMyMessages()
-      showSuccess("已全部标为已读")
-      await fetchList({ silent: true, page: 1 })
-    } catch (err) {
-      showError(err instanceof Error ? err.message : "操作失败")
-    } finally {
+    await readAllMyMessages().finally(() => {
       setReadingAll(false)
-    }
+    })
+    showSuccess("已全部标为已读")
+    await fetchList({ silent: true, page: 1 })
   }, [data, fetchList, readingAll])
 
   const renderItem: ListRenderItem<MessageItem> = useCallback(
@@ -224,6 +220,7 @@ export function MessageScreen({ navigation }: Props) {
         </Pressable>
       </View>
       <FlatList
+        style={styles.listFlex}
         data={data}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
@@ -275,6 +272,9 @@ const styles = StyleSheet.create({
     fontSize: ms(13),
     color: colors.primary,
     fontWeight: "600",
+  },
+  listFlex: {
+    flex: 1,
   },
   list: {
     paddingHorizontal: spacing.lg,

@@ -3,17 +3,17 @@ import type { MenuInfo, UploadResult, UserInfoRes } from "@/interface"
 import request from "@/utils/service"
 
 /** 登录 */
-export const login = (data: Record<string, unknown>) =>
-  request.post<string>("/api/login", data,)
+export const login = (body: Record<string, unknown>) =>
+  request.post<string>("/api/login", { ...body, clientType: "web" })
 
 /** 当前用户授权菜单路由 */
 export const getAuthMenus = () => request.get<MenuInfo[]>("/api/authRoutes")
 
 /** 当前登录用户信息 */
-export const getUserInfo = () => request.get<UserInfoRes>("/api/userInfo",)
+export const getUserInfo = () => request.get<UserInfoRes>("/api/userInfo")
 
 /** 刷新 Token */
-export const refreshToken = () => request.get<string>("/api/refreshToken", )
+export const refreshToken = () => request.get<string>("/api/refreshToken")
 
 /** 退出登录 */
 export const logout = () => request.post<void>("/api/logout")

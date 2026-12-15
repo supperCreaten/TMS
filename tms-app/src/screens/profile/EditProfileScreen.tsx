@@ -67,16 +67,12 @@ export function EditProfileScreen({ navigation }: Props) {
       return
     }
     setSaving(true)
-    try {
-      await updateProfileApi({ phone: phoneTrim, email: emailTrim, sex })
-      await refreshUser()
-      showSuccess("资料已更新")
-      navigation.goBack()
-    } catch (err) {
-      showError(err instanceof Error ? err.message : "保存失败")
-    } finally {
+    await updateProfileApi({ phone: phoneTrim, email: emailTrim, sex }).finally(() => {
       setSaving(false)
-    }
+    })
+    await refreshUser()
+    showSuccess("资料已更新")
+    navigation.goBack()
   }, [email, navigation, phone, refreshUser, sex])
 
   return (

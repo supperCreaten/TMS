@@ -22,13 +22,9 @@ export type UserInfoRes = {
 } & SessionUser;
 
 export type RegisterPayload = {
-  account: string;
   password: string;
   phone: string;
   idCard: string;
   email?: string;
   sex: '男' | '女';
-  driverType: DriverRegisterType;
-  /** 公司司机必填，需与后台承运商/公司名称一致 */
-  companyName?: string;
 };

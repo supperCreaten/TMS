@@ -216,7 +216,9 @@ public class SysUserController extends BaseController
         {
             return error("密码至少6位");
         }
-        SysUserVo user = userService.selectUserByUserName(account);
+        SysUserQuery query = new SysUserQuery();
+        query.setAccount(account);
+        SysUserVo user = userService.selectUserForAuth(query);
         if (user == null)
         {
             return error("账号不存在");

@@ -62,12 +62,8 @@ public class TmsOrderController extends BaseController {
     @Operation(summary = "新增订单")
     @PostMapping("/insert")
     public AjaxResult insert(@Validated @RequestBody TmsOrderSaveReq tmsOrderSaveReq) {
-        try {
-            orderService.insertOrder(tmsOrderSaveReq);
-            return toAjax(true);
-        } catch (Exception e) {
-            throw new SecurityException(e);
-        }
+        orderService.insertOrder(tmsOrderSaveReq);
+        return toAjax(true);
     }
 
     /**
@@ -81,12 +77,8 @@ public class TmsOrderController extends BaseController {
     @Operation(summary = "修改订单")
     @PostMapping("/update")
     public AjaxResult update(@Validated @RequestBody TmsOrderSaveReq tmsOrderSaveReq) {
-        try {
-            orderService.updateOrder(tmsOrderSaveReq);
-            return toAjax(true);
-        } catch (Exception e) {
-            throw new SecurityException(e);
-        }
+        orderService.updateOrder(tmsOrderSaveReq);
+        return toAjax(true);
     }
 
     /**
@@ -113,12 +105,8 @@ public class TmsOrderController extends BaseController {
     @Operation(summary = "删除订单")
     @PostMapping("/delete")
     public AjaxResult delete(@RequestBody List<Long> ids) {
-        try {
-            orderService.deleteBatchById(ids);
-            return toAjax(true);
-        } catch (Exception e) {
-            throw new SecurityException(e);
-        }
+        orderService.deleteBatchById(ids);
+        return toAjax(true);
     }
 
     /**

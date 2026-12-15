@@ -1,21 +1,7 @@
 package com.tms.system.system.service.impl;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.stream.Collectors;
-
-import jakarta.validation.Validator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 import com.tms.common.config.TmsConfig;
 import com.tms.common.constant.UserConstants;
-import com.tms.system.system.domain.vo.SysRoleVo;
-import com.tms.system.system.domain.vo.SysUserVo;
 import com.tms.common.enums.DesensitizedType;
 import com.tms.common.exception.ServiceException;
 import com.tms.common.utils.SecurityUtils;
@@ -23,25 +9,35 @@ import com.tms.common.utils.StringUtils;
 import com.tms.common.utils.bean.BeanValidators;
 import com.tms.common.utils.encrypt.SensitiveCryptoResult;
 import com.tms.common.utils.encrypt.SensitiveDataCrypto;
-import com.tms.system.system.domain.dto.SysUserRoleSaveReq;
-import com.tms.system.system.domain.convert.PageVos;
-import com.tms.system.system.domain.dto.SysUserAuthRoleReq;
-import com.tms.system.system.domain.dto.SysUserQuery;
-import com.tms.system.system.domain.dto.SysUserResetPwdReq;
-import com.tms.system.system.domain.dto.SysUserSaveReq;
-import com.tms.system.system.domain.dto.SysUserStatusReq;
-import com.tms.system.system.domain.vo.SysUserPageVo;
 import com.tms.system.resource.domain.vo.TmsCarrierVo;
 import com.tms.system.resource.domain.vo.TmsCustomerVo;
 import com.tms.system.resource.mapper.TmsCarrierMapper;
 import com.tms.system.resource.mapper.TmsCustomerMapper;
+import com.tms.system.system.domain.convert.PageVos;
+import com.tms.system.system.domain.dto.*;
 import com.tms.system.system.domain.enums.OrgType;
+import com.tms.system.system.domain.enums.UserAccountType;
+import com.tms.system.system.domain.vo.SysRoleVo;
+import com.tms.system.system.domain.vo.SysUserPageVo;
+import com.tms.system.system.domain.vo.SysUserVo;
 import com.tms.system.system.mapper.SysRoleMapper;
 import com.tms.system.system.mapper.SysUserMapper;
 import com.tms.system.system.mapper.SysUserRoleMapper;
 import com.tms.system.system.service.ISysFileInfoService;
 import com.tms.system.system.service.ISysUserService;
 import com.tms.system.system.service.OrgAccessService;
+import jakarta.validation.Validator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 用户 业务层处理
@@ -51,30 +47,22 @@ import com.tms.system.system.service.OrgAccessService;
 @Service
 public class SysUserServiceImpl implements ISysUserService {
     private static final Logger log = LoggerFactory.getLogger(SysUserServiceImpl.class);
-
-    @Autowired
-    private SysUserMapper userMapper;
-
-    @Autowired
-    private SysRoleMapper roleMapper;
-
-    @Autowired
-    private SysUserRoleMapper userRoleMapper;
-
-    @Autowired
-    private OrgAccessService orgAccessService;
-
-    @Autowired
-    private TmsCustomerMapper customerMapper;
-
-    @Autowired
-    private TmsCarrierMapper carrierMapper;
-
-    @Autowired
-    private ISysFileInfoService fileInfoService;
-
     @Autowired
     protected Validator validator;
+    @Autowired
+    private SysUserMapper userMapper;
+    @Autowired
+    private SysRoleMapper roleMapper;
+    @Autowired
+    private SysUserRoleMapper userRoleMapper;
+    @Autowired
+    private OrgAccessService orgAccessService;
+    @Autowired
+    private TmsCustomerMapper customerMapper;
+    @Autowired
+    private TmsCarrierMapper carrierMapper;
+    @Autowired
+    private ISysFileInfoService fileInfoService;
 
     /**
      * 根据条件分页查询用户列表
@@ -119,14 +107,14 @@ public class SysUserServiceImpl implements ISysUserService {
     }
 
     /**
-     * 通过用户名查询用户
+     * 通过登录账号查询用户
      *
-     * @param userName 用户名
+     * @param query 登录信息
      * @return 用户对象信息
      */
     @Override
-    public SysUserVo selectUserByUserName(String userName) {
-        return userMapper.selectUserByUserName(userName);
+    public SysUserVo selectUserForAuth(SysUserQuery query) {
+        return userMapper.selectUserForAuth(query);
     }
 
     /**
@@ -313,13 +301,16 @@ public class SysUserServiceImpl implements ISysUserService {
         applyUserOrg(req, false);
         String rawPassword = StringUtils.isNotEmpty(req.getPassword()) ? req.getPassword() : TmsConfig.getInitPassword();
         req.setPassword(SecurityUtils.encryptPassword(rawPassword));
+        req.setAccountType(UserAccountType.STAFF.getCode());
         if (StringUtils.isEmpty(req.getStatus())) {
             req.setStatus(UserConstants.NORMAL);
         }
         return insertPreparedUser(req);
     }
 
-    /** 补齐账号与密文后写入用户，并保存角色关系 */
+    /**
+     * 补齐账号与密文后写入用户，并保存角色关系
+     */
     private int insertPreparedUser(SysUserSaveReq req) {
         normalizeUser(req);
         fillSensitiveCrypto(req);
@@ -366,6 +357,9 @@ public class SysUserServiceImpl implements ISysUserService {
     public int updateUser(SysUserSaveReq req) {
         checkUserAllowed(req.getUserId());
         applyUserOrg(req, true);
+        if (StringUtils.isEmpty(req.getAccountType())) {
+            req.setAccountType(UserAccountType.STAFF.getCode());
+        }
         if (StringUtils.isNotEmpty(req.getPassword())) {
             req.setPassword(SecurityUtils.encryptPassword(req.getPassword()));
         } else {
@@ -374,7 +368,9 @@ public class SysUserServiceImpl implements ISysUserService {
         return updatePreparedUser(req);
     }
 
-    /** 补齐账号与密文后更新用户，并重建角色关系 */
+    /**
+     * 补齐账号与密文后更新用户，并重建角色关系
+     */
     private int updatePreparedUser(SysUserSaveReq req) {
         normalizeUser(req);
         fillSensitiveCrypto(req);
@@ -448,14 +444,14 @@ public class SysUserServiceImpl implements ISysUserService {
     /**
      * 修改用户头像
      *
-     * @param userId 用户ID
+     * @param userId     用户ID
      * @param avatarFile 头像文件
-     * @param fullFile 原图文件（可空）
+     * @param fullFile   原图文件（可空）
      * @return 主头像访问地址
      */
     @Override
     public String updateUserAvatar(Long userId, org.springframework.web.multipart.MultipartFile avatarFile,
-            org.springframework.web.multipart.MultipartFile fullFile) throws Exception {
+                                   org.springframework.web.multipart.MultipartFile fullFile) throws Exception {
         String avatarUrl = fileInfoService.saveUserAvatar(userId, avatarFile, false);
         if (fullFile != null && !fullFile.isEmpty()) {
             fileInfoService.saveUserAvatar(userId, fullFile, true);
@@ -503,7 +499,7 @@ public class SysUserServiceImpl implements ISysUserService {
     /**
      * 重置用户密码
      *
-     * @param userId 用户ID
+     * @param userId   用户ID
      * @param password 密码
      * @return 结果
      */
@@ -521,7 +517,9 @@ public class SysUserServiceImpl implements ISysUserService {
         this.insertUserRole(user.getUserId(), user.getRoleIds());
     }
 
-    /** 查询结果或导入行转成写入参数。登录名优先用 account，没有则用 userName */
+    /**
+     * 查询结果或导入行转成写入参数。登录名优先用 account，没有则用 userName
+     */
     private SysUserSaveReq toSaveReq(SysUserVo user) {
         SysUserSaveReq req = new SysUserSaveReq();
         req.setUserId(user.getUserId());
@@ -755,9 +753,9 @@ public class SysUserServiceImpl implements ISysUserService {
     /**
      * 导入用户数据
      *
-     * @param userList 用户数据列表
+     * @param userList        用户数据列表
      * @param isUpdateSupport 是否更新支持，如果已存在，则进行更新数据
-     * @param operName 操作用户
+     * @param operName        操作用户
      * @return 结果
      */
     @Override
@@ -775,7 +773,9 @@ public class SysUserServiceImpl implements ISysUserService {
                     user.setAccount(user.getUserName());
                 }
                 // 验证是否存在这个用户
-                SysUserVo u = userMapper.selectUserByUserName(user.getUserName());
+                SysUserQuery query = new SysUserQuery();
+                query.setAccount(user.getAccount());
+                SysUserVo u = selectUserForAuth(query);
                 if (StringUtils.isNull(u)) {
                     BeanValidators.validateWithException(validator, user);
                     SysUserSaveReq req = toSaveReq(user);

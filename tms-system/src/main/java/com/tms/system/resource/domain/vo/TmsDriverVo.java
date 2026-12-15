@@ -38,23 +38,27 @@ public class TmsDriverVo {
     /** 性别（0男 1女） */
     private String gender;
 
-    @Excel(name = "手机号码", sort = 5, required = true, pattern = "^1\\d{10}$", patternMessage = "请输入正确的手机号")
+    @Excel(name = "年龄", sort = 5)
+    /** 年龄 */
+    private Integer age;
+
+    @Excel(name = "手机号码", sort = 6, required = true, pattern = "^1\\d{10}$", patternMessage = "请输入正确的手机号")
     /** 手机号码 */
     private String phone;
 
-    @Excel(name = "驾照类型", sort = 6, required = true)
+    @Excel(name = "驾照类型", sort = 7, required = true)
     /** 驾照类型 */
     private String licenseType;
 
-    @Excel(name = "驾龄", sort = 7)
+    @Excel(name = "驾龄", sort = 8)
     /** 驾龄（年） */
     private Integer drivingYears;
 
-    @Excel(name = "紧急联系人", sort = 8, required = true)
+    @Excel(name = "紧急联系人", sort = 9, required = true)
     /** 紧急联系人 */
     private String emergencyContact;
 
-    @Excel(name = "联系人电话", sort = 9, required = true, pattern = "^1\\d{10}$", patternMessage = "请输入正确的手机号")
+    @Excel(name = "联系人电话", sort = 10, required = true, pattern = "^1\\d{10}$", patternMessage = "请输入正确的手机号")
     /** 联系人电话 */
     private String emergencyPhone;
 
@@ -67,7 +71,7 @@ public class TmsDriverVo {
     /** 所属公司ID */
     private Long companyId;
 
-    @Excel(name = "公司名称", sort = 10)
+    @Excel(name = "公司名称", sort = 11)
     /** 所属公司名称 */
     private String companyName;
 

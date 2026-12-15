@@ -53,8 +53,8 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
         if (StringUtils.isNotEmpty(maxNo) && maxNo.length() >= prefix.length() + 4) {
             try {
                 seq = Integer.parseInt(maxNo.substring(prefix.length())) + 1;
-            } catch (NumberFormatException ignored) {
-                throw new SecurityException(ignored);
+            } catch (NumberFormatException e) {
+                throw new ServiceException("运单编号格式异常");
             }
         }
         waybill.setWaybillNo(prefix + String.format("%04d", seq));

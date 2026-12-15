@@ -41,6 +41,7 @@ export default function DriverDetailContent(props: DriverDetailContentProps) {
       { label: "司机姓名", name: "driverName", component: <InputText disabled /> },
       { label: "身份证号", name: "idCardNo", component: <InputText disabled /> },
       { label: "性别", name: "gender", component: <Select disabled options={GENDER_OPTIONS} /> },
+      { label: "年龄", name: "age", component: <InputText disabled /> },
       { label: "驾照类型", name: "licenseType", component: <Select disabled options={LICENSE_TYPE_OPTIONS} /> },
       { label: "驾龄", name: "drivingYears", component: <InputText disabled /> },
       { label: "公司名称", name: "companyName", component: <InputText disabled /> },

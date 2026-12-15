@@ -1,8 +1,5 @@
 package com.tms.system.system.service.impl;
 
-import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 import com.tms.common.constant.UserConstants;
 import com.tms.common.utils.StringUtils;
 import com.tms.system.system.domain.dto.SysPostQuery;
@@ -11,6 +8,10 @@ import com.tms.system.system.domain.vo.SysPostVo;
 import com.tms.system.system.mapper.SysPostMapper;
 import com.tms.system.system.service.ISysPostService;
 import com.tms.system.system.service.OrgAccessService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * 岗位信息 服务实现

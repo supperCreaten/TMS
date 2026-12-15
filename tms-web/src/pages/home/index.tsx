@@ -1,5 +1,4 @@
 import { useMemo } from "react"
-import { useNavigate } from "react-router-dom"
 import { useSelector } from "react-redux"
 import type { SessionUser } from "@/interface"
 import { selectUserScope } from "@/store/modules/user"
@@ -15,7 +14,6 @@ import "./home.css"
  * 系统首页：简洁门户（欢迎 + 入口；平台另含在线/登录分析）。
  */
 export default function HomePage() {
-  const navigate = useNavigate()
   const { companyType } = useSelector(selectUserScope)
   const userInfo = useSelector((state: { user: { userInfo?: SessionUser } }) => state.user.userInfo)
   const orgType = resolveOrgType(companyType)
@@ -39,20 +37,6 @@ export default function HomePage() {
           />
 
           {config.showOnlineStats ? <OnlineStatsPanel stats={online} loading={onlineLoading} /> : null}
-
-          <section className="home-portals">
-            {config.portals.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={cn("home-portal", `home-portal--${item.tone}`)}
-                onClick={() => navigate(item.path)}
-              >
-                <strong>{item.title}</strong>
-                <em>{item.desc}</em>
-              </button>
-            ))}
-          </section>
         </div>
   )
 }

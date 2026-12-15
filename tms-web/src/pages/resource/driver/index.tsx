@@ -163,6 +163,7 @@ export default function ResourceDriver() {
             <span className="text-(--td-brand-color)">男</span>
           ),
       },
+      { title: "年龄", colKey: "age", width: 80, align: "center" },
       { title: "驾照类型", colKey: "licenseType", width: 100, align: "center" },
       { title: "驾龄", colKey: "drivingYears", width: 80, align: "center" },
       { title: "家庭住址", colKey: "address", width: 220, align: "center", ellipsis: true },

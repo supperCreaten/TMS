@@ -16,6 +16,7 @@ import com.tms.common.config.TmsConfig;
 import com.tms.common.constant.CacheConstants;
 import com.tms.common.constant.Constants;
 import com.tms.common.core.domain.AjaxResult;
+import com.tms.system.system.domain.dto.SysUserQuery;
 import com.tms.system.system.domain.vo.SysMenuVo;
 import com.tms.system.system.domain.vo.SysUserVo;
 import com.tms.common.core.domain.model.SensitiveDecryptBody;
@@ -124,7 +125,9 @@ public class SysIndexController {
             return AjaxResult.error("密码不能为空");
         }
         String username = SecurityUtils.getUsername();
-        SysUserVo user = userService.selectUserByUserName(username);
+        SysUserQuery query = new SysUserQuery();
+        query.setAccount(username);
+        SysUserVo user = userService.selectUserForAuth(query);
         if (user == null) {
             return AjaxResult.error("服务器超时，请重新登录");
         }

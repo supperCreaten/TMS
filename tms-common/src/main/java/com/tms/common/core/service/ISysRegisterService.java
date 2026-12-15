@@ -7,7 +7,6 @@ import com.tms.common.core.domain.model.RegisterBody;
  *
  * @author tms
  */
-public interface ISysRegisterService
-{
+public interface ISysRegisterService {
     String register(RegisterBody registerBody);
 }

@@ -70,12 +70,8 @@ public class SysDictController extends BaseController {
     @Operation(summary = "新增字典")
     @PostMapping("/insert")
     public AjaxResult insert(@Validated @RequestBody SysDictSaveReq req) {
-        try {
-            dictService.insertDict(req);
-            return toAjax(true);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        dictService.insertDict(req);
+        return toAjax(true);
     }
 
     /**
@@ -89,12 +85,8 @@ public class SysDictController extends BaseController {
     @Operation(summary = "更新字典")
     @PostMapping("/update")
     public AjaxResult update(@Validated @RequestBody SysDictSaveReq req) {
-        try {
-            dictService.updateDict(req);
-            return toAjax(true);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        dictService.updateDict(req);
+        return toAjax(true);
     }
 
     /**
@@ -127,11 +119,7 @@ public class SysDictController extends BaseController {
             return error("参数不正确");
         }
         List<Long> ids = collection.stream().map(v -> Long.valueOf(String.valueOf(v))).toList();
-        try {
-            dictService.deleteDictById(ids);
-            return toAjax(true);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        dictService.deleteDictById(ids);
+        return toAjax(true);
     }
 }

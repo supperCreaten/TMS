@@ -63,6 +63,12 @@ export default function AddDriver(props: AddDriverProps) {
         component: <Select options={GENDER_OPTIONS} placeholder="请选择" />,
       },
       {
+        label: "年龄",
+        name: "age",
+        rules: [{ required: true, message: "请输入年龄" }],
+        component: <InputText clearable positive decimalPlaces={0} placeholder="请输入" />,
+      },
+      {
         label: "驾照类型",
         name: "licenseType",
         rules: [{ required: true, message: "请选择驾照类型" }],

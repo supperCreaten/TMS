@@ -3,6 +3,7 @@ import type { NavigatorScreenParams } from "@react-navigation/native"
 export type AuthStackParamList = {
   Login: undefined
   Register: undefined
+  ForgotPassword: undefined
 }
 
 export type WaybillStackParamList = {
@@ -28,6 +29,8 @@ export type ProfileStackParamList = {
   EditProfile: undefined
   ChangePassword: undefined
   Cert: undefined
+  Help: undefined
+  About: undefined
 }
 
 export type HomeStackParamList = {

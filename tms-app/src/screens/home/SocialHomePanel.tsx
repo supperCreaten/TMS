@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons"
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs"
 import { CompositeNavigationProp } from "@react-navigation/native"
 import { NativeStackNavigationProp } from "@react-navigation/native-stack"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { LinearGradient } from "expo-linear-gradient"
+import { useCallback, useEffect, useState } from "react"
 import {
   ActivityIndicator,
   FlatList,
@@ -25,11 +26,30 @@ const NEARBY_PREVIEW_SIZE = 5
 const NEARBY_CITY = "杭州"
 
 const QUICK_ACTIONS = [
-  { key: "grab", label: "抢单大厅", icon: "flash-outline" as const, action: "hall" as const },
-  { key: "nearby", label: "附近货源", icon: "location-outline" as const, action: "nearby" as const },
-  { key: "ftl", label: "整车专线", icon: "bus-outline" as const, action: "ftl" as const },
-  { key: "wallet", label: "我的钱包", icon: "wallet-outline" as const, action: "soon" as const },
-  { key: "waybill", label: "在途运单", icon: "navigate-outline" as const, action: "waybill" as const },
+  {
+    key: "grab",
+    label: "抢单大厅",
+    icon: "flash-outline" as const,
+    action: "hall" as const,
+    tint: "#4A74F5",
+    soft: "#E8EEFE",
+  },
+  {
+    key: "nearby",
+    label: "附近货源",
+    icon: "navigate-outline" as const,
+    action: "nearby" as const,
+    tint: "#0EA5E9",
+    soft: "#E0F2FE",
+  },
+  {
+    key: "ftl",
+    label: "整车专线",
+    icon: "bus-outline" as const,
+    action: "ftl" as const,
+    tint: "#F59E0B",
+    soft: "#FFF7ED",
+  },
 ] as const
 
 type HomeNavigation = CompositeNavigationProp<
@@ -58,6 +78,8 @@ export function SocialHomePanel({ navigation, userName }: Props) {
         origin: NEARBY_CITY,
       })
       setList(result?.rows ?? [])
+    } catch {
+      setList([])
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -111,10 +133,6 @@ export function SocialHomePanel({ navigation, userName }: Props) {
 
   const onQuickAction = useCallback(
     (action: (typeof QUICK_ACTIONS)[number]) => {
-      if (action.action === "waybill") {
-        goWaybill()
-        return
-      }
       if (action.action === "hall") {
         goHall({ mode: "all", title: "抢单大厅" })
         return
@@ -123,13 +141,9 @@ export function SocialHomePanel({ navigation, userName }: Props) {
         goHall({ mode: "nearby", title: "附近货源" })
         return
       }
-      if (action.action === "ftl") {
-        goHall({ mode: "all", transportType: "ftl", title: "整车专线" })
-        return
-      }
-      onSoon(action.label)
+      goHall({ mode: "all", transportType: "ftl", title: "整车专线" })
     },
-    [goHall, goWaybill, onSoon],
+    [goHall],
   )
 
   const onRefresh = useCallback(() => {
@@ -153,81 +167,6 @@ export function SocialHomePanel({ navigation, userName }: Props) {
 
   const keyExtractor = useCallback((item: HallCargoItem) => `${item.orderId}`, [])
 
-  const ListHeader = useMemo(
-    () => (
-      <View>
-        <View style={styles.hero}>
-          <View style={styles.heroTop}>
-            <View style={styles.heroLeft}>
-              <Pressable onPress={() => onSoon("定位")} style={styles.locationRow} hitSlop={6}>
-                <Ionicons name="location" size={s(16)} color={colors.textInverse} />
-                <Text style={styles.locationText}>{NEARBY_CITY}</Text>
-                <Ionicons name="chevron-down" size={s(14)} color="rgba(255,255,255,0.85)" />
-              </Pressable>
-              <Text style={styles.hello}>你好，{userName ?? "司机师傅"}</Text>
-              <Text style={styles.heroDesc}>附近货源实时更新，合适就抢</Text>
-            </View>
-            <Pressable
-              onPress={goMessage}
-              style={({ pressed }) => [styles.msgBtn, pressed && styles.pressed]}
-              hitSlop={8}
-            >
-              <Ionicons name="notifications-outline" size={s(22)} color={colors.textInverse} />
-            </Pressable>
-          </View>
-
-          <Pressable
-            onPress={() => goHall({ mode: "all", title: "抢单大厅" })}
-            style={({ pressed }) => [styles.searchBar, pressed && styles.pressed]}
-          >
-            <Ionicons name="search" size={s(18)} color={colors.textMuted} />
-            <Text style={styles.searchPlaceholder}>搜索城市、货物或线路</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.actionsCard}>
-          {QUICK_ACTIONS.map((action) => (
-            <Pressable
-              key={action.key}
-              onPress={() => onQuickAction(action)}
-              style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
-            >
-              <View style={[styles.actionIcon, action.action === "waybill" && styles.actionIconAccent]}>
-                <Ionicons
-                  name={action.icon}
-                  size={s(22)}
-                  color={action.action === "waybill" ? colors.warning : colors.primary}
-                />
-              </View>
-              <Text style={styles.actionLabel}>{action.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Pressable onPress={goWaybill} style={({ pressed }) => [styles.tipBanner, pressed && styles.pressed]}>
-          <View style={styles.tipLeft}>
-            <Ionicons name="car-outline" size={s(18)} color={colors.primary} />
-            <Text style={styles.tipText}>进行中的运单可在此查看与发车</Text>
-          </View>
-          <View style={styles.tipRight}>
-            <Text style={styles.tipLink}>去查看</Text>
-            <Ionicons name="chevron-forward" size={s(16)} color={colors.primary} />
-          </View>
-        </Pressable>
-
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>附近货源</Text>
-          <Pressable onPress={() => goHall({ mode: "nearby", title: "附近货源" })} hitSlop={8} style={styles.moreRow}>
-            <Text style={styles.sectionHint}>查看更多</Text>
-            <Ionicons name="chevron-forward" size={s(14)} color={colors.textMuted} />
-          </Pressable>
-        </View>
-        <Text style={styles.nearbySub}>展示始发地含「{NEARBY_CITY}」的少量推荐，完整货源请进抢单大厅</Text>
-      </View>
-    ),
-    [goHall, goMessage, goWaybill, onQuickAction, onSoon, userName],
-  )
-
   const ListEmpty = (
     <View style={styles.emptyWrap}>
       {loading ? (
@@ -247,53 +186,102 @@ export function SocialHomePanel({ navigation, userName }: Props) {
   )
 
   return (
-    <FlatList
-      data={loading && list.length === 0 ? [] : list}
-      keyExtractor={keyExtractor}
-      renderItem={renderItem}
-      ListHeaderComponent={ListHeader}
-      ListFooterComponent={
-        list.length > 0 ? (
-          <View style={styles.footerWrap}>
+    <View style={styles.root}>
+      <View style={styles.fixed}>
+        <LinearGradient
+          colors={[colors.primary, colors.primaryDark]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
+          <View style={styles.heroTop}>
+            <View style={styles.heroLeft}>
+              <Pressable onPress={() => onSoon("定位")} style={styles.locationChip} hitSlop={6}>
+                <Ionicons name="location" size={s(13)} color={colors.textInverse} />
+                <Text style={styles.locationText}>{NEARBY_CITY}</Text>
+                <Ionicons name="chevron-down" size={s(12)} color="rgba(255,255,255,0.9)" />
+              </Pressable>
+              <Text style={styles.hello}>你好，{userName ?? "司机师傅"}</Text>
+            </View>
             <Pressable
-              onPress={() => goHall({ mode: "nearby", title: "附近货源" })}
-              style={({ pressed }) => [styles.footerBtn, pressed && styles.pressed]}
+              onPress={goMessage}
+              style={({ pressed }) => [styles.msgBtn, pressed && styles.pressed]}
+              hitSlop={8}
             >
-              <Text style={styles.footerBtnText}>查看更多附近货源</Text>
-              <Ionicons name="arrow-forward" size={s(16)} color={colors.primary} />
-            </Pressable>
-            <Pressable
-              onPress={() => goHall({ mode: "all", title: "抢单大厅" })}
-              style={({ pressed }) => [styles.footerBtnPrimary, pressed && styles.pressed]}
-            >
-              <Text style={styles.footerBtnPrimaryText}>进入抢单大厅</Text>
+              <Ionicons name="notifications-outline" size={s(20)} color={colors.textInverse} />
             </Pressable>
           </View>
-        ) : null
-      }
-      ListEmptyComponent={ListEmpty}
-      contentContainerStyle={styles.listContent}
-      showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-      // 首页仅预览，不做无限加载
-      scrollEventThrottle={16}
-      initialNumToRender={NEARBY_PREVIEW_SIZE}
-    />
+        </LinearGradient>
+
+        <View style={styles.actionsCard}>
+          {QUICK_ACTIONS.map((action) => (
+            <Pressable
+              key={action.key}
+              onPress={() => onQuickAction(action)}
+              style={({ pressed }) => [styles.actionItem, pressed && styles.pressed]}
+            >
+              <View style={[styles.actionIcon, { backgroundColor: action.soft }]}>
+                <Ionicons name={action.icon} size={s(20)} color={action.tint} />
+              </View>
+              <Text style={styles.actionLabel}>{action.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionTitleRow}>
+            <View style={styles.sectionAccent} />
+            <Text style={styles.sectionTitle}>附近货源</Text>
+          </View>
+          <Pressable
+            onPress={() => goHall({ mode: "nearby", title: "附近货源" })}
+            hitSlop={8}
+            style={({ pressed }) => [styles.moreChip, pressed && styles.pressed]}
+          >
+            <Text style={styles.sectionHint}>更多</Text>
+            <Ionicons name="chevron-forward" size={s(13)} color={colors.primary} />
+          </Pressable>
+        </View>
+      </View>
+
+      <FlatList
+        style={styles.list}
+        data={loading && list.length === 0 ? [] : list}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        ListEmptyComponent={ListEmpty}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        scrollEventThrottle={16}
+        initialNumToRender={NEARBY_PREVIEW_SIZE}
+      />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.backgroundSoft,
+  },
+  fixed: {
+    backgroundColor: colors.backgroundSoft,
+  },
+  list: {
+    flex: 1,
+  },
   listContent: {
     paddingBottom: spacing.xxxl,
     flexGrow: 1,
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.88,
+    transform: [{ scale: 0.98 }],
   },
   hero: {
-    backgroundColor: colors.primary,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
@@ -301,21 +289,26 @@ const styles = StyleSheet.create({
   heroTop: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
   },
   heroLeft: {
     flex: 1,
     minWidth: 0,
     paddingRight: spacing.md,
   },
-  locationRow: {
+  locationChip: {
+    alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
-    gap: s(4),
-    marginBottom: spacing.sm,
+    gap: s(3),
+    paddingHorizontal: s(10),
+    paddingVertical: s(4),
+    borderRadius: radius.full,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    marginBottom: s(8),
   },
   locationText: {
-    fontSize: ms(13),
+    fontSize: ms(12),
     color: colors.textInverse,
     fontWeight: "600",
   },
@@ -323,33 +316,17 @@ const styles = StyleSheet.create({
     ...typography.heading,
     color: colors.textInverse,
     fontSize: ms(22),
-  },
-  heroDesc: {
-    marginTop: spacing.xs,
-    fontSize: ms(13),
-    color: "rgba(255,255,255,0.85)",
+    letterSpacing: 0.2,
   },
   msgBtn: {
-    width: s(40),
-    height: s(40),
+    width: s(38),
+    height: s(38),
     borderRadius: radius.full,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.28)",
     alignItems: "center",
     justifyContent: "center",
-  },
-  searchBar: {
-    marginTop: spacing.lg,
-    height: s(44),
-    borderRadius: radius.full,
-    backgroundColor: colors.card,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
-  },
-  searchPlaceholder: {
-    fontSize: ms(14),
-    color: colors.textMuted,
   },
   actionsCard: {
     marginTop: -spacing.md,
@@ -357,94 +334,69 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
     flexDirection: "row",
     justifyContent: "space-between",
     shadowColor: colors.shadow,
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: s(2) },
-    elevation: 2,
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: s(4) },
+    elevation: 3,
   },
   actionItem: {
     flex: 1,
     alignItems: "center",
-    gap: spacing.xs,
+    gap: s(6),
   },
   actionIcon: {
-    width: s(44),
-    height: s(44),
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
+    width: s(42),
+    height: s(42),
+    borderRadius: s(14),
     alignItems: "center",
     justifyContent: "center",
   },
-  actionIconAccent: {
-    backgroundColor: "#FFF4E5",
-  },
   actionLabel: {
-    fontSize: ms(11),
+    fontSize: ms(12),
+    fontWeight: "600",
     color: colors.textSecondary,
   },
-  tipBanner: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  tipLeft: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    minWidth: 0,
-  },
-  tipText: {
-    flex: 1,
-    fontSize: ms(13),
-    color: colors.text,
-  },
-  tipRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: s(2),
-  },
-  tipLink: {
-    fontSize: ms(13),
-    color: colors.primary,
-    fontWeight: "600",
-  },
   sectionHeader: {
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     marginHorizontal: spacing.lg,
+    marginBottom: spacing.xs,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: s(8),
+  },
+  sectionAccent: {
+    width: s(3),
+    height: s(14),
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
   },
   sectionTitle: {
-    fontSize: ms(17),
+    fontSize: ms(16),
     fontWeight: "700",
     color: colors.text,
   },
-  moreRow: {
+  moreChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: s(2),
+    gap: s(1),
+    paddingHorizontal: s(10),
+    paddingVertical: s(4),
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
   },
   sectionHint: {
     fontSize: ms(12),
-    color: colors.textMuted,
-  },
-  nearbySub: {
-    marginTop: spacing.xs,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
-    fontSize: ms(12),
-    color: colors.textMuted,
+    fontWeight: "600",
+    color: colors.primary,
   },
   emptyWrap: {
     paddingVertical: spacing.xxxl,
@@ -462,42 +414,12 @@ const styles = StyleSheet.create({
   emptyLink: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
   },
   emptyLinkText: {
     fontSize: ms(14),
     fontWeight: "600",
     color: colors.primary,
-  },
-  footerWrap: {
-    marginTop: spacing.md,
-    marginHorizontal: spacing.lg,
-    gap: spacing.sm,
-  },
-  footerBtn: {
-    height: s(44),
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.primary,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-  },
-  footerBtnText: {
-    fontSize: ms(14),
-    fontWeight: "600",
-    color: colors.primary,
-  },
-  footerBtnPrimary: {
-    height: s(44),
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  footerBtnPrimaryText: {
-    fontSize: ms(14),
-    fontWeight: "600",
-    color: colors.textInverse,
   },
 })

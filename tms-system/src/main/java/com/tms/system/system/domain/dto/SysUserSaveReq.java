@@ -40,7 +40,9 @@ public class SysUserSaveReq extends BaseEntity {
 
     /** 组织类型（platform 平台内部 customer 客户 carrier 承运商） */
     private String companyType;
-
+    /** 账号类型（staff 后台 driver 司机） */
+    @NotBlank(message = "账号类型不能为空")
+    private String accountType;
     /** 所属公司 ID。客户为 customerId，承运商为 carrierId */
     private Long companyId;
 

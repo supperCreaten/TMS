@@ -12,7 +12,9 @@ public enum VehicleStatusEnum {
     UNDER_MAINTAIN("3", "保养"),
     ACCIDENT("4", "事故"),
     STOPPED("5", "停运"),
-    SCRAPPED("6", "报废");
+    SCRAPPED("6", "报废"),
+    /** 社会司机资质待审：已入库但不可用于抢单/派车 */
+    PENDING_CERT("7", "待审核");
 
     // 获取状态码和描述 (省略 getter)
     private final String code;

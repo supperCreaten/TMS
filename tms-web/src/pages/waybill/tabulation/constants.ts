@@ -26,6 +26,8 @@ export function getTabulationStatusTagTheme(status?: string): TagProps["theme"] 
       return "warning"
     case TabulationStatus.InTransit:
       return "primary"
+    case TabulationStatus.PendingConfirm:
+      return "warning"
     case TabulationStatus.Signed:
       return "success"
     case TabulationStatus.Canceled:

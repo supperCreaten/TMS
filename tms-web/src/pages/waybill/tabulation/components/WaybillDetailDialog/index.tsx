@@ -1,28 +1,41 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useNavigate } from "react-router-dom"
 import {
   CallIcon,
   CartIcon,
   FileIcon,
+  LocationIcon,
   TimeIcon,
   UserIcon,
   VehicleIcon,
 } from "tdesign-icons-react"
-import { Button, Loading, Tag, type TagProps } from "tdesign-react"
+import { Button, Loading, MessagePlugin, Table, Tag, type TableProps, type TagProps } from "tdesign-react"
+import { confirmReceiveOrder, getOrderDetail } from "@/api/order"
 import { getTabulationDetail } from "@/api/tabulation"
 import BasicDialog from "@/components/BasicDialog"
-import type { TabulationDetail } from "@/interface"
+import type { OrderDetail, TabulationCargoItem, TabulationDetail } from "@/interface"
 import { getTabulationStatusTagTheme } from "../../constants"
 import "./index.css"
+
+const RECEIVE_TAG: Record<string, { theme: "default" | "warning" | "success" | "primary"; label: string }> = {
+  pending: { theme: "default", label: "未到货" },
+  delivered: { theme: "warning", label: "待确认" },
+  confirmed: { theme: "success", label: "已确认" },
+}
 
 export type WaybillDetailDialogProps = {
   waybillId: string | number
   /** 打开瞬间展示的运单号，避免等详情接口才出标题 */
   waybillNo?: string
+  /**
+   * 是否展示到货确认（仅订单列表「关联运单」进入的详情开启）
+   */
+  allowConfirmReceive?: boolean
   onClose: () => void
 }
 
 const STATUS_ACCENT: Record<NonNullable<TagProps["theme"]>, string> = {
-  default: "var(--td-gray-color-4)",
+  default: "var(--td-gray-color-5)",
   primary: "var(--td-brand-color)",
   warning: "var(--td-warning-color)",
   danger: "var(--td-error-color)",
@@ -34,83 +47,158 @@ function text(value: unknown) {
   return `${value}`
 }
 
-function Metric({ label, value, extra }: { label: string; value: string; extra: ReactNode }) {
+function hasValue(value: unknown) {
+  return value != null && value !== ""
+}
+
+function joinRegion(parts?: string[]) {
+  if (!parts?.length) return "—"
+  const filtered = parts.map((item) => `${item ?? ""}`.trim()).filter(Boolean)
+  return filtered.length ? filtered.join(" · ") : "—"
+}
+
+function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
+  const empty = value === "—"
   return (
-    <div className="waybill-detail-metric">
-      <div className="waybill-detail-metric__top">
-        <span className="waybill-detail-metric__label">{label}</span>
+    <div className="wb-metric">
+      <div className="wb-metric__label">{label}</div>
+      <div className={`wb-metric__value${empty ? " is-empty" : ""}`} title={empty ? undefined : `${value}${unit ?? ""}`}>
+        {value}
+        {!empty && unit ? <span className="wb-metric__unit">{unit}</span> : null}
+      </div>
+    </div>
+  )
+}
+
+function Field({
+  icon,
+  label,
+  value,
+  multiline,
+}: {
+  icon: ReactNode
+  label: string
+  value: string
+  multiline?: boolean
+}) {
+  const empty = value === "—"
+  return (
+    <div className={`wb-field${multiline ? " is-multiline" : ""}`}>
+      <span className="wb-field__icon">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <div className="wb-field__label">{label}</div>
+        <div className={`wb-field__value${empty ? " is-empty" : ""}${multiline ? " is-wrap" : ""}`} title={value}>
+          {value}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Panel({
+  icon,
+  title,
+  extra,
+  children,
+  className,
+}: {
+  icon: ReactNode
+  title: string
+  extra?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section className={`wb-panel${className ? ` ${className}` : ""}`}>
+      <div className="wb-panel__title">
+        <span className="wb-panel__title-icon">{icon}</span>
+        {title}
         {extra}
       </div>
-      <div className="waybill-detail-metric__value" title={value}>
-        {value}
-      </div>
-    </div>
-  )
-}
-
-function Field({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  const empty = value === "—"
-  return (
-    <div className="waybill-detail-field">
-      <span className="waybill-detail-field__icon">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <div className="waybill-detail-field__label">{label}</div>
-        <div className={`waybill-detail-field__value${empty ? " is-empty" : ""}`} title={value}>
-          {value}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function PanelTitle({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="waybill-detail-panel__title">
-      {icon != null && <span className="waybill-detail-panel__title-icon">{icon}</span>}
       {children}
-    </div>
+    </section>
   )
 }
 
-function TimelineItem({ label, value }: { label: string; value: string }) {
+function TimelineItem({ label, value, done }: { label: string; value: string; done: boolean }) {
   const empty = value === "—"
   return (
-    <div className="waybill-detail-timeline__item">
-      <span className={`waybill-detail-timeline__dot${empty ? "" : " is-done"}`} />
+    <div className={`wb-timeline__item${done ? " is-done" : ""}`}>
+      <span className="wb-timeline__dot" />
       <div className="min-w-0 flex-1">
-        <div className="waybill-detail-timeline__label">
-          <TimeIcon size={14} />
-          {label}
-        </div>
-        <div className={`waybill-detail-timeline__value${empty ? " is-empty" : ""}`} title={value}>
+        <div className="wb-timeline__label">{label}</div>
+        <div className={`wb-timeline__value${empty ? " is-empty" : ""}`} title={value}>
           {value}
         </div>
       </div>
     </div>
   )
 }
+
+type CargoTableRow = TabulationCargoItem & { rowKey: string; index: number }
 
 /**
- * 运单详情弹窗（只读）。父级按需挂载；关闭/切换 id 时取消未完成请求。
+ * 运单详情弹窗（只读）。货物明细 + 关联订单装卸/路线信息。
  */
 export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
-  const { waybillId, waybillNo, onClose } = props
+  const { waybillId, waybillNo, allowConfirmReceive = false, onClose } = props
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [detail, setDetail] = useState<TabulationDetail | null>(null)
+  const [order, setOrder] = useState<OrderDetail | null>(null)
   const [headerNo, setHeaderNo] = useState(waybillNo)
+  const [confirming, setConfirming] = useState(false)
+
+  const reload = useCallback(async () => {
+    setLoading(true)
+    setHeaderNo(waybillNo)
+    try {
+      const data = await getTabulationDetail(waybillId)
+      setDetail(data ?? null)
+      if (data?.waybillNo) setHeaderNo(data.waybillNo)
+      if (data?.orderId != null) {
+        try {
+          const od = await getOrderDetail(data.orderId)
+          setOrder(od ?? null)
+        } catch {
+          setOrder(null)
+        }
+      } else {
+        setOrder(null)
+      }
+    } catch {
+      setDetail(null)
+      setOrder(null)
+    } finally {
+      setLoading(false)
+    }
+  }, [waybillId, waybillNo])
 
   useEffect(() => {
     let cancelled = false
     const request = async () => {
       setLoading(true)
       setHeaderNo(waybillNo)
+      setOrder(null)
       try {
         const data = await getTabulationDetail(waybillId)
         if (cancelled) return
         setDetail(data ?? null)
         if (data?.waybillNo) setHeaderNo(data.waybillNo)
+
+        if (data?.orderId != null) {
+          try {
+            const od = await getOrderDetail(data.orderId)
+            if (!cancelled) setOrder(od ?? null)
+          } catch {
+            if (!cancelled) setOrder(null)
+          }
+        }
       } catch {
-        if (!cancelled) setDetail(null)
+        if (!cancelled) {
+          setDetail(null)
+          setOrder(null)
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -124,122 +212,440 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
   const theme = getTabulationStatusTagTheme(detail?.waybillStatus)
   const accent = STATUS_ACCENT[theme ?? "default"]
   const displayNo = text(detail?.waybillNo ?? headerNo)
-  const quantity = text(detail?.cargoQuantity)
-  const weight = text(detail?.cargoWeight)
+  const orderNo = text(detail?.orderNo ?? order?.orderNo)
+  const quantity = text(detail?.cargoQuantity ?? order?.totalQuantity)
+  const weight = text(detail?.cargoWeight ?? order?.totalWeight)
   const limitHours = text(detail?.transportLimitHours)
-  const remark = text(detail?.remark)
-  const cargoName = text(detail?.cargoName)
+  const mileage =
+    order?.estimatedMileage != null && order.estimatedMileage !== ""
+      ? `${order.estimatedMileage}`
+      : "—"
+  const transport = text(order?.transportTypeText ?? order?.transportType)
+  const origin = joinRegion(order?.originText)
+  const destination = joinRegion(order?.destinationText)
+  const waybillRemark = detail?.remark?.trim() ?? ""
+  const orderRemark = order?.remark?.trim() ?? ""
+  const driverRemark = order?.driverRemark?.trim() ?? ""
+
+  const cargoRows = useMemo<CargoTableRow[]>(() => {
+    const list = detail?.cargoList ?? []
+    if (list.length > 0) {
+      return list.map((item, index) => ({
+        ...item,
+        index: index + 1,
+        rowKey: `${item.cargoId ?? index}`,
+      }))
+    }
+    if (hasValue(detail?.cargoName) || hasValue(detail?.cargoQuantity) || hasValue(detail?.cargoWeight)) {
+      return [
+        {
+          rowKey: "summary",
+          index: 1,
+          cargoName: detail?.cargoName,
+          quantity: detail?.cargoQuantity,
+          weight: detail?.cargoWeight,
+        },
+      ]
+    }
+    return []
+  }, [detail?.cargoList, detail?.cargoName, detail?.cargoQuantity, detail?.cargoWeight])
+
+  const deliveredCargoIds = useMemo(
+    () =>
+      cargoRows
+        .filter((row) => row.receiveStatus === "delivered" && row.cargoId != null)
+        .map((row) => row.cargoId!),
+    [cargoRows],
+  )
+
+  const handleConfirmReceive = useCallback(
+    async (cargoIds?: Array<string | number>) => {
+      const orderId = detail?.orderId
+      if (orderId == null) {
+        MessagePlugin.warning("缺少关联订单，无法确认收货")
+        return
+      }
+      const ids = cargoIds?.length ? cargoIds : deliveredCargoIds
+      if (!ids.length) {
+        MessagePlugin.warning("没有待确认的货物")
+        return
+      }
+      setConfirming(true)
+      try {
+        await confirmReceiveOrder({ orderId, cargoIds: ids })
+        MessagePlugin.success(ids.length === 1 ? "已确认该货物收货" : "已确认本运单待确认货物")
+        await reload()
+      } finally {
+        setConfirming(false)
+      }
+    },
+    [detail?.orderId, deliveredCargoIds, reload],
+  )
+
+  const cargoColumns = useMemo<TableProps<CargoTableRow>["columns"]>(() => {
+    const base: NonNullable<TableProps<CargoTableRow>["columns"]> = [
+      {
+        colKey: "index",
+        title: "序号",
+        width: 64,
+        align: "center",
+        cell: ({ row }) => row.index,
+      },
+      {
+        colKey: "cargoName",
+        title: "货物名称",
+        minWidth: 140,
+        ellipsis: true,
+        cell: ({ row }) => text(row.cargoName),
+      },
+      {
+        colKey: "cargoTypeText",
+        title: "货物类型",
+        width: 100,
+        align: "center",
+        ellipsis: true,
+        cell: ({ row }) => text(row.cargoTypeText ?? row.cargoType),
+      },
+      {
+        colKey: "quantity",
+        title: "数量",
+        width: 80,
+        align: "center",
+        cell: ({ row }) => text(row.quantity),
+      },
+      {
+        colKey: "unitText",
+        title: "单位",
+        width: 70,
+        align: "center",
+        cell: ({ row }) => text(row.unitText ?? row.unit),
+      },
+      {
+        colKey: "weight",
+        title: "重量(kg)",
+        width: 95,
+        align: "center",
+        cell: ({ row }) => text(row.weight),
+      },
+    ]
+
+    if (!allowConfirmReceive) {
+      return [
+        ...base,
+        {
+          colKey: "reqVehicleType",
+          title: "需求车型",
+          width: 110,
+          align: "center",
+          ellipsis: true,
+          cell: ({ row }) => text(row.reqVehicleType),
+        },
+        {
+          colKey: "reqVehicleLength",
+          title: "需求车长",
+          width: 100,
+          align: "center",
+          ellipsis: true,
+          cell: ({ row }) => text(row.reqVehicleLength),
+        },
+      ]
+    }
+
+    return [
+      ...base,
+      {
+        colKey: "receiveStatus",
+        title: "到货状态",
+        width: 100,
+        align: "center",
+        cell: ({ row }) => {
+          const meta = RECEIVE_TAG[row.receiveStatus ?? "pending"] ?? RECEIVE_TAG.pending
+          return (
+            <Tag theme={meta.theme} variant="light" size="small">
+              {row.receiveStatusText || "—"}
+            </Tag>
+          )
+        },
+      },
+      {
+        colKey: "deliveredTime",
+        title: "送达时间",
+        width: 160,
+        align: "center",
+        ellipsis: true,
+        cell: ({ row }) => text(row.deliveredTime),
+      },
+      {
+        colKey: "confirmedTime",
+        title: "确认时间",
+        width: 160,
+        align: "center",
+        ellipsis: true,
+        cell: ({ row }) => text(row.confirmedTime),
+      },
+      {
+        colKey: "action",
+        title: "操作",
+        width: 100,
+        align: "center",
+        fixed: "right",
+        cell: ({ row }) =>
+          row.receiveStatus === "delivered" && row.cargoId != null ? (
+            <Button
+              theme="primary"
+              variant="text"
+              size="small"
+              loading={confirming}
+              onClick={() => handleConfirmReceive([row.cargoId!])}
+            >
+              确认收货
+            </Button>
+          ) : (
+            "—"
+          ),
+      },
+    ]
+  }, [allowConfirmReceive, confirming, handleConfirmReceive])
+
+  const openOrder = () => {
+    if (!detail?.orderId) return
+    onClose()
+    navigate(`/order/detail/?orderId=${detail.orderId}`)
+  }
 
   return (
     <BasicDialog
       visible
       header="运单详情"
-      width={960}
+      width={1120}
       footer={
-        <Button variant="outline" onClick={onClose}>
-          关闭
-        </Button>
+        <div className="flex items-center justify-end gap-2">
+          {allowConfirmReceive && deliveredCargoIds.length > 0 && (
+            <Button theme="primary" loading={confirming} onClick={() => handleConfirmReceive()}>
+              确认本单收货（{deliveredCargoIds.length}）
+            </Button>
+          )}
+          <Button variant="outline" onClick={onClose}>
+            关闭
+          </Button>
+        </div>
       }
       onClose={onClose}
     >
       {loading ? (
-        <div className="waybill-detail__state">
+        <div className="wb-detail__state">
           <Loading text="正在加载中..." />
         </div>
       ) : (
-        <div className="waybill-detail" style={{ ["--waybill-accent" as string]: accent }}>
-          <section className="waybill-detail__hero">
-            <div className="waybill-detail__hero-top">
-              <div className="waybill-detail__identity">
-                <span className="waybill-detail__badge">
+        <div className="wb-detail" style={{ ["--wb-accent" as string]: accent }}>
+          <header className="wb-hero">
+            <div className="wb-hero__top">
+              <div className="wb-hero__identity">
+                <span className="wb-hero__badge">
                   <VehicleIcon size={20} />
                 </span>
                 <div className="min-w-0">
-                  <div className="waybill-detail__no" title={displayNo}>
+                  <div className="wb-hero__no" title={displayNo}>
                     {displayNo}
                   </div>
-                  <div className="waybill-detail__sub">运单全量信息</div>
+                  <div className="wb-hero__order">
+                    <FileIcon size={13} />
+                    <span>关联订单</span>
+                    {detail?.orderId && orderNo !== "—" ? (
+                      <button type="button" className="wb-hero__order-link" onClick={openOrder}>
+                        {orderNo}
+                      </button>
+                    ) : (
+                      <span className="wb-hero__order-muted">{orderNo}</span>
+                    )}
+                    {order?.orderStatusText || order?.orderStatus ? (
+                      <span className="wb-hero__order-status">
+                        {order?.orderStatusText ?? order?.orderStatus}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               </div>
               <Tag theme={theme} variant="light">
-                {detail?.waybillStatusText ?? detail?.waybillStatus ?? "—"}
+                {detail?.waybillStatusText || "—"}
               </Tag>
             </div>
 
-            <div className="waybill-detail__order">
-              <FileIcon size={14} />
-              关联订单
-              <strong title={text(detail?.orderNo)}>{text(detail?.orderNo)}</strong>
-            </div>
-
-            <div className="waybill-detail__metrics">
-              <Metric label="货物数量" value={quantity} extra={<CartIcon size={14} />} />
-              <Metric
-                label="货物重量"
-                value={weight}
-                extra={<span className="waybill-detail-metric__unit">kg</span>}
-              />
-              <Metric
-                label="运输时限"
-                value={limitHours}
-                extra={<span className="waybill-detail-metric__unit">小时</span>}
-              />
-            </div>
-          </section>
-
-          <div className="waybill-detail__grid">
-            <section className="waybill-detail-panel">
-              <PanelTitle icon={<UserIcon size={14} />}>基础信息</PanelTitle>
-              <div className="waybill-detail-fields">
-                <Field icon={<UserIcon size={16} />} label="创建人" value={text(detail?.createBy)} />
-                <Field icon={<TimeIcon size={16} />} label="创建时间" value={text(detail?.createTime)} />
-                <Field icon={<FileIcon size={16} />} label="运单号" value={displayNo} />
-                <Field icon={<FileIcon size={16} />} label="订单号" value={text(detail?.orderNo)} />
-              </div>
-            </section>
-
-            <section className="waybill-detail-panel">
-              <PanelTitle icon={<CartIcon size={14} />}>货物信息</PanelTitle>
-              <div className="waybill-detail-cargo">
-                <div className="waybill-detail-cargo__name">
-                  <div className="waybill-detail-cargo__name-label">货物名称</div>
-                  <div className={`waybill-detail-cargo__name-value${cargoName === "—" ? " is-empty" : ""}`}>
-                    {cargoName}
+            <div className="wb-route">
+              <div className="wb-route__point">
+                <span className="wb-route__tag is-origin">装</span>
+                <div className="min-w-0">
+                  <div className="wb-route__city" title={origin}>
+                    {origin}
+                  </div>
+                  <div className="wb-route__addr" title={text(order?.senderAddress)}>
+                    {text(order?.senderAddress)}
                   </div>
                 </div>
-                <div className="waybill-detail-fields">
-                  <Field icon={<CartIcon size={16} />} label="数量" value={quantity} />
-                  <Field
-                    icon={<span className="text-xs font-semibold">kg</span>}
-                    label="重量"
-                    value={weight === "—" ? "—" : `${weight} kg`}
-                  />
+              </div>
+              <div className="wb-route__mid">
+                <span className="wb-route__arrow">→</span>
+                <span className="wb-route__mileage">
+                  {mileage === "—" ? "预计里程 —" : `${mileage} km`}
+                </span>
+              </div>
+              <div className="wb-route__point">
+                <span className="wb-route__tag is-dest">卸</span>
+                <div className="min-w-0">
+                  <div className="wb-route__city" title={destination}>
+                    {destination}
+                  </div>
+                  <div className="wb-route__addr" title={text(order?.receiverAddress)}>
+                    {text(order?.receiverAddress)}
+                  </div>
                 </div>
               </div>
-            </section>
+            </div>
 
-            <section className="waybill-detail-panel">
-              <PanelTitle icon={<VehicleIcon size={14} />}>运力信息</PanelTitle>
-              <div className="waybill-detail-fields waybill-detail-fields--single">
+            <div className="wb-hero__metrics">
+              <Metric label="货物件数" value={cargoRows.length ? `${cargoRows.length}` : "—"} unit="种" />
+              <Metric label="货物数量" value={quantity} />
+              <Metric label="货物重量" value={weight} unit="kg" />
+              <Metric label="运输时限" value={limitHours} unit="小时" />
+              <Metric label="运输类型" value={transport} />
+              <Metric label="预计里程" value={mileage} unit="km" />
+            </div>
+          </header>
+
+          <div className="wb-detail__row">
+            <Panel icon={<LocationIcon size={14} />} title="发货信息">
+              <div className="wb-fields wb-fields--2">
+                <Field icon={<UserIcon size={16} />} label="发货人" value={text(order?.senderName)} />
+                <Field icon={<CallIcon size={16} />} label="发货电话" value={text(order?.senderPhone)} />
+                <Field
+                  icon={<LocationIcon size={16} />}
+                  label="装货地址"
+                  value={text(order?.senderAddress)}
+                  multiline
+                />
+                <Field icon={<TimeIcon size={16} />} label="要求装货" value={text(order?.loadTime)} />
+              </div>
+            </Panel>
+
+            <Panel icon={<LocationIcon size={14} />} title="收货信息">
+              <div className="wb-fields wb-fields--2">
+                <Field icon={<UserIcon size={16} />} label="收货人" value={text(order?.receiverName)} />
+                <Field icon={<CallIcon size={16} />} label="收货电话" value={text(order?.receiverPhone)} />
+                <Field
+                  icon={<LocationIcon size={16} />}
+                  label="卸货地址"
+                  value={text(order?.receiverAddress)}
+                  multiline
+                />
+                <Field icon={<TimeIcon size={16} />} label="期望送达" value={text(order?.expectArriveTime)} />
+              </div>
+            </Panel>
+          </div>
+
+          <Panel
+            icon={<CartIcon size={14} />}
+            title="货物明细"
+            extra={<span className="wb-panel__count">{cargoRows.length} 条</span>}
+          >
+            {cargoRows.length === 0 ? (
+              <div className="wb-cargo-empty">暂无货物明细</div>
+            ) : (
+              <Table
+                rowKey="rowKey"
+                data={cargoRows}
+                columns={cargoColumns}
+                size="small"
+                bordered
+                hover
+                maxHeight={cargoRows.length > 8 ? 360 : undefined}
+                className="wb-cargo-table"
+              />
+            )}
+          </Panel>
+
+          <div className="wb-detail__row wb-detail__row--3">
+            <Panel icon={<VehicleIcon size={14} />} title="运力信息">
+              <div className="wb-fields wb-fields--stack">
                 <Field icon={<UserIcon size={16} />} label="司机" value={text(detail?.driverName)} />
                 <Field icon={<CallIcon size={16} />} label="司机电话" value={text(detail?.driverPhone)} />
                 <Field icon={<VehicleIcon size={16} />} label="车牌号" value={text(detail?.plateNo)} />
+                <Field icon={<UserIcon size={16} />} label="创建人" value={text(detail?.createBy)} />
               </div>
-            </section>
+            </Panel>
 
-            <section className="waybill-detail-panel">
-              <PanelTitle icon={<TimeIcon size={14} />}>运输节点</PanelTitle>
-              <div className="waybill-detail-timeline">
-                <TimelineItem label="实际发货" value={text(detail?.actualShipTime)} />
-                <TimelineItem label="实际收货" value={text(detail?.actualReceiveTime)} />
+            <Panel icon={<FileIcon size={14} />} title="订单摘要">
+              <div className="wb-fields wb-fields--stack">
+                <Field icon={<UserIcon size={16} />} label="客户" value={text(order?.customerName)} />
+                <Field icon={<VehicleIcon size={16} />} label="承运商" value={text(order?.carrierName)} />
+                <Field
+                  icon={<FileIcon size={16} />}
+                  label="客户报价"
+                  value={
+                    order?.customerQuote != null && order.customerQuote !== ""
+                      ? `${order.customerQuote} 元`
+                      : "—"
+                  }
+                />
+                <Field
+                  icon={<FileIcon size={16} />}
+                  label="司机报价"
+                  value={
+                    order?.grabQuote != null && order.grabQuote !== "" ? `${order.grabQuote} 元/趟` : "—"
+                  }
+                />
               </div>
-            </section>
+            </Panel>
 
-            <section className="waybill-detail-panel waybill-detail-panel--full">
-              <PanelTitle icon={<FileIcon size={14} />}>备注</PanelTitle>
-              <div className={`waybill-detail-remark${remark === "—" ? " is-empty" : ""}`}>{remark}</div>
-            </section>
+            <Panel icon={<TimeIcon size={14} />} title="运输节点">
+              <div className="wb-timeline">
+                <TimelineItem
+                  label="创建时间"
+                  value={text(detail?.createTime)}
+                  done={hasValue(detail?.createTime)}
+                />
+                <TimelineItem
+                  label="要求装货"
+                  value={text(order?.loadTime)}
+                  done={hasValue(order?.loadTime)}
+                />
+                <TimelineItem
+                  label="实际发货"
+                  value={text(detail?.actualShipTime)}
+                  done={hasValue(detail?.actualShipTime)}
+                />
+                <TimelineItem
+                  label="期望送达"
+                  value={text(order?.expectArriveTime)}
+                  done={hasValue(order?.expectArriveTime)}
+                />
+                <TimelineItem
+                  label="实际收货"
+                  value={text(detail?.actualReceiveTime)}
+                  done={hasValue(detail?.actualReceiveTime)}
+                />
+              </div>
+            </Panel>
           </div>
+
+          {(waybillRemark || orderRemark || driverRemark) && (
+            <div className="wb-detail__row wb-detail__row--remarks">
+              {waybillRemark ? (
+                <Panel icon={<FileIcon size={14} />} title="运单备注">
+                  <div className="wb-remark">{waybillRemark}</div>
+                </Panel>
+              ) : null}
+              {orderRemark ? (
+                <Panel icon={<FileIcon size={14} />} title="订单备注">
+                  <div className="wb-remark">{orderRemark}</div>
+                </Panel>
+              ) : null}
+              {driverRemark ? (
+                <Panel icon={<FileIcon size={14} />} title="给司机备注">
+                  <div className="wb-remark">{driverRemark}</div>
+                </Panel>
+              ) : null}
+            </div>
+          )}
         </div>
       )}
     </BasicDialog>

@@ -5,6 +5,7 @@ import com.tms.common.core.controller.BaseController;
 import com.tms.common.core.domain.AjaxResult;
 import com.tms.common.enums.BusinessType;
 import com.tms.system.resource.domain.dto.TmsDriverQuery;
+import com.tms.system.order.domain.dto.TmsOrderConfirmReceiveReq;
 import com.tms.system.order.domain.dto.TmsOrderDispatchVehiclesReq;
 import com.tms.system.order.domain.dto.TmsOrderGrabReq;
 import com.tms.system.order.domain.dto.TmsOrderPublishGrabReq;
@@ -173,6 +174,15 @@ public class TmsOrderController extends BaseController {
     }
 
     /**
+     * 司机端：本人运单关联订单详情（已接单/调度后也可查）
+     */
+    @Operation(summary = "司机关联订单详情")
+    @PostMapping("/driver/queryById/{orderId}")
+    public AjaxResult driverQueryById(@PathVariable("orderId") Long orderId) {
+        return success(orderService.selectDriverOrderById(orderId));
+    }
+
+    /**
      * 司机抢单
      */
     @Log(title = "司机抢单", businessType = BusinessType.UPDATE)
@@ -181,6 +191,17 @@ public class TmsOrderController extends BaseController {
     public AjaxResult hallGrab(@Validated @RequestBody TmsOrderGrabReq req) {
         orderService.grabOrder(req);
         return toAjax(true);
+    }
+
+    /**
+     * 客户确认收货（按货物；不暴露运单）
+     */
+    @PreAuthorize("@ss.hasPermi('order:detail')")
+    @Log(title = "确认收货", businessType = BusinessType.UPDATE)
+    @Operation(summary = "确认收货")
+    @PostMapping("/confirmReceive")
+    public AjaxResult confirmReceive(@Validated @RequestBody TmsOrderConfirmReceiveReq req) {
+        return success(orderService.confirmReceive(req));
     }
 
     /**

@@ -1,6 +1,9 @@
 package com.tms.system.order.domain.vo;
 
 import java.math.BigDecimal;
+import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.tms.system.order.domain.enums.CargoReceiveStatus;
 import lombok.Data;
 
 /**
@@ -50,7 +53,32 @@ public class TmsOrderCargoVo {
     /** 需求车长 */
     private String reqVehicleLength;
 
+    /** 到货确认状态 pending/delivered/confirmed */
+    private String receiveStatus;
+
+    /** 到货确认状态文案 */
+    private String receiveStatusText;
+
+    /** 司机送达时间 */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date deliveredTime;
+
+    /** 客户确认收货时间 */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date confirmedTime;
+
     /** 货物条数（汇总查询时） */
     private Integer cargoCount;
 
+    public void setReceiveStatus(String receiveStatus) {
+        this.receiveStatus = receiveStatus;
+        this.receiveStatusText = CargoReceiveStatus.getInfoByCode(receiveStatus);
+    }
+
+    public String getReceiveStatusText() {
+        if (receiveStatusText != null && !receiveStatusText.isEmpty()) {
+            return receiveStatusText;
+        }
+        return CargoReceiveStatus.getInfoByCode(receiveStatus);
+    }
 }

@@ -331,3 +331,41 @@
   color: var(--td-text-color-placeholder);
   font-weight: 400;
 }
+
+.related-waybill-card__receive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 12px 14px 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--td-brand-color) 6%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--td-brand-color) 18%, var(--td-component-border));
+}
+
+.related-waybill-card__receive .t-button {
+  flex-shrink: 0;
+}
+
+.related-waybill-card__receive-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.related-waybill-card__receive .related-waybill-section__title {
+  margin-bottom: 8px;
+}
+
+.related-waybill-card__receive-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.related-waybill-card__receive-hint {
+  color: var(--td-text-color-placeholder);
+  font-size: 12px;
+  line-height: 1.3;
+}

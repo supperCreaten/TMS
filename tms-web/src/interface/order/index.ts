@@ -13,6 +13,11 @@ export interface OrderCargoItem {
   unit?: string
   unitText?: string
   weight?: string
+  /** 到货确认 pending/delivered/confirmed */
+  receiveStatus?: string
+  receiveStatusText?: string
+  deliveredTime?: string
+  confirmedTime?: string
 }
 
 /** 订单详情（扁平字段 + 货物明细） */
@@ -77,6 +82,7 @@ export interface OrderRow {
 /** 货物信息行（向导可编辑表） */
 export interface CargoRow {
   id: string
+  cargoId?: string
   cargoName?: string
   cargoType?: string
   cargoTypeText?: string
@@ -84,6 +90,10 @@ export interface CargoRow {
   unit?: string
   unitText?: string
   weight?: string
+  receiveStatus?: string
+  receiveStatusText?: string
+  deliveredTime?: string
+  confirmedTime?: string
 }
 
 export interface CargoTotals {

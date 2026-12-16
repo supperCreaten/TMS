@@ -8,6 +8,7 @@ import com.tms.system.contract.domain.vo.TmsCsgnContractVO;
 import com.tms.system.contract.mapper.TmsCsgnContractMapper;
 import com.tms.system.contract.service.TmsCsgnContractService;
 import com.tms.system.order.domain.dto.*;
+import com.tms.system.order.domain.enums.CargoReceiveStatus;
 import com.tms.system.order.domain.enums.OrderStatus;
 import com.tms.system.order.domain.vo.OrderStatusCount;
 import com.tms.system.order.domain.vo.TmsOrderCargoVo;
@@ -26,8 +27,10 @@ import com.tms.system.resource.mapper.TmsCarrierMapper;
 import com.tms.system.resource.mapper.TmsDriverMapper;
 import com.tms.system.resource.mapper.TmsVehicleMapper;
 import com.tms.system.system.service.OrgAccessService;
+import com.tms.system.tabulation.domain.dto.TmsTabulationQuery;
 import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
 import com.tms.system.tabulation.domain.enums.TabulationStatus;
+import com.tms.system.tabulation.domain.vo.TmsTabulationVo;
 import com.tms.system.tabulation.service.ITmsTabulationService;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -577,14 +580,8 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             DispatchAssignment first = group.get(0);
             TmsTabulationSaveReq waybill = new TmsTabulationSaveReq();
             waybill.setOrderId(order.getOrderId());
-            waybill.setOrderNo(order.getOrderNo());
+            waybill.setDriverId(first.driver.getDriverId());
             waybill.setWaybillStatus(TabulationStatus.PENDING_DEPART.getCode());
-            // 运单按系统用户绑定：社会/公司司机统一写 user_id（未绑定登录账号则 App 不可见）
-            waybill.setUserId(first.driver.getUserId());
-            waybill.setDriverName(first.driver.getDriverName());
-            waybill.setDriverPhone(first.driver.getPhone());
-            waybill.setPlateNo(first.vehicle.getPlateNo());
-            waybill.setVehicleId(String.valueOf(first.vehicle.getVehicleId()));
             tabulationService.insertTabulation(waybill);
             if (waybill.getWaybillId() == null) {
                 throw new ServiceException("运单生成失败");
@@ -682,6 +679,36 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         return order;
     }
 
+    /**
+     * 司机端：本人运单关联订单（已调度/已抢单后也可查看）
+     */
+    @Override
+    public TmsOrderVo selectDriverOrderById(Long orderId) {
+        if (orderId == null) {
+            throw new ServiceException("订单ID不能为空");
+        }
+        Long userId = SecurityUtils.getUserId();
+        if (userId == null) {
+            throw new ServiceException("未登录");
+        }
+        TmsDriverVo driver = driverMapper.selectDriverByUserId(userId);
+        if (driver == null || driver.getDriverId() == null) {
+            throw new ServiceException("未绑定司机档案");
+        }
+        TmsTabulationQuery query = new TmsTabulationQuery();
+        query.setOrderId(orderId);
+        query.setDriverId(driver.getDriverId());
+        List<TmsTabulationVo> waybills = tabulationService.selectTabulationList(query);
+        if (waybills == null || waybills.isEmpty()) {
+            throw new ServiceException("无权查看该订单");
+        }
+        TmsOrderVo order = selectOrderById(orderId);
+        if (order == null) {
+            throw new ServiceException("订单不存在");
+        }
+        return order;
+    }
+
     private static String maskPhone(String phone) {
         if (phone == null || phone.isEmpty()) {
             return phone;
@@ -734,19 +761,18 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             if (vehicle == null) {
                 throw new ServiceException("车辆不存在");
             }
+            if (!Objects.equals(driver.getDriverId(), vehicle.getDriverId())) {
+                throw new ServiceException("只能使用本人绑定车辆");
+            }
+            if (!"0".equals(vehicle.getStatus())) {
+                throw new ServiceException("车辆未生效或不可用，请等待资质审核通过");
+            }
         }
 
         TmsTabulationSaveReq waybill = new TmsTabulationSaveReq();
         waybill.setOrderId(order.getOrderId());
-        waybill.setOrderNo(order.getOrderNo());
+        waybill.setDriverId(driver.getDriverId());
         waybill.setWaybillStatus(TabulationStatus.PENDING_DEPART.getCode());
-        waybill.setUserId(driver.getUserId());
-        waybill.setDriverName(driver.getDriverName());
-        waybill.setDriverPhone(driver.getPhone());
-        if (vehicle != null) {
-            waybill.setVehicleId(String.valueOf(vehicle.getVehicleId()));
-            waybill.setPlateNo(vehicle.getPlateNo());
-        }
         tabulationService.insertTabulation(waybill);
         if (waybill.getWaybillId() == null || StringUtils.isEmpty(waybill.getWaybillNo())) {
             throw new ServiceException("运单生成失败");
@@ -844,5 +870,167 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             result.put(status, count == null ? "0" : String.valueOf(count));
         });
         return result;
+    }
+
+    /**
+     * 司机发车后：订单待发车 → 运输中
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void syncStatusAfterWaybillDepart(Long orderId) {
+        if (orderId == null) {
+            return;
+        }
+        TmsOrderVo order = tmsOrderMapper.selectOrderById(orderId);
+        if (order == null) {
+            return;
+        }
+        if (!OrderStatus.PENDING_DEPART.getCode().equals(order.getOrderStatus())) {
+            return;
+        }
+        updateOrderStatusOnly(orderId, OrderStatus.IN_TRANSIT.getCode());
+    }
+
+    /**
+     * 司机送达后：运单货物 → delivered，并按货物到货情况刷新订单
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void syncStatusAfterWaybillArrive(Long waybillId, Long orderId) {
+        if (waybillId != null) {
+            tmsOrderCargoMapper.markDeliveredByWaybillId(waybillId);
+        }
+        refreshOrderStatusByCargoReceive(orderId);
+    }
+
+    /**
+     * 客户确认收货；全部确认后订单 → 已完成
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public TmsOrderVo confirmReceive(TmsOrderConfirmReceiveReq req) {
+        if (req == null || req.getOrderId() == null) {
+            throw new ServiceException("订单ID不能为空");
+        }
+        Long orderId = req.getOrderId();
+        TmsOrderVo order = tmsOrderMapper.selectOrderById(orderId);
+        if (order == null) {
+            throw new ServiceException("订单不存在");
+        }
+        String status = order.getOrderStatus();
+        if (OrderStatus.COMPLETED.getCode().equals(status)) {
+            throw new ServiceException("订单已完成，无需重复确认");
+        }
+        if (!OrderStatus.IN_TRANSIT.getCode().equals(status)
+                && !OrderStatus.PENDING_CONFIRM.getCode().equals(status)
+                && !OrderStatus.SIGNED.getCode().equals(status)) {
+            throw new ServiceException("当前订单状态不可确认收货");
+        }
+
+        List<Long> cargoIds = req.getCargoIds();
+        int rows;
+        if (cargoIds == null || cargoIds.isEmpty()) {
+            rows = tmsOrderCargoMapper.confirmReceiveAllDeliveredByOrderId(orderId);
+        } else {
+            // 指定货物：允许待客户确认/已签收运单下仍为 pending 的货物确认
+            rows = tmsOrderCargoMapper.confirmReceiveByCargoIds(orderId, cargoIds);
+        }
+        if (rows <= 0) {
+            throw new ServiceException("没有可确认的货物（需司机已送达）");
+        }
+        refreshWaybillStatusAfterCargoConfirm(orderId, cargoIds);
+        refreshOrderStatusByCargoReceive(orderId);
+        return selectOrderById(orderId);
+    }
+
+    /**
+     * 客户确认后：本运单货物全部确认则运单 待客户确认 → 已签收
+     */
+    private void refreshWaybillStatusAfterCargoConfirm(Long orderId, List<Long> cargoIds) {
+        List<TmsOrderCargoVo> cargos = tmsOrderCargoMapper.selectCargoListByOrderId(orderId);
+        if (cargos == null || cargos.isEmpty()) {
+            return;
+        }
+        Set<Long> targetWaybillIds = new LinkedHashSet<>();
+        if (cargoIds != null && !cargoIds.isEmpty()) {
+            Set<Long> idSet = new HashSet<>(cargoIds);
+            for (TmsOrderCargoVo cargo : cargos) {
+                if (cargo.getCargoId() != null && idSet.contains(cargo.getCargoId()) && cargo.getWaybillId() != null) {
+                    targetWaybillIds.add(cargo.getWaybillId());
+                }
+            }
+        } else {
+            for (TmsOrderCargoVo cargo : cargos) {
+                if (cargo.getWaybillId() != null
+                        && CargoReceiveStatus.CONFIRMED.getCode().equals(cargo.getReceiveStatus())) {
+                    targetWaybillIds.add(cargo.getWaybillId());
+                }
+            }
+        }
+        for (Long waybillId : targetWaybillIds) {
+            tabulationService.markSignedIfAllCargoConfirmed(waybillId);
+        }
+    }
+
+    /**
+     * 按货物到货确认状态刷新订单：
+     * 全部 confirmed → completed；全部至少 delivered → pending_confirm；否则运输中
+     */
+    private void refreshOrderStatusByCargoReceive(Long orderId) {
+        if (orderId == null) {
+            return;
+        }
+        TmsOrderVo order = tmsOrderMapper.selectOrderById(orderId);
+        if (order == null) {
+            return;
+        }
+        String current = order.getOrderStatus();
+        if (!OrderStatus.PENDING_DEPART.getCode().equals(current)
+                && !OrderStatus.IN_TRANSIT.getCode().equals(current)
+                && !OrderStatus.PENDING_CONFIRM.getCode().equals(current)
+                && !OrderStatus.SIGNED.getCode().equals(current)) {
+            return;
+        }
+
+        List<TmsOrderCargoVo> cargos = tmsOrderCargoMapper.selectCargoListByOrderId(orderId);
+        if (cargos == null || cargos.isEmpty()) {
+            return;
+        }
+
+        boolean allConfirmed = true;
+        boolean allAtLeastDelivered = true;
+        for (TmsOrderCargoVo cargo : cargos) {
+            String rs = cargo.getReceiveStatus();
+            if (rs == null || rs.isEmpty()) {
+                rs = CargoReceiveStatus.PENDING.getCode();
+            }
+            if (!CargoReceiveStatus.CONFIRMED.getCode().equals(rs)) {
+                allConfirmed = false;
+            }
+            if (CargoReceiveStatus.PENDING.getCode().equals(rs)) {
+                allAtLeastDelivered = false;
+            }
+        }
+
+        String next;
+        if (allConfirmed) {
+            next = OrderStatus.COMPLETED.getCode();
+        } else if (allAtLeastDelivered) {
+            next = OrderStatus.PENDING_CONFIRM.getCode();
+        } else {
+            next = OrderStatus.IN_TRANSIT.getCode();
+        }
+
+        if (!next.equals(current)) {
+            updateOrderStatusOnly(orderId, next);
+        }
+    }
+
+    private void updateOrderStatusOnly(Long orderId, String orderStatus) {
+        TmsOrderSaveReq saveReq = new TmsOrderSaveReq();
+        saveReq.setOrderId(orderId);
+        saveReq.setOrderStatus(orderStatus);
+        saveReq.setUpdateBy(SecurityUtils.getUsername());
+        tmsOrderMapper.updateOrder(saveReq);
     }
 }

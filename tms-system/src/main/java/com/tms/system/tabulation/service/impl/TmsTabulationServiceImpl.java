@@ -3,8 +3,12 @@ package com.tms.system.tabulation.service.impl;
 import com.tms.common.exception.ServiceException;
 import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.StringUtils;
+import com.tms.system.order.domain.enums.CargoReceiveStatus;
 import com.tms.system.order.domain.vo.TmsOrderCargoVo;
 import com.tms.system.order.mapper.TmsOrderCargoMapper;
+import com.tms.system.order.service.ITmsOrderService;
+import com.tms.system.resource.domain.vo.TmsDriverVo;
+import com.tms.system.resource.mapper.TmsDriverMapper;
 import com.tms.system.tabulation.domain.dto.TmsTabulationQuery;
 import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
 import com.tms.system.tabulation.domain.enums.TabulationStatus;
@@ -13,7 +17,9 @@ import com.tms.system.tabulation.domain.vo.WaybillStatusCount;
 import com.tms.system.tabulation.mapper.TmsTabulationMapper;
 import com.tms.system.tabulation.service.ITmsTabulationService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -42,6 +48,11 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
 
     @Autowired
     private TmsOrderCargoMapper tmsOrderCargoMapper;
+    @Autowired
+    private TmsDriverMapper driverMapper;
+    @Lazy
+    @Autowired
+    private ITmsOrderService orderService;
 
     /**
      * 生成订单编号：YWDD + yyyyMMdd + 四位自增
@@ -127,6 +138,7 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
      * @return 更新后的运单
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public TmsTabulationVo departByDriver(Long waybillId, Long userId) {
         if (waybillId == null) {
             throw new ServiceException("运单ID不能为空");
@@ -138,7 +150,8 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
         if (detail == null) {
             throw new ServiceException("运单不存在");
         }
-        if (!Objects.equals(userId, detail.getUserId())) {
+        TmsDriverVo driver = driverMapper.selectDriverByUserId(userId);
+        if (driver == null || !Objects.equals(driver.getDriverId(), detail.getDriverId())) {
             throw new ServiceException("无权操作该运单");
         }
         if (!TabulationStatus.PENDING_DEPART.getCode().equals(detail.getWaybillStatus())) {
@@ -154,7 +167,89 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
         if (rows <= 0) {
             throw new ServiceException("确认发车失败");
         }
+        orderService.syncStatusAfterWaybillDepart(detail.getOrderId());
         return selectTabulationById(waybillId);
+    }
+
+    /**
+     * 司机确认送达：运输中 → 待客户确认
+     *
+     * @param waybillId 运单ID
+     * @param userId 当前登录用户ID
+     * @return 更新后的运单
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public TmsTabulationVo arriveByDriver(Long waybillId, Long userId) {
+        if (waybillId == null) {
+            throw new ServiceException("运单ID不能为空");
+        }
+        if (userId == null) {
+            throw new ServiceException("未登录");
+        }
+        TmsTabulationVo detail = tabulationMapper.selectTabulationById(waybillId);
+        if (detail == null) {
+            throw new ServiceException("运单不存在");
+        }
+        TmsDriverVo driver = driverMapper.selectDriverByUserId(userId);
+        if (driver == null || !Objects.equals(driver.getDriverId(), detail.getDriverId())) {
+            throw new ServiceException("无权操作该运单");
+        }
+        if (!TabulationStatus.IN_TRANSIT.getCode().equals(detail.getWaybillStatus())) {
+            throw new ServiceException("当前状态不可确认送达");
+        }
+
+        TmsTabulationSaveReq req = new TmsTabulationSaveReq();
+        req.setWaybillId(waybillId);
+        req.setWaybillStatus(TabulationStatus.PENDING_CONFIRM.getCode());
+        req.setActualReceiveTime(new Date());
+        req.setUpdateBy(SecurityUtils.getUsername());
+        int rows = tabulationMapper.updateTabulation(req);
+        if (rows <= 0) {
+            throw new ServiceException("确认送达失败");
+        }
+        orderService.syncStatusAfterWaybillArrive(waybillId, detail.getOrderId());
+        return selectTabulationById(waybillId);
+    }
+
+    /**
+     * 本运单货物全部客户确认后：待客户确认 → 已签收
+     *
+     * @param waybillId 运单ID
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void markSignedIfAllCargoConfirmed(Long waybillId) {
+        if (waybillId == null) {
+            return;
+        }
+        TmsTabulationVo detail = tabulationMapper.selectTabulationById(waybillId);
+        if (detail == null) {
+            return;
+        }
+        if (!TabulationStatus.PENDING_CONFIRM.getCode().equals(detail.getWaybillStatus())) {
+            return;
+        }
+        List<TmsOrderCargoVo> cargos = tmsOrderCargoMapper.selectCargoByWaybillIds(List.of(waybillId));
+        if (cargos == null || cargos.isEmpty()) {
+            return;
+        }
+        boolean allConfirmed = true;
+        for (TmsOrderCargoVo cargo : cargos) {
+            String rs = cargo.getReceiveStatus();
+            if (!CargoReceiveStatus.CONFIRMED.getCode().equals(rs)) {
+                allConfirmed = false;
+                break;
+            }
+        }
+        if (!allConfirmed) {
+            return;
+        }
+        TmsTabulationSaveReq req = new TmsTabulationSaveReq();
+        req.setWaybillId(waybillId);
+        req.setWaybillStatus(TabulationStatus.SIGNED.getCode());
+        req.setUpdateBy(SecurityUtils.getUsername());
+        tabulationMapper.updateTabulation(req);
     }
 
     /**
@@ -217,6 +312,7 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
             if (lines == null || lines.isEmpty()) {
                 continue;
             }
+            vo.setCargoList(lines);
             vo.setCargoName(lines.stream().map(TmsOrderCargoVo::getCargoName).filter(StringUtils::isNotEmpty)
                     .collect(Collectors.joining("、")));
             vo.setCargoQuantity(lines.stream().map(TmsOrderCargoVo::getQuantity).filter(Objects::nonNull)

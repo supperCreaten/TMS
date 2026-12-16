@@ -8,7 +8,6 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { departMyWaybill, queryMyWaybills } from "../../api/waybill"
 import {
   getWaybillStatusColor,
-  getWaybillStatusLabel,
   HomeStackParamList,
   MainTabParamList,
   WaybillItem,
@@ -41,9 +40,9 @@ function isSameDay(value?: string) {
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
 }
 
-function activeStatusTitle(status?: string, fallback?: string) {
+function activeStatusTitle(status?: string, statusText?: string) {
   if (status === WaybillStatus.PendingDepart) return "装货中"
-  return getWaybillStatusLabel(status, fallback)
+  return statusText || "—"
 }
 
 /** 自有司机：调度任务工作台 */

@@ -243,7 +243,11 @@ export function PersonalCenterScreen({ navigation }: Props) {
               <View style={styles.emptyCard}>
                 <Ionicons name="car-outline" size={s(36)} color={colors.textMuted} />
                 <Text style={styles.emptyTitle}>暂无绑定车辆</Text>
-                <Text style={styles.emptyDesc}>请联系调度为您绑定车辆</Text>
+                <Text style={styles.emptyDesc}>
+                  {driver?.driverType === "social"
+                    ? "请在资质认证中填写车辆信息"
+                    : "请联系调度为您绑定车辆"}
+                </Text>
               </View>
             ) : (
               <View style={styles.vehicleList}>

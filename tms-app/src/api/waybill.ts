@@ -1,4 +1,4 @@
-import { WaybillDetail, WaybillItem } from "../interface"
+import { WaybillDetail, WaybillItem, WaybillOrderInfo } from "../interface"
 import { http } from "../utils/http"
 
 export type WaybillPageResult = {
@@ -34,5 +34,21 @@ export async function departMyWaybill(id: string | number) {
   return http.post<WaybillDetail>(`/waybill/tabulation/myDepart/${id}`, undefined, {
     auth: true,
     showLoading: true,
+  })
+}
+
+/** 司机端：确认送达（运输中 → 待客户确认） */
+export async function arriveMyWaybill(id: string | number) {
+  return http.post<WaybillDetail>(`/waybill/tabulation/myArrive/${id}`, undefined, {
+    auth: true,
+    showLoading: true,
+  })
+}
+
+/** 司机端：本人运单关联订单详情（运单未嵌套完整 order） */
+export async function getMyRelatedOrderDetail(orderId: string | number) {
+  return http.post<WaybillOrderInfo>(`/order/driver/queryById/${orderId}`, undefined, {
+    auth: true,
+    showLoading: false,
   })
 }

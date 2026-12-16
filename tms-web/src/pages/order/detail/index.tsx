@@ -107,6 +107,11 @@ export default function OrderWizard() {
         component: <InputText disabled />,
       },
       {
+        name: "orderStatusText",
+        label: "订单状态",
+        component: <InputText disabled />,
+      },
+      {
         name: "transportTypeText",
         label: "运输类型",
         component: <InputText disabled />,

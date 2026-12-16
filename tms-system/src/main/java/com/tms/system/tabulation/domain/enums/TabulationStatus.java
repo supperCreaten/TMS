@@ -15,10 +15,14 @@ public enum TabulationStatus {
     PENDING_DEPART("pending_depart", "待发车"),
     /** 运输中 */
     IN_TRANSIT("in_transit", "运输中"),
-    /** 已签收 */
+    /** 待客户确认：司机已送达，等待客户确认收货 */
+    PENDING_CONFIRM("pending_confirm", "待客户确认"),
+    /** 已签收：本运单货物客户已全部确认 */
     SIGNED("signed", "已签收"),
     /** 已取消 */
-    CANCELED("canceled", "已取消");
+    CANCELED("canceled", "已取消"),
+    /** 异常 */
+    EXCEPTION("exception", "异常");
 
     private final String code;
     private final String info;

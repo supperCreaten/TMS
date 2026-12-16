@@ -17,6 +17,7 @@ export const ORDER_STATUS_TAG_THEME = {
   open_for_grab: "warning", // 待抢单
   pending_depart: "primary", // 待发车
   in_transit: "primary", // 运输中
+  pending_confirm: "warning", // 待客户确认
   signed: "success", // 已签收
   completed: "success", // 已完成
   rejected: "danger", // 已拒绝
@@ -32,6 +33,7 @@ export const ORDER_STATUS_TABS = [
   { label: "待抢单", value: "open_for_grab" },
   { label: "待发车", value: "pending_depart" },
   { label: "运输中", value: "in_transit" },
+  { label: "待客户确认", value: "pending_confirm" },
   { label: "已签收", value: "signed" },
   { label: "已完成", value: "completed" },
   { label: "已拒绝", value: "rejected" },
@@ -101,6 +103,7 @@ export function getOrderStatusTagTheme(status?: string) {
 export function toCargoRow(item: OrderCargoItem): CargoRow {
   return {
     id: item.cargoId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    cargoId: item?.cargoId,
     cargoName: item?.cargoName ?? "",
     cargoType: item?.cargoType ?? "",
     cargoTypeText: item?.cargoTypeText ?? "",
@@ -108,6 +111,10 @@ export function toCargoRow(item: OrderCargoItem): CargoRow {
     unit: item?.unit ?? "",
     unitText: item?.unitText ?? "",
     weight: item?.weight ?? "",
+    receiveStatus: item?.receiveStatus,
+    receiveStatusText: item?.receiveStatusText,
+    deliveredTime: item?.deliveredTime,
+    confirmedTime: item?.confirmedTime,
   }
 }
 

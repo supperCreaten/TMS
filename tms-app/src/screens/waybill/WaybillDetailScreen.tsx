@@ -11,85 +11,29 @@ import {
   View,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { getMyWaybillDetail } from "../../api/waybill"
+import { getMyRelatedOrderDetail, getMyWaybillDetail } from "../../api/waybill"
+import {
+  CargoLines,
+  DetailField,
+  DetailMetrics,
+  DetailPanel,
+  DetailTimeline,
+  RouteHero,
+  displayText,
+  settleLabel,
+  transportLabel,
+  weightText,
+} from "../../components/detail"
 import {
   getWaybillStatusColor,
   getWaybillStatusLabel,
   WaybillDetail,
+  WaybillOrderInfo,
   WaybillStackParamList,
 } from "../../interface"
-import { colors, radius, spacing, typography, s, ms } from "../../theme"
+import { colors, radius, spacing, s, ms } from "../../theme"
 
 type Props = NativeStackScreenProps<WaybillStackParamList, "WaybillDetail">
-
-function text(value: unknown) {
-  if (value == null || value === "") return "—"
-  return `${value}`
-}
-
-function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
-  return (
-    <View style={styles.metric}>
-      <Text style={styles.metricLabel}>{label}</Text>
-      <Text style={styles.metricValue} numberOfLines={1}>
-        {value}
-        {value !== "—" && unit ? <Text style={styles.metricUnit}> {unit}</Text> : null}
-      </Text>
-    </View>
-  )
-}
-
-function Field({
-  icon,
-  label,
-  value,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap
-  label: string
-  value: string
-  onPress?: () => void
-}) {
-  const empty = value === "—"
-  const content = (
-    <>
-      <View style={styles.fieldIcon}>
-        <Ionicons name={icon} size={s(16)} color={colors.primary} />
-      </View>
-      <View style={styles.fieldBody}>
-        <Text style={styles.fieldLabel}>{label}</Text>
-        <Text style={[styles.fieldValue, empty && styles.fieldEmpty]} numberOfLines={2}>
-          {value}
-        </Text>
-      </View>
-      {onPress && !empty ? (
-        <Ionicons name="chevron-forward" size={s(16)} color={colors.textMuted} />
-      ) : null}
-    </>
-  )
-
-  if (onPress && !empty) {
-    return (
-      <Pressable onPress={onPress} style={({ pressed }) => [styles.field, pressed && styles.fieldPressed]}>
-        {content}
-      </Pressable>
-    )
-  }
-
-  return <View style={styles.field}>{content}</View>
-}
-
-function TimelineItem({ label, value, done }: { label: string; value: string; done: boolean }) {
-  return (
-    <View style={styles.timelineItem}>
-      <View style={[styles.timelineDot, done && styles.timelineDotDone]} />
-      <View style={styles.timelineBody}>
-        <Text style={styles.timelineLabel}>{label}</Text>
-        <Text style={[styles.timelineValue, !done && styles.fieldEmpty]}>{value}</Text>
-      </View>
-    </View>
-  )
-}
 
 export function WaybillDetailScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets()
@@ -104,7 +48,15 @@ export function WaybillDetailScreen({ navigation, route }: Props) {
     setError(null)
     try {
       const data = await getMyWaybillDetail(waybillId)
-      setDetail(data ?? null)
+      let order: WaybillOrderInfo | undefined
+      if (data?.orderId != null) {
+        try {
+          order = (await getMyRelatedOrderDetail(data.orderId)) ?? undefined
+        } catch {
+          order = undefined
+        }
+      }
+      setDetail(data ? { ...data, order } : null)
       if (data?.waybillNo) setHeaderNo(data.waybillNo)
     } catch (err) {
       setDetail(null)
@@ -118,12 +70,15 @@ export function WaybillDetailScreen({ navigation, route }: Props) {
     void loadDetail()
   }, [loadDetail])
 
+  const order = detail?.order
   const statusColor = getWaybillStatusColor(detail?.waybillStatus)
   const statusLabel = getWaybillStatusLabel(detail?.waybillStatus, detail?.waybillStatusText)
-  const displayNo = text(detail?.waybillNo ?? headerNo)
-  const phone = detail?.driverPhone
+  const displayNo = displayText(detail?.waybillNo ?? headerNo)
+  const mileage = order?.estimatedMileage
+  const weight = weightText(detail?.cargoWeight) ?? "—"
+  const transport = transportLabel(order?.transportType, order?.transportTypeText)
 
-  const callDriver = () => {
+  const callPhone = (phone?: string) => {
     if (!phone) return
     void Linking.openURL(`tel:${phone}`)
   }
@@ -159,111 +114,193 @@ export function WaybillDetailScreen({ navigation, route }: Props) {
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxxl }]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.hero, { borderLeftColor: statusColor }]}>
-            <View style={styles.heroTop}>
-              <View style={styles.heroIdentity}>
-                <View style={[styles.heroBadge, { backgroundColor: `${statusColor}1A` }]}>
-                  <Ionicons name="document-text" size={s(20)} color={statusColor} />
+          <RouteHero
+            originText={order?.originText}
+            destinationText={order?.destinationText}
+            originAddress={order?.senderAddress}
+            destinationAddress={order?.receiverAddress}
+            header={
+              <View style={styles.heroHeader}>
+                <View style={styles.heroTop}>
+                  <View style={styles.heroIdentity}>
+                    <View style={[styles.heroBadge, { backgroundColor: `${statusColor}1A` }]}>
+                      <Ionicons name="document-text" size={s(20)} color={statusColor} />
+                    </View>
+                    <View style={styles.heroTitles}>
+                      <Text style={styles.heroNo} numberOfLines={1}>
+                        {displayNo}
+                      </Text>
+                      <Text style={styles.heroSub}>运单信息</Text>
+                    </View>
+                  </View>
+                  <View style={[styles.statusPill, { backgroundColor: `${statusColor}1A` }]}>
+                    <Text style={[styles.statusText, { color: statusColor }]}>{statusLabel}</Text>
+                  </View>
                 </View>
-                <View style={styles.heroTitles}>
-                  <Text style={styles.heroNo} numberOfLines={1}>
-                    {displayNo}
+                <View style={styles.orderRow}>
+                  <Ionicons name="link-outline" size={s(14)} color={colors.textMuted} />
+                  <Text style={styles.orderLabel}>关联订单</Text>
+                  <Text style={styles.orderNo} numberOfLines={1}>
+                    {displayText(detail?.orderNo ?? order?.orderNo)}
                   </Text>
-                  <Text style={styles.heroSub}>运单信息</Text>
                 </View>
               </View>
-              <View style={[styles.statusPill, { backgroundColor: `${statusColor}1A` }]}>
-                <Text style={[styles.statusText, { color: statusColor }]}>{statusLabel}</Text>
-              </View>
-            </View>
+            }
+          />
 
-            <View style={styles.orderRow}>
-              <Ionicons name="link-outline" size={s(14)} color={colors.textMuted} />
-              <Text style={styles.orderLabel}>关联订单</Text>
-              <Text style={styles.orderNo} numberOfLines={1}>
-                {text(detail?.orderNo)}
-              </Text>
-            </View>
-
-            <View style={styles.metrics}>
-              <Metric label="货物数量" value={text(detail?.cargoQuantity)} />
-              <Metric label="货物重量" value={text(detail?.cargoWeight)} unit="kg" />
-              <Metric label="运输时限" value={text(detail?.transportLimitHours)} unit="小时" />
-            </View>
-          </View>
-
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>货物信息</Text>
-            <View style={styles.cargoHead}>
-              <View style={styles.cargoIcon}>
-                <Ionicons name="cube" size={s(18)} color={colors.primary} />
-              </View>
-              <Text style={styles.cargoName} numberOfLines={2}>
-                {text(detail?.cargoName)}
-              </Text>
-            </View>
-            <View style={styles.cargoMetrics}>
-              <View style={styles.cargoMetric}>
-                <Text style={styles.cargoMetricLabel}>数量</Text>
-                <Text style={styles.cargoMetricValue}>{text(detail?.cargoQuantity)}</Text>
-              </View>
-              <View style={styles.cargoMetric}>
-                <Text style={styles.cargoMetricLabel}>重量</Text>
-                <Text style={styles.cargoMetricValue}>
-                  {detail?.cargoWeight == null || detail?.cargoWeight === ""
-                    ? "—"
-                    : `${detail.cargoWeight} kg`}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>运力信息</Text>
-            <View style={styles.fields}>
-              <Field icon="person-outline" label="司机" value={text(detail?.driverName)} />
-              <Field
-                icon="call-outline"
-                label="司机电话"
-                value={text(detail?.driverPhone)}
-                onPress={callDriver}
-              />
-              <Field icon="car-outline" label="车牌号" value={text(detail?.plateNo)} />
-            </View>
-          </View>
-
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>运输节点</Text>
-            <View style={styles.timeline}>
-              <TimelineItem
-                label="创建时间"
-                value={text(detail?.createTime)}
-                done={!!detail?.createTime}
-              />
-              <TimelineItem
-                label="实际发车"
-                value={text(detail?.actualShipTime)}
-                done={!!detail?.actualShipTime}
-              />
-              <TimelineItem
-                label="实际签收"
-                value={text(detail?.actualReceiveTime)}
-                done={!!detail?.actualReceiveTime}
-              />
-            </View>
-          </View>
-
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>备注</Text>
-            <Text
-              style={[
-                styles.remark,
-                (detail?.remark == null || detail?.remark === "") && styles.fieldEmpty,
+          <DetailPanel title="运单概要">
+            <DetailMetrics
+              items={[
+                { label: "运输类型", value: transport },
+                {
+                  label: "预计里程",
+                  value: mileage != null && mileage !== "" ? `${mileage} km` : "—",
+                },
+                { label: "货物重量", value: weight },
+                {
+                  label: "运输时限",
+                  value:
+                    detail?.transportLimitHours != null && detail?.transportLimitHours !== ""
+                      ? `${detail.transportLimitHours} 小时`
+                      : "—",
+                },
               ]}
-            >
-              {text(detail?.remark)}
-            </Text>
-          </View>
+            />
+          </DetailPanel>
+
+          <DetailPanel title="货物信息">
+            <CargoLines
+              cargoList={detail?.cargoList}
+              summaryName={detail?.cargoName}
+              totalQuantity={detail?.cargoQuantity}
+              totalWeight={detail?.cargoWeight}
+            />
+          </DetailPanel>
+
+          <DetailPanel title="装卸信息">
+            <DetailField
+              icon="person-outline"
+              label="发货人"
+              value={displayText(order?.senderName)}
+            />
+            <DetailField
+              icon="call-outline"
+              label="发货电话"
+              value={displayText(order?.senderPhone)}
+              onPress={() => callPhone(order?.senderPhone)}
+            />
+            <DetailField
+              icon="location-outline"
+              label="装货地址"
+              value={displayText(order?.senderAddress)}
+            />
+            <DetailField
+              icon="person-outline"
+              label="收货人"
+              value={displayText(order?.receiverName)}
+            />
+            <DetailField
+              icon="call-outline"
+              label="收货电话"
+              value={displayText(order?.receiverPhone)}
+              onPress={() => callPhone(order?.receiverPhone)}
+            />
+            <DetailField
+              icon="flag-outline"
+              label="卸货地址"
+              value={displayText(order?.receiverAddress)}
+            />
+          </DetailPanel>
+
+          <DetailPanel title="运力信息">
+            <DetailField
+              icon="person-outline"
+              label="司机"
+              value={displayText(detail?.driverName)}
+            />
+            <DetailField
+              icon="call-outline"
+              label="司机电话"
+              value={displayText(detail?.driverPhone)}
+              onPress={() => callPhone(detail?.driverPhone)}
+            />
+            <DetailField
+              icon="car-outline"
+              label="车牌号"
+              value={displayText(detail?.plateNo)}
+            />
+            {order?.customerName ? (
+              <DetailField
+                icon="business-outline"
+                label="客户"
+                value={displayText(order.customerName)}
+              />
+            ) : null}
+          </DetailPanel>
+
+          <DetailPanel title="运输节点">
+            <DetailTimeline
+              items={[
+                {
+                  label: "要求装货",
+                  value: displayText(order?.loadTime),
+                  done: !!order?.loadTime,
+                },
+                {
+                  label: "期望送达",
+                  value: displayText(order?.expectArriveTime),
+                  done: !!order?.expectArriveTime,
+                },
+                {
+                  label: "创建时间",
+                  value: displayText(detail?.createTime),
+                  done: !!detail?.createTime,
+                },
+                {
+                  label: "实际发车",
+                  value: displayText(detail?.actualShipTime),
+                  done: !!detail?.actualShipTime,
+                },
+                {
+                  label: "实际签收",
+                  value: displayText(detail?.actualReceiveTime),
+                  done: !!detail?.actualReceiveTime,
+                },
+              ]}
+            />
+          </DetailPanel>
+
+          <DetailPanel title="其他信息">
+            <DetailField
+              icon="cash-outline"
+              label="结算方式"
+              value={settleLabel(order?.grabSettleType)}
+            />
+            <DetailField
+              icon="pricetag-outline"
+              label="司机报价"
+              value={
+                order?.grabQuote != null && order?.grabQuote !== ""
+                  ? `${order.grabQuote} 元/趟`
+                  : "—"
+              }
+            />
+            <DetailField
+              icon="chatbubble-ellipses-outline"
+              label="司机备注"
+              value={displayText(order?.driverRemark)}
+            />
+            <DetailField
+              icon="document-text-outline"
+              label="运单备注"
+              value={displayText(detail?.remark)}
+            />
+            <DetailField
+              icon="create-outline"
+              label="订单备注"
+              value={displayText(order?.remark)}
+            />
+          </DetailPanel>
         </ScrollView>
       )}
     </View>
@@ -280,6 +317,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.sm,
+    backgroundColor: colors.background,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   backBtn: {
     width: s(40),
@@ -324,14 +364,12 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
     gap: spacing.md,
   },
-  hero: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderLeftWidth: 4,
+  heroHeader: {
+    marginBottom: spacing.lg,
+    gap: spacing.md,
   },
   heroTop: {
     flexDirection: "row",
@@ -375,7 +413,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   orderRow: {
-    marginTop: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
     gap: s(6),
@@ -388,159 +425,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: ms(13),
     fontWeight: "600",
-    color: colors.text,
-  },
-  metrics: {
-    marginTop: spacing.lg,
-    flexDirection: "row",
-    backgroundColor: colors.backgroundSoft,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-  },
-  metric: {
-    flex: 1,
-    alignItems: "center",
-    paddingHorizontal: spacing.xs,
-  },
-  metricLabel: {
-    fontSize: ms(12),
-    color: colors.textMuted,
-  },
-  metricValue: {
-    marginTop: s(6),
-    fontSize: ms(16),
-    fontWeight: "700",
-    color: colors.text,
-  },
-  metricUnit: {
-    fontSize: ms(12),
-    fontWeight: "500",
-    color: colors.textMuted,
-  },
-  panel: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-  },
-  panelTitle: {
-    ...typography.body,
-    fontWeight: "700",
-    marginBottom: spacing.md,
-  },
-  cargoHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  cargoIcon: {
-    width: s(36),
-    height: s(36),
-    borderRadius: s(10),
-    backgroundColor: colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cargoName: {
-    flex: 1,
-    fontSize: ms(16),
-    fontWeight: "700",
-    color: colors.text,
-    lineHeight: ms(22),
-  },
-  cargoMetrics: {
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  cargoMetric: {
-    flex: 1,
-    backgroundColor: colors.backgroundSoft,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  cargoMetricLabel: {
-    fontSize: ms(12),
-    color: colors.textMuted,
-    marginBottom: 4,
-  },
-  cargoMetricValue: {
-    fontSize: ms(15),
-    fontWeight: "700",
-    color: colors.text,
-  },
-  fields: {
-    gap: spacing.sm,
-  },
-  field: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  fieldPressed: {
-    opacity: 0.7,
-  },
-  fieldIcon: {
-    width: s(32),
-    height: s(32),
-    borderRadius: s(10),
-    backgroundColor: colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  fieldBody: {
-    flex: 1,
-  },
-  fieldLabel: {
-    fontSize: ms(12),
-    color: colors.textMuted,
-  },
-  fieldValue: {
-    marginTop: s(2),
-    fontSize: ms(14),
-    color: colors.text,
-    fontWeight: "500",
-  },
-  fieldEmpty: {
-    color: colors.textMuted,
-    fontWeight: "400",
-  },
-  timeline: {
-    gap: spacing.md,
-    paddingLeft: s(4),
-  },
-  timelineItem: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-  },
-  timelineDot: {
-    width: s(10),
-    height: s(10),
-    borderRadius: s(5),
-    marginTop: s(5),
-    backgroundColor: colors.border,
-  },
-  timelineDotDone: {
-    backgroundColor: colors.primary,
-  },
-  timelineBody: {
-    flex: 1,
-  },
-  timelineLabel: {
-    fontSize: ms(13),
-    color: colors.textSecondary,
-    fontWeight: "600",
-  },
-  timelineValue: {
-    marginTop: s(4),
-    fontSize: ms(14),
-    color: colors.text,
-  },
-  remark: {
-    fontSize: ms(14),
-    lineHeight: ms(22),
     color: colors.text,
   },
 })

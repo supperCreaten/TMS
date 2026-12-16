@@ -144,9 +144,7 @@ export default function ResourceDriver() {
         align: "center",
         cell: ({ row }) => (
           <Tag theme={getDriverCertStatusTagTheme(row.certStatus)} variant="light">
-            {row.certStatusText ??
-              DRIVER_CERT_STATUS_OPTIONS.find((item) => item.value === row.certStatus)?.label ??
-              "-"}
+            {row.certStatusText || "-"}
           </Tag>
         ),
       },

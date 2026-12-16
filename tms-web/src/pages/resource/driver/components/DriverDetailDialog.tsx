@@ -2,10 +2,7 @@ import { useState } from "react"
 import { Button, Space, Tag } from "tdesign-react"
 import BasicDialog from "@/components/BasicDialog"
 import type { DriverDetail, DriverDetailDialogProps } from "@/interface"
-import {
-  DRIVER_CERT_STATUS_OPTIONS,
-  getDriverCertStatusTagTheme,
-} from "../../constants"
+import { getDriverCertStatusTagTheme } from "../../constants"
 import DriverDetailContent from "./DriverDetailContent"
 
 export type { DriverDetailDialogProps } from "@/interface"
@@ -25,9 +22,7 @@ export default function DriverDetailDialog(props: DriverDetailDialogProps) {
           <span>司机详情</span>
           {detail?.certStatus ? (
             <Tag theme={getDriverCertStatusTagTheme(detail.certStatus)} variant="light">
-              {detail.certStatusText ||
-                DRIVER_CERT_STATUS_OPTIONS.find((item) => item.value === detail.certStatus)?.label ||
-                detail.certStatus}
+              {detail.certStatusText || "-"}
             </Tag>
           ) : null}
         </Space>

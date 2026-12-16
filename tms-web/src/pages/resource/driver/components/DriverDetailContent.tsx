@@ -8,12 +8,7 @@ import LayoutTitle from "@/components/LayoutTitle"
 import type { DriverDetail, FormConfig, VehicleDetail } from "@/interface"
 import { pickFormValues, resetForms, setFormsValues } from "@/utils/form"
 import FileUrlUpload from "../../components/FileUrlUpload"
-import {
-  DRIVER_CERT_STATUS_OPTIONS,
-  DRIVER_STATUS_OPTIONS,
-  GENDER_OPTIONS,
-  LICENSE_TYPE_OPTIONS,
-} from "../../constants"
+import { DRIVER_STATUS_OPTIONS, GENDER_OPTIONS, LICENSE_TYPE_OPTIONS } from "../../constants"
 
 export interface DriverDetailContentProps {
   /** 是否展示（随弹窗 visible 触发加载） */
@@ -139,11 +134,7 @@ export default function DriverDetailContent(props: DriverDetailContentProps) {
       const data = await getDriverDetail(driverId)
       const values = pickFormValues({ ...(data ?? {}), status: "0" }, data)
       values.status = `${values.status ?? "0"}`
-      values.certStatusText =
-        data?.certStatusText ||
-        DRIVER_CERT_STATUS_OPTIONS.find((item) => item.value === data?.certStatus)?.label ||
-        data?.certStatus ||
-        "-"
+      values.certStatusText = data?.certStatusText || "-"
 
       const vehiclePage = await vehiclePageQuery<VehicleDetail>({
         driverId,

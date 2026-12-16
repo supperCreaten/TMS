@@ -26,6 +26,7 @@ import com.tms.system.message.domain.dto.SysMessageSaveReq;
 import com.tms.system.message.service.ISysMessageService;
 import com.tms.system.resource.domain.enums.DriverCertStatusEnum;
 import com.tms.system.resource.domain.enums.DriverStatusEnum;
+import com.tms.system.resource.domain.enums.VehicleStatusEnum;
 import com.tms.system.resource.domain.dto.TmsDriverCertAuditReq;
 import com.tms.system.resource.domain.dto.TmsDriverCertSubmitReq;
 import com.tms.system.resource.domain.dto.TmsDriverQuery;
@@ -103,7 +104,7 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
      */
     @Override
     public TmsDriverVo selectDriverById(Long driverId) {
-        return driverMapper.selectDriverById(driverId);
+        return enrichDriver(driverMapper.selectDriverById(driverId));
     }
 
     /**
@@ -117,7 +118,7 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
         if (userId == null) {
             return null;
         }
-        return driverMapper.selectDriverByUserId(userId);
+        return enrichDriver(driverMapper.selectDriverByUserId(userId));
     }
 
     /**
@@ -137,7 +138,7 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
         if (user == null || StringUtils.isEmpty(user.getPhone())) {
             return null;
         }
-        return driverMapper.selectDriverByPhone(user.getPhone());
+        return enrichDriver(driverMapper.selectDriverByPhone(user.getPhone()));
     }
 
     /**
@@ -461,8 +462,9 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
 
         TmsDriverSaveReq update = getUpdate(req, driver);
         driverMapper.updateDriver(update);
+        // 提交即写入车辆管理，状态=待审核，审核通过后才可使用
+        upsertCertVehicle(driver.getDriverId(), req, VehicleStatusEnum.PENDING_CERT.getCode());
 
-        upsertCertVehicle(driver.getDriverId(), req);
         notifyDriverCert(
                 driver.getUserId(),
                 driver.getDriverId(),
@@ -489,6 +491,7 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
             throw new ServiceException("仅待审核状态可审核通过");
         }
         Date now = new Date();
+        activateCertVehicle(driver.getDriverId());
         TmsDriverSaveReq update = copyDriverForCertUpdate(driver);
         update.setCertStatus(DriverCertStatusEnum.APPROVED.getCode());
         update.setCertRejectReason("");
@@ -583,8 +586,18 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
         return update;
     }
 
-    /** 社会司机认证时写入/更新绑定车辆（无承运商） */
-    private void upsertCertVehicle(Long driverId, TmsDriverCertSubmitReq req) {
+    private TmsDriverVo enrichDriver(TmsDriverVo vo) {
+        if (vo == null) {
+            return null;
+        }
+        vo.setCertStatusText(DriverCertStatusEnum.getDescByCode(vo.getCertStatus()));
+        return vo;
+    }
+
+    /**
+     * 社会司机认证写入/更新车辆：提交时 status=待审核，通过后改为空闲。
+     */
+    private void upsertCertVehicle(Long driverId, TmsDriverCertSubmitReq req, String status) {
         TmsVehicleQuery query = new TmsVehicleQuery();
         query.setDriverId(driverId);
         List<TmsVehicleVo> existing = vehicleService.selectVehicleList(query);
@@ -608,8 +621,10 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
         vehicle.setCarrierId(null);
         vehicle.setCompanyId(null);
         vehicle.setCompanyName(null);
-        vehicle.setStatus("0");
-        vehicle.setRemark("社会司机认证自报车辆");
+        vehicle.setStatus(status);
+        vehicle.setRemark(VehicleStatusEnum.PENDING_CERT.getCode().equals(status)
+                ? "社会司机认证待审车辆"
+                : "社会司机认证通过车辆");
 
         if (!vehicleService.checkPlateNoUnique(vehicle)) {
             throw new ServiceException("车牌号码已存在：" + vehicle.getPlateNo());
@@ -618,6 +633,56 @@ public class TmsDriverServiceImpl implements ITmsDriverService {
             vehicleService.insertVehicle(vehicle);
         } else {
             vehicleService.updateVehicle(vehicle);
+        }
+    }
+
+    /** 审核通过：将司机名下待审车辆改为空闲，方可使用 */
+    private void activateCertVehicle(Long driverId) {
+        TmsVehicleQuery query = new TmsVehicleQuery();
+        query.setDriverId(driverId);
+        List<TmsVehicleVo> existing = vehicleService.selectVehicleList(query);
+        if (existing == null || existing.isEmpty()) {
+            throw new ServiceException("缺少车辆资料，无法审核通过");
+        }
+        boolean usable = false;
+        for (TmsVehicleVo item : existing) {
+            if (item == null || item.getVehicleId() == null) {
+                continue;
+            }
+            if (VehicleStatusEnum.IDLE.getCode().equals(item.getStatus())) {
+                usable = true;
+                continue;
+            }
+            if (!VehicleStatusEnum.PENDING_CERT.getCode().equals(item.getStatus())) {
+                continue;
+            }
+            TmsVehicleSaveReq vehicle = new TmsVehicleSaveReq();
+            vehicle.setVehicleId(item.getVehicleId());
+            vehicle.setPlateNo(item.getPlateNo());
+            vehicle.setVehicleType(item.getVehicleType());
+            vehicle.setVehicleLength(item.getVehicleLength());
+            vehicle.setVehicleColor(item.getVehicleColor());
+            vehicle.setVehicleBrand(item.getVehicleBrand());
+            vehicle.setRatedWeight(item.getRatedWeight());
+            vehicle.setRatedVolume(item.getRatedVolume());
+            vehicle.setManufactureDate(item.getManufactureDate());
+            vehicle.setServiceYears(item.getServiceYears());
+            vehicle.setVehiclePhotoUrl(item.getVehiclePhotoUrl());
+            vehicle.setRoadPermitUrl(item.getRoadPermitUrl());
+            vehicle.setRoadPermitBackUrl(item.getRoadPermitBackUrl());
+            vehicle.setRatedPassengers(item.getRatedPassengers());
+            vehicle.setManufacturer(item.getManufacturer());
+            vehicle.setDriverId(driverId);
+            vehicle.setCarrierId(null);
+            vehicle.setCompanyId(null);
+            vehicle.setCompanyName(null);
+            vehicle.setStatus(VehicleStatusEnum.IDLE.getCode());
+            vehicle.setRemark("社会司机认证通过车辆");
+            vehicleService.updateVehicle(vehicle);
+            usable = true;
+        }
+        if (!usable) {
+            throw new ServiceException("缺少可用车辆资料，无法审核通过");
         }
     }
 }

@@ -29,12 +29,12 @@ public interface TmsTabulationMapper {
     String selectMaxWaybillNoByPrefix(@Param("prefix") String prefix);
 
     /**
-     * 指定系统用户是否已有占用中的运单
+     * 指定系统用户是否已有占用中的运单（经 driver_id → tms_driver.user_id）
      */
     int countOccupiedByUserId(@Param("userId") Long userId, @Param("statuses") List<String> statuses);
 
     /**
-     * 当前被指定状态运单占用的司机档案ID（经 user_id 关联 tms_driver）
+     * 当前被指定状态运单占用的司机档案ID
      */
     List<Long> selectOccupiedDriverIds(@Param("statuses") List<String> statuses);
 

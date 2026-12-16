@@ -18,6 +18,8 @@ import com.tms.common.core.domain.AjaxResult;
 import com.tms.common.enums.BusinessType;
 import com.tms.common.utils.SecurityUtils;
 import com.tms.common.utils.poi.ExcelUtil;
+import com.tms.system.resource.domain.vo.TmsDriverVo;
+import com.tms.system.resource.service.ITmsDriverService;
 import com.tms.system.tabulation.domain.dto.TmsTabulationQuery;
 import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
 import com.tms.system.tabulation.domain.vo.TmsTabulationVo;
@@ -35,6 +37,8 @@ import jakarta.servlet.http.HttpServletResponse;
 public class TmsTabulationController extends BaseController {
     @Autowired
     private ITmsTabulationService tabulationService;
+    @Autowired
+    private ITmsDriverService driverService;
 
     /**
      * 根据条件分页查询运单（后台管理）
@@ -56,17 +60,17 @@ public class TmsTabulationController extends BaseController {
     }
 
     /**
-     * App 司机端：按当前登录 user_id 查询本人运单。
-     * 社会司机 / 公司司机统一用系统用户绑定，不依赖 driver_id。
-     *
-     * @param query 运单查询条件（状态等）
-     * @return 分页数据
+     * App 司机端：按当前司机档案 driverId 查本人运单。
      */
     @Operation(summary = "我的运单分页列表")
     @PostMapping("/myPageQuery")
     public AjaxResult myPageQuery(@RequestBody(required = false) TmsTabulationQuery query) {
+        TmsDriverVo driver = driverService.resolveCurrentDriver();
+        if (driver == null || driver.getDriverId() == null) {
+            return getDataTable(List.of());
+        }
         TmsTabulationQuery q = query == null ? new TmsTabulationQuery() : query;
-        q.setUserId(SecurityUtils.getUserId());
+        q.setDriverId(driver.getDriverId());
         startPage();
         List<TmsTabulationVo> list = tabulationService.selectTabulationList(q);
         return getDataTable(list);
@@ -117,10 +121,7 @@ public class TmsTabulationController extends BaseController {
     }
 
     /**
-     * App 司机端：查询本人运单详情（按登录 user_id 校验）
-     *
-     * @param id 运单编号
-     * @return 运单详情信息
+     * App 司机端：查询本人运单详情（按 driverId 校验）
      */
     @Operation(summary = "我的运单详情")
     @PostMapping("/myQueryById/{id}")
@@ -129,7 +130,8 @@ public class TmsTabulationController extends BaseController {
         if (detail == null) {
             return error("运单不存在");
         }
-        if (!Objects.equals(SecurityUtils.getUserId(), detail.getUserId())) {
+        TmsDriverVo driver = driverService.resolveCurrentDriver();
+        if (driver == null || !Objects.equals(driver.getDriverId(), detail.getDriverId())) {
             return error("无权查看该运单");
         }
         return success(detail);
@@ -146,6 +148,19 @@ public class TmsTabulationController extends BaseController {
     @PostMapping("/myDepart/{id}")
     public AjaxResult myDepart(@PathVariable("id") Long id) {
         return success(tabulationService.departByDriver(id, SecurityUtils.getUserId()));
+    }
+
+    /**
+     * App 司机端：确认送达（运输中 → 待客户确认）
+     *
+     * @param id 运单编号
+     * @return 更新后的运单
+     */
+    @Log(title = "司机确认送达", businessType = BusinessType.UPDATE, bizId = "#id")
+    @Operation(summary = "我的运单确认送达")
+    @PostMapping("/myArrive/{id}")
+    public AjaxResult myArrive(@PathVariable("id") Long id) {
+        return success(tabulationService.arriveByDriver(id, SecurityUtils.getUserId()));
     }
 
     /**

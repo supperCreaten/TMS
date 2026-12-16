@@ -94,6 +94,18 @@ public class TmsDriverVo {
     /** 认证状态中文 */
     private String certStatusText;
 
+    public void setCertStatus(String certStatus) {
+        this.certStatus = certStatus;
+        this.certStatusText = DriverCertStatusEnum.getDescByCode(certStatus);
+    }
+
+    public String getCertStatusText() {
+        if (certStatusText != null && !certStatusText.isEmpty()) {
+            return certStatusText;
+        }
+        return DriverCertStatusEnum.getDescByCode(certStatus);
+    }
+
     /** 认证驳回原因 */
     private String certRejectReason;
 
@@ -131,7 +143,4 @@ public class TmsDriverVo {
         return DriverStatusEnum.getDescByCode(this.getStatus());
     }
 
-    public String getCertStatusText() {
-        return DriverCertStatusEnum.getDescByCode(this.getCertStatus());
-    }
 }

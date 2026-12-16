@@ -1828,7 +1828,7 @@ CREATE TABLE `tms_order` (
   `waybill_no` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL COMMENT '关联运单号',
   `customer_id` bigint DEFAULT NULL COMMENT '客户ID',
   `carrier_id` bigint DEFAULT NULL COMMENT '承运商ID',
-  `order_status` varchar(20) DEFAULT 'pending_accept' COMMENT '订单状态（pending_accept待接单 accepted已接单 open_for_grab待抢单 pending_depart待发车 in_transit运输中 signed已签收 completed已完成 rejected已拒绝 canceled已取消 exception异常）',
+  `order_status` varchar(20) DEFAULT 'pending_accept' COMMENT '订单状态（pending_accept待接单 accepted已接单 open_for_grab待抢单 pending_depart待发车 in_transit运输中 pending_confirm待客户确认 signed已签收 completed已完成 rejected已拒绝 canceled已取消 exception异常）',
   `order_source` varchar(50) NOT NULL COMMENT '订单来源',
   `transport_type` varchar(50) NOT NULL COMMENT '运输类型/订单类型（如整车）',
   `sender_name` varchar(50) NOT NULL COMMENT '发货人',
@@ -2046,6 +2046,9 @@ CREATE TABLE `tms_order_cargo` (
   `weight` decimal(12,3) NOT NULL COMMENT '重量kg',
   `req_vehicle_type` varchar(50) DEFAULT NULL COMMENT '需求车型',
   `req_vehicle_length` varchar(50) DEFAULT NULL COMMENT '需求车长',
+  `receive_status` varchar(20) NOT NULL DEFAULT 'pending' COMMENT '到货确认状态 pending未到货 delivered已送达待确认 confirmed客户已确认',
+  `delivered_time` datetime DEFAULT NULL COMMENT '司机送达时间',
+  `confirmed_time` datetime DEFAULT NULL COMMENT '客户确认收货时间',
   `is_del` char(1) NOT NULL COMMENT '删除标志（0存在 1删除）',
   `create_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '创建人',
   `update_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '更新人',
@@ -2964,7 +2967,7 @@ CREATE TABLE `tms_vehicle` (
   `vehicle_photo_url` varchar(500) DEFAULT NULL COMMENT '车辆照片/行驶证',
   `road_permit_url` varchar(500) DEFAULT NULL COMMENT '道路运输证/营运证主证',
   `road_permit_back_url` varchar(500) DEFAULT NULL COMMENT '道路运输证/营运证副证',
-  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '0' COMMENT '状态（0-空闲，1-在途，2-维修，3-保养，4-事故，5-停运，6-报废）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '0' COMMENT '状态（0-空闲，1-在途，2-维修，3-保养，4-事故，5-停运，6-报废，7-待审核）',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   `is_del` char(1) NOT NULL DEFAULT '0' COMMENT '删除标志（0存在 1删除）',
   `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
@@ -3040,7 +3043,7 @@ INSERT INTO `tms_vehicle` (`vehicle_id`, `vehicle_no`, `plate_no`, `vehicle_type
 (116,'CL202611300058','蒙A07PY7','冷藏车','4.2米',2,'黄色','福田',17.50,2800.00,'2022-04-08',4,'北汽福田汽车股份有限公司',116,29,29,'草原绿通物流有限公司',NULL,'0','系统种子数据','0','admin','2026-11-30 16:40:42','admin','2026-11-30 16:40:42');
 
 -- ----------------------------
--- tms_tabulation（原 tms_waybill，执行司机按 sys_user.user_id 绑定）
+-- tms_tabulation（原 tms_waybill，执行司机按 tms_driver.driver_id 绑定；姓名/电话/车牌联查）
 -- ----------------------------
 DROP TABLE IF EXISTS `tms_tabulation`;
 DROP TABLE IF EXISTS `tms_waybill`;
@@ -3048,16 +3051,11 @@ CREATE TABLE `tms_tabulation` (
   `waybill_id` bigint NOT NULL AUTO_INCREMENT COMMENT '运单ID',
   `waybill_no` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '运单编号',
   `order_id` bigint NOT NULL COMMENT '订单ID',
-  `vehicle_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '车辆id',
-  `order_no` varchar(64) DEFAULT NULL COMMENT '订单编号',
-  `waybill_status` varchar(20) DEFAULT 'pending_dispatch' COMMENT '运单状态（pending_dispatch待派车 in_transit运输中 signed已签收 canceled已取消 exception异常）',
+  `driver_id` bigint DEFAULT NULL COMMENT '执行司机档案ID(tms_driver.driver_id)',
+  `waybill_status` varchar(20) DEFAULT 'pending_dispatch' COMMENT '运单状态（pending_dispatch待派车 pending_depart待发车 in_transit运输中 pending_confirm待客户确认 signed已签收 canceled已取消 exception异常）',
   `transport_limit_hours` decimal(10,1) DEFAULT NULL COMMENT '要求运输时长（小时），调度时可从订单带入',
   `actual_ship_time` datetime DEFAULT NULL COMMENT '实际发货时间',
   `actual_receive_time` datetime DEFAULT NULL COMMENT '实际收货时间',
-  `driver_name` varchar(50) DEFAULT NULL COMMENT '司机姓名',
-  `driver_phone` varchar(20) DEFAULT NULL COMMENT '司机电话',
-  `user_id` bigint DEFAULT NULL COMMENT '执行司机系统用户ID(sys_user.user_id)',
-  `plate_no` varchar(20) DEFAULT NULL COMMENT '车牌号',
   `is_del` char(1) NOT NULL COMMENT '删除标志（0存在 1删除）',
   `create_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '创建人',
   `update_by` varchar(255) NOT NULL DEFAULT 'admin' COMMENT '更新人',
@@ -3070,15 +3068,15 @@ CREATE TABLE `tms_tabulation` (
   KEY `idx_waybill_status` (`waybill_status`),
   KEY `idx_actual_ship_time` (`actual_ship_time`),
   KEY `idx_actual_receive_time` (`actual_receive_time`),
-  KEY `idx_tabulation_user` (`user_id`)
+  KEY `idx_tabulation_driver` (`driver_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='运单表(tms_tabulation)';
 
-INSERT INTO `tms_tabulation` (`waybill_id`, `waybill_no`, `order_id`, `vehicle_id`, `order_no`, `waybill_status`, `transport_limit_hours`, `actual_ship_time`, `actual_receive_time`, `driver_name`, `driver_phone`, `user_id`, `plate_no`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
-(1,'YWYD202612040001',151,'81','YWDD202612020150','pending_depart',NULL,NULL,NULL,'陆翔','18363699441',169,'闽A4WVLE','0','马建国','马建国','2026-12-04 17:08:05','2026-12-04 17:08:05',NULL),
-(14,'YWYD202612040002',1,'105','YWDD202611220001','pending_depart',NULL,NULL,NULL,'王梅梅','13380708127',172,'黑AL971D','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
-(15,'YWYD202612040003',1,'116','YWDD202611220001','pending_depart',NULL,NULL,NULL,'康翔','17673149108',173,'蒙A07PY7','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
-(16,'YWYD202612040004',1,'86','YWDD202611220001','pending_depart',NULL,NULL,NULL,'厉建','17860626364',170,'湘A79DYE','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
-(17,'YWYD202612040005',1,'97','YWDD202611220001','pending_depart',NULL,NULL,NULL,'刘龙','18929172287',171,'云AH0KSY','0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL);
+INSERT INTO `tms_tabulation` (`waybill_id`, `waybill_no`, `order_id`, `driver_id`, `waybill_status`, `transport_limit_hours`, `actual_ship_time`, `actual_receive_time`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
+(1,'YWYD202612040001',151,81,'pending_depart',NULL,NULL,NULL,'0','马建国','马建国','2026-12-04 17:08:05','2026-12-04 17:08:05',NULL),
+(14,'YWYD202612040002',1,105,'pending_depart',NULL,NULL,NULL,'0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
+(15,'YWYD202612040003',1,116,'pending_depart',NULL,NULL,NULL,'0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
+(16,'YWYD202612040004',1,86,'pending_depart',NULL,NULL,NULL,'0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL),
+(17,'YWYD202612040005',1,97,'pending_depart',NULL,NULL,NULL,'0','马建国','马建国','2026-12-04 17:15:00','2026-12-04 17:15:00',NULL);
 
 -- =============================================================================
 -- 补充演示数据：地址前缀、司机登录绑定、连程订单、裘俊华接单调度
@@ -3223,9 +3221,9 @@ INSERT INTO `tms_csgn_contract` (`id`, `contract_no`, `order_id`, `order_no`, `c
 (5,'YS202612110003',158,'YWDD202612110007','武汉光谷智能装备有限公司-杭沪物流运输有限公司托运合同','0','武汉光谷智能装备有限公司','杭沪物流运输有限公司',3200.00,'2026-12-11','2026-12-12',3200.00,'接单自动生成：连程组4-第1段','0','马建国','2026-12-11 10:30:00','马建国','2026-12-11 10:30:00'),
 (6,'YS202612110004',159,'YWDD202612110008','武汉光谷智能装备有限公司-杭沪物流运输有限公司托运合同','0','武汉光谷智能装备有限公司','杭沪物流运输有限公司',3100.00,'2026-12-11','2026-12-13',3100.00,'接单自动生成：连程组4-第2段','0','马建国','2026-12-11 10:30:00','马建国','2026-12-11 10:30:00');
 
-INSERT INTO `tms_tabulation` (`waybill_id`, `waybill_no`, `order_id`, `vehicle_id`, `order_no`, `waybill_status`, `transport_limit_hours`, `actual_ship_time`, `actual_receive_time`, `driver_name`, `driver_phone`, `user_id`, `plate_no`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
-(18,'YWYD202612110001',152,'59','YWDD202612110001','pending_depart',NULL,NULL,NULL,'裘俊华','13224031356',174,'浙AEA64C','0','马建国','马建国','2026-12-11 10:40:00','2026-12-11 10:40:00','调度给裘俊华：连程组1-第1段'),
-(19,'YWYD202612110002',158,'59','YWDD202612110007','pending_depart',NULL,NULL,NULL,'裘俊华','13224031356',174,'浙AEA64C','0','马建国','马建国','2026-12-11 10:40:00','2026-12-11 10:40:00','调度给裘俊华：连程组4-第1段');
+INSERT INTO `tms_tabulation` (`waybill_id`, `waybill_no`, `order_id`, `driver_id`, `waybill_status`, `transport_limit_hours`, `actual_ship_time`, `actual_receive_time`, `is_del`, `create_by`, `update_by`, `create_time`, `update_time`, `remark`) VALUES
+(18,'YWYD202612110001',152,59,'pending_depart',NULL,NULL,NULL,'0','马建国','马建国','2026-12-11 10:40:00','2026-12-11 10:40:00','调度给裘俊华：连程组1-第1段'),
+(19,'YWYD202612110002',158,59,'pending_depart',NULL,NULL,NULL,'0','马建国','马建国','2026-12-11 10:40:00','2026-12-11 10:40:00','调度给裘俊华：连程组4-第1段');
 
 -- 站内消息种子：司机用户 169陆翔/170厉建/171刘龙/172王梅梅/173康翔/174裘俊华
 INSERT INTO `sys_message` (`message_id`, `user_id`, `title`, `content`, `msg_type`, `read_flag`, `read_time`, `biz_type`, `biz_id`, `is_del`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES

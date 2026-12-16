@@ -52,6 +52,22 @@ public interface ITmsTabulationService {
     TmsTabulationVo departByDriver(Long waybillId, Long userId);
 
     /**
+     * 司机确认送达：运输中 → 待客户确认
+     *
+     * @param waybillId 运单ID
+     * @param userId 当前登录用户ID
+     * @return 更新后的运单
+     */
+    TmsTabulationVo arriveByDriver(Long waybillId, Long userId);
+
+    /**
+     * 本运单货物全部客户确认后：待客户确认 → 已签收
+     *
+     * @param waybillId 运单ID
+     */
+    void markSignedIfAllCargoConfirmed(Long waybillId);
+
+    /**
      * 批量删除运单
      *
      * @param waybillIds 运单ID数组

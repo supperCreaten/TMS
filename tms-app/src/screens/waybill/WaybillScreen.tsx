@@ -14,7 +14,7 @@ import {
   View,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { departMyWaybill, queryMyWaybills } from "../../api/waybill"
+import { arriveMyWaybill, departMyWaybill, getMyRelatedOrderDetail, queryMyWaybills } from "../../api/waybill"
 import { ListLoadFooter } from "../../components/ListLoadFooter/ListLoadFooter"
 import {
   getWaybillFilterStatuses,
@@ -23,6 +23,7 @@ import {
   WAYBILL_FILTER_TABS,
   WaybillFilterValue,
   WaybillItem,
+  WaybillOrderInfo,
   WaybillStackParamList,
   WaybillStatus,
 } from "../../interface"
@@ -60,9 +61,10 @@ function callPhone(phone?: string) {
   void Linking.openURL(`tel:${phone}`)
 }
 
-function activeStatusTitle(status?: string, fallback?: string) {
+function activeStatusTitle(status?: string, statusText?: string) {
+  // 待发车在司机端展示为「装货中」（业务文案，非状态枚举映射）
   if (status === WaybillStatus.PendingDepart) return "装货中"
-  return getWaybillStatusLabel(status, fallback)
+  return statusText || "—"
 }
 
 function activeGuide(status?: string) {
@@ -71,6 +73,9 @@ function activeGuide(status?: string) {
   }
   if (status === WaybillStatus.InTransit) {
     return "请按路线安全送达卸货点"
+  }
+  if (status === WaybillStatus.PendingConfirm) {
+    return "已送达，等待客户确认收货"
   }
   if (status === WaybillStatus.Exception) {
     return "运单异常，请及时联系调度处理"
@@ -114,6 +119,28 @@ function formatMileage(value?: number | string) {
   const n = +value
   if (n !== n || Math.abs(n) === Infinity) return `${value} km`
   return `${Math.floor(n) === n ? n : +n.toFixed(1)} km`
+}
+
+/** 按 orderId 补齐路线等订单展示字段 */
+async function enrichWaybillsWithOrders(rows: WaybillItem[]): Promise<WaybillItem[]> {
+  const ids = [...new Set(rows.map((r) => r.orderId).filter((id) => id != null))]
+  if (ids.length === 0) return rows
+  const entries = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const order = await getMyRelatedOrderDetail(id!)
+        return [String(id), order ?? null] as const
+      } catch {
+        return [String(id), null] as const
+      }
+    }),
+  )
+  const map = new Map(entries.filter(([, info]) => info != null) as Array<[string, WaybillOrderInfo]>)
+  return rows.map((row) => {
+    if (row.orderId == null) return row
+    const order = map.get(String(row.orderId))
+    return order ? { ...row, order } : row
+  })
 }
 
 const WaybillCard = memo(function WaybillCard({
@@ -165,19 +192,22 @@ const WaybillCard = memo(function WaybillCard({
 
 const ActiveWaybillCard = memo(function ActiveWaybillCard({
   item,
-  departing,
+  actionLoading,
   onPress,
   onDepart,
+  onArrive,
 }: {
   item: WaybillItem
-  departing: boolean
+  actionLoading: boolean
   onPress: (item: WaybillItem) => void
   onDepart: (item: WaybillItem) => void
+  onArrive: (item: WaybillItem) => void
 }) {
   const status = item.waybillStatus
   const statusColor = getWaybillStatusColor(status)
   const statusTitle = activeStatusTitle(status, item.waybillStatusText)
   const canDepart = status === WaybillStatus.PendingDepart
+  const canArrive = status === WaybillStatus.InTransit
   const order = item.order
   const origin = routeRegion(order?.originText)
   const destination = routeRegion(order?.destinationText)
@@ -187,10 +217,9 @@ const ActiveWaybillCard = memo(function ActiveWaybillCard({
   const senderPhone = order?.senderPhone
   const driverType = useAuthStore((s) => s.user?.driverType)
   const showQuote = !isCompanyDriver(driverType)
+  const quoteValue = order?.grabQuote ?? order?.customerQuote
   const quote =
-    showQuote && order?.customerQuote != null && order.customerQuote !== ""
-      ? `${order.customerQuote} 元/趟`
-      : null
+    showQuote && quoteValue != null && quoteValue !== "" ? `${quoteValue} 元/趟` : null
   const mileageText = formatMileage(order?.estimatedMileage)
 
   return (
@@ -242,19 +271,30 @@ const ActiveWaybillCard = memo(function ActiveWaybillCard({
               e.stopPropagation?.()
               onDepart(item)
             }}
-            disabled={departing}
-            style={({ pressed }) => [styles.departBtn, (pressed || departing) && styles.departBtnPressed]}
+            disabled={actionLoading}
+            style={({ pressed }) => [styles.departBtn, (pressed || actionLoading) && styles.departBtnPressed]}
           >
-            {departing ? (
+            {actionLoading ? (
               <ActivityIndicator color={colors.textInverse} />
             ) : (
               <Text style={styles.departBtnText}>确认发车</Text>
             )}
           </Pressable>
-        ) : status === WaybillStatus.InTransit ? (
-          <View style={styles.inTransitBtn}>
-            <Text style={styles.inTransitBtnText}>运输中</Text>
-          </View>
+        ) : canArrive ? (
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation?.()
+              onArrive(item)
+            }}
+            disabled={actionLoading}
+            style={({ pressed }) => [styles.departBtn, (pressed || actionLoading) && styles.departBtnPressed]}
+          >
+            {actionLoading ? (
+              <ActivityIndicator color={colors.textInverse} />
+            ) : (
+              <Text style={styles.departBtnText}>确认送达</Text>
+            )}
+          </Pressable>
         ) : null}
 
         <View style={styles.addressBlock}>
@@ -401,7 +441,7 @@ export function WaybillScreen({ navigation }: Props) {
           pageSize: PAGE_SIZE,
           waybillStatuses: getWaybillFilterStatuses(filter),
         })
-        const rows = result?.rows ?? []
+        const rows = await enrichWaybillsWithOrders(result?.rows ?? [])
         const pageTotal = result?.total ?? 0
         setTotal(pageTotal)
         setPageNum(page)
@@ -459,11 +499,29 @@ export function WaybillScreen({ navigation }: Props) {
       const id = `${item.waybillId}`
       if (departingId) return
       setDepartingId(id)
-      await departMyWaybill(item.waybillId).finally(() => {
+      try {
+        await departMyWaybill(item.waybillId)
+        showSuccess("已确认发车")
+        await fetchList({ silent: true, page: 1 })
+      } finally {
         setDepartingId(null)
-      })
-      showSuccess("已确认发车")
-      await fetchList({ silent: true, page: 1 })
+      }
+    },
+    [departingId, fetchList],
+  )
+
+  const onArrive = useCallback(
+    async (item: WaybillItem) => {
+      const id = `${item.waybillId}`
+      if (departingId) return
+      setDepartingId(id)
+      try {
+        await arriveMyWaybill(item.waybillId)
+        showSuccess("已确认送达，等待客户确认")
+        await fetchList({ silent: true, page: 1 })
+      } finally {
+        setDepartingId(null)
+      }
     },
     [departingId, fetchList],
   )
@@ -473,14 +531,15 @@ export function WaybillScreen({ navigation }: Props) {
       filter === "active" ? (
         <ActiveWaybillCard
           item={item}
-          departing={departingId === `${item.waybillId}`}
+          actionLoading={departingId === `${item.waybillId}`}
           onPress={onPressCard}
           onDepart={onDepart}
+          onArrive={onArrive}
         />
       ) : (
         <WaybillCard item={item} onPress={onPressCard} />
       ),
-    [filter, departingId, onPressCard, onDepart],
+    [filter, departingId, onPressCard, onDepart, onArrive],
   )
 
   const keyExtractor = useCallback((item: WaybillItem) => `${item.waybillId}`, [])
@@ -879,19 +938,6 @@ const styles = StyleSheet.create({
     fontSize: ms(16),
     fontWeight: "700",
     color: colors.textInverse,
-  },
-  inTransitBtn: {
-    marginTop: spacing.lg,
-    height: s(46),
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  inTransitBtnText: {
-    fontSize: ms(15),
-    fontWeight: "600",
-    color: colors.primary,
   },
   navStatsRow: {
     marginTop: spacing.md,

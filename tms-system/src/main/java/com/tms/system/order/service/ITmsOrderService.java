@@ -2,6 +2,7 @@ package com.tms.system.order.service;
 
 import com.tms.system.resource.domain.dto.TmsDriverQuery;
 import com.tms.system.resource.domain.vo.TmsDriverVo;
+import com.tms.system.order.domain.dto.TmsOrderConfirmReceiveReq;
 import com.tms.system.order.domain.dto.TmsOrderDispatchVehiclesReq;
 import com.tms.system.order.domain.dto.TmsOrderGrabReq;
 import com.tms.system.order.domain.dto.TmsOrderPublishGrabReq;
@@ -99,6 +100,14 @@ public interface ITmsOrderService {
     TmsOrderVo selectHallOrderById(Long orderId);
 
     /**
+     * 司机端：查看本人运单关联的订单详情（不限大厅状态）
+     *
+     * @param orderId 订单ID
+     * @return 订单详情
+     */
+    TmsOrderVo selectDriverOrderById(Long orderId);
+
+    /**
      * 司机抢单（open_for_grab → pending_depart，生成运单）
      *
      * @param req 抢单参数
@@ -127,4 +136,27 @@ public interface ITmsOrderService {
      * @return 统计数量
      */
     Map<String, String> countFormOrderStatus();
+
+    /**
+     * 司机发车后同步订单：待发车 → 运输中
+     *
+     * @param orderId 订单ID
+     */
+    void syncStatusAfterWaybillDepart(Long orderId);
+
+    /**
+     * 司机送达后：货物标为已送达，并按货物到货情况刷新订单状态
+     *
+     * @param waybillId 运单ID
+     * @param orderId   订单ID
+     */
+    void syncStatusAfterWaybillArrive(Long waybillId, Long orderId);
+
+    /**
+     * 客户确认收货（按货物）；全部确认后订单 → 已完成
+     *
+     * @param req 确认参数
+     * @return 更新后的订单详情
+     */
+    TmsOrderVo confirmReceive(TmsOrderConfirmReceiveReq req);
 }

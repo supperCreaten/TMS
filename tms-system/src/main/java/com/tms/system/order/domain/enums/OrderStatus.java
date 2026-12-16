@@ -19,6 +19,8 @@ public enum OrderStatus {
     PENDING_DEPART("pending_depart", "待发车"),
     /** 运输中 */
     IN_TRANSIT("in_transit", "运输中"),
+    /** 待客户确认：订单货物均已送达，等待客户确认收货 */
+    PENDING_CONFIRM("pending_confirm", "待客户确认"),
     /** 已签收 */
     SIGNED("signed", "已签收"),
     /** 已完成 */

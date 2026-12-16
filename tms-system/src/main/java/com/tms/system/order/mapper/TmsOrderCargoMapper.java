@@ -85,4 +85,29 @@ public interface TmsOrderCargoMapper {
      * @return 结果
      */
     int deleteCargoById(Long cargoId);
+
+    /**
+     * 司机送达：运单下货物 pending → delivered
+     *
+     * @param waybillId 运单ID
+     * @return 更新行数
+     */
+    int markDeliveredByWaybillId(@Param("waybillId") Long waybillId);
+
+    /**
+     * 客户确认收货：指定货物 delivered → confirmed
+     *
+     * @param orderId  订单ID
+     * @param cargoIds 货物ID集合
+     * @return 更新行数
+     */
+    int confirmReceiveByCargoIds(@Param("orderId") Long orderId, @Param("cargoIds") List<Long> cargoIds);
+
+    /**
+     * 客户确认收货：订单下全部待确认货物
+     *
+     * @param orderId 订单ID
+     * @return 更新行数
+     */
+    int confirmReceiveAllDeliveredByOrderId(@Param("orderId") Long orderId);
 }

@@ -87,8 +87,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			AND NOT EXISTS (
 				select 1 from tms_tabulation w
 				where w.is_del = '0'
-					and d.user_id is not null
-					and w.user_id = d.user_id
+					and w.driver_id = d.driver_id
 					and w.waybill_status in ('pending_depart', 'in_transit')
 			)
 		</if>

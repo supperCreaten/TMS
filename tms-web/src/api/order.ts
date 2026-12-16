@@ -53,3 +53,7 @@ export const downloadOrderImportTemplate = () => request.post<Blob>("/api/order/
 /** 导出订单 */
 export const exportOrder = (data: Record<string, unknown>) =>
   request.post<Blob>("/api/order/export", data, { responseType: "blob" })
+
+/** 客户确认收货（按货物；cargoIds 为空则确认全部待确认） */
+export const confirmReceiveOrder = (data: { orderId: string | number; cargoIds?: Array<string | number> }) =>
+  request.post<OrderDetail>("/api/order/confirmReceive", data)

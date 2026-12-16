@@ -4,7 +4,7 @@ import { approveDriverCert, rejectDriverCert } from "@/api/driver"
 import AuditDialog from "@/components/AuditDialog"
 import type { DriverAuditDialogProps, DriverDetail } from "@/interface"
 import { showMessage } from "@/utils/methods"
-import { DRIVER_CERT_STATUS_OPTIONS, getDriverCertStatusTagTheme } from "../../constants"
+import { getDriverCertStatusTagTheme } from "../../constants"
 import DriverDetailContent from "./DriverDetailContent"
 
 export type { DriverAuditDialogProps } from "@/interface"
@@ -25,9 +25,7 @@ export default function DriverAuditDialog(props: DriverAuditDialogProps) {
           <span>司机审核</span>
           {detail?.certStatus ? (
             <Tag theme={getDriverCertStatusTagTheme(detail.certStatus)} variant="light">
-              {detail.certStatusText ||
-                DRIVER_CERT_STATUS_OPTIONS.find((item) => item.value === detail.certStatus)?.label ||
-                detail.certStatus}
+              {detail.certStatusText || "-"}
             </Tag>
           ) : null}
         </Space>

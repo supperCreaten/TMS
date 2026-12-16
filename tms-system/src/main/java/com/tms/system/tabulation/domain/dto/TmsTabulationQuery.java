@@ -6,27 +6,27 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
 /**
- * 运单列表分页查询
+ * 运单列表分页查询（筛选可走 LEFT JOIN 字段）
  */
 @Data
 public class TmsTabulationQuery {
     /** 运单号 */
     private String waybillNo;
-    /** 订单号 */
-    private String orderNo;
     /** 订单ID */
     private Long orderId;
-    /** 运单状态（单值，兼容旧调用） */
-    private String waybillStatus;
-    /** 运单状态列表（IN，司机端 Tab 用） */
-    private List<String> waybillStatuses;
-    /** 执行司机系统用户ID */
-    private Long userId;
-    /** 司机姓名 */
+    /** 关联订单号（联查 tms_order） */
+    private String orderNo;
+    /** 执行司机档案ID */
+    private Long driverId;
+    /** 司机姓名（联查 tms_driver） */
     private String driverName;
-    /** 车牌号 */
+    /** 车牌号（联查 tms_vehicle） */
     private String plateNo;
-    /** 关键字（运单号/订单号/车牌号） */
+    /** 运单状态（单值） */
+    private String waybillStatus;
+    /** 运单状态列表（IN） */
+    private List<String> waybillStatuses;
+    /** 关键字（运单号 / 订单号 / 车牌） */
     private String keyword;
 
     @JsonFormat(pattern = "yyyy-MM-dd")

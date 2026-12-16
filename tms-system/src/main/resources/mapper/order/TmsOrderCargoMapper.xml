@@ -18,6 +18,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="waybillId"      column="waybill_id"          />
 		<result property="reqVehicleType" column="req_vehicle_type"    />
 		<result property="reqVehicleLength" column="req_vehicle_length" />
+		<result property="receiveStatus"  column="receive_status"     />
+		<result property="deliveredTime"  column="delivered_time"     />
+		<result property="confirmedTime"  column="confirmed_time"     />
 		<result property="cargoCount"     column="cargo_count"     />
 	</resultMap>
 
@@ -31,8 +34,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		oc.unit,
 		oc.weight,
 		oc.vehicle_id,
+		oc.waybill_id,
 		oc.req_vehicle_type,
 		oc.req_vehicle_length,
+		oc.receive_status,
+		oc.delivered_time,
+		oc.confirmed_time,
 		dc.dict_label AS cargo_type_text,
 		du.dict_label AS unit_text
 		FROM tms_order_cargo oc
@@ -176,15 +183,81 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</update>
 
 	<select id="selectCargoByWaybillIds" resultMap="TmsOrderCargoVoResult">
-		select cargo_id, order_id, waybill_id, cargo_name, cargo_type, quantity, unit, weight
-		from tms_order_cargo
-		where is_del = '0'
-		and waybill_id in
-		<foreach collection="waybillIds" item="waybillId" open="(" separator="," close=")">
-			#{waybillId}
-		</foreach>
-		order by waybill_id asc, cargo_id asc
+		SELECT
+			oc.cargo_id,
+			oc.order_id,
+			oc.waybill_id,
+			oc.cargo_name,
+			oc.cargo_type,
+			oc.quantity,
+			oc.unit,
+			oc.weight,
+			oc.vehicle_id,
+			oc.req_vehicle_type,
+			oc.req_vehicle_length,
+			oc.receive_status,
+			oc.delivered_time,
+			oc.confirmed_time,
+			dc.dict_label AS cargo_type_text,
+			du.dict_label AS unit_text
+		FROM tms_order_cargo oc
+		LEFT JOIN sys_dict tc ON tc.dict_code = 'tms_cargo_type' AND tc.is_del = '0'
+		LEFT JOIN sys_dict_data dc ON dc.dict_id = tc.dict_id
+			AND dc.dict_value = oc.cargo_type
+			AND dc.is_del = '0'
+		LEFT JOIN sys_dict tu ON tu.dict_code = 'tms_cargo_unit' AND tu.is_del = '0'
+		LEFT JOIN sys_dict_data du ON du.dict_id = tu.dict_id
+			AND du.dict_value = oc.unit
+			AND du.is_del = '0'
+		WHERE oc.is_del = '0'
+			AND oc.waybill_id IN
+			<foreach collection="waybillIds" item="waybillId" open="(" separator="," close=")">
+				#{waybillId}
+			</foreach>
+		ORDER BY oc.waybill_id ASC, oc.cargo_id ASC
 	</select>
+
+	<!-- 司机送达：该运单下货物 pending → delivered -->
+	<update id="markDeliveredByWaybillId">
+		UPDATE tms_order_cargo
+		SET receive_status = 'delivered',
+			delivered_time = sysdate(),
+			update_time = sysdate()
+		WHERE waybill_id = #{waybillId}
+		  AND is_del = '0'
+		  AND receive_status = 'pending'
+	</update>
+
+	<!-- 客户确认收货：已送达，或所属运单已签收的未到货货物 → confirmed -->
+	<update id="confirmReceiveByCargoIds">
+		UPDATE tms_order_cargo oc
+		LEFT JOIN tms_tabulation t ON t.waybill_id = oc.waybill_id AND t.is_del = '0'
+		SET oc.receive_status = 'confirmed',
+			oc.delivered_time = IFNULL(oc.delivered_time, sysdate()),
+			oc.confirmed_time = sysdate(),
+			oc.update_time = sysdate()
+		WHERE oc.is_del = '0'
+		  AND oc.order_id = #{orderId}
+		  AND oc.cargo_id IN
+		  <foreach collection="cargoIds" item="cargoId" open="(" separator="," close=")">
+			  #{cargoId}
+		  </foreach>
+		  AND (
+			oc.receive_status = 'delivered'
+			OR (oc.receive_status = 'pending' AND t.waybill_status IN ('pending_confirm', 'signed'))
+		  )
+	</update>
+
+	<!-- 客户确认收货：订单下全部待确认货物 -->
+	<update id="confirmReceiveAllDeliveredByOrderId">
+		UPDATE tms_order_cargo
+		SET receive_status = 'confirmed',
+			confirmed_time = sysdate(),
+			update_time = sysdate()
+		WHERE is_del = '0'
+		  AND receive_status = 'delivered'
+		  AND order_id = #{orderId}
+	</update>
 
 	<update id="deleteCargoByOrderId" parameterType="Long">
 		update tms_order_cargo set is_del = '1', update_time = sysdate() where order_id = #{orderId}

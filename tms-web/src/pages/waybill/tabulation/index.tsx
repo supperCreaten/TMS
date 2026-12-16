@@ -13,7 +13,6 @@ import TableSection from "@/components/TableSection"
 import type { FormConfig, TabulationRow } from "@/interface"
 import { getParams, showMessage } from "@/utils/methods"
 import { TABULATION_STATUS_TABS, downloadBlob, getTabulationStatusTagTheme } from "./constants"
-import MoreActions from "@/components/MoreActions"
 import WaybillDetailDialog from "./components/WaybillDetailDialog"
 
 function isSameTotalInfo(a: Record<string, string>, b: Record<string, string>) {
@@ -128,20 +127,13 @@ export default function TabulationList() {
         align: "center",
         cell: ({ row }) => (
           <Tag theme={getTabulationStatusTagTheme(row.waybillStatus)} variant="light">
-            {row.waybillStatusText ?? row.waybillStatus ?? "-"}
+            {row.waybillStatusText || "-"}
           </Tag>
         ),
       },
       {
         title: "货物名称",
         colKey: "cargoName",
-        width: 120,
-        align: "center",
-        ellipsis: true,
-      },
-      {
-        title: "货物类型",
-        colKey: "cargoType",
         width: 120,
         align: "center",
         ellipsis: true,
@@ -201,18 +193,6 @@ export default function TabulationList() {
         width: 170,
         align: "center",
         ellipsis: true,
-      },
-      {
-        title: "操作",
-        colKey: "operation",
-        width: 140,
-        align: "center",
-        fixed: "right",
-        cell: ({ row }) => (
-          <MoreActions
-            items={[{ key: "edit", label: "关闭", onClick: () => handleDelete([row.waybillId], row.waybillNo) }]}
-          />
-        ),
       },
     ],
     [navigate, permissions],

@@ -14,7 +14,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="unit"           column="unit"            />
 		<result property="unitText"       column="unit_text"            />
 		<result property="weight"         column="weight"          />
-		<result property="vehicleId"      column="vehicle_id"          />
 		<result property="waybillId"      column="waybill_id"          />
 		<result property="reqVehicleType" column="req_vehicle_type"    />
 		<result property="reqVehicleLength" column="req_vehicle_length" />
@@ -33,7 +32,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		oc.quantity,
 		oc.unit,
 		oc.weight,
-		oc.vehicle_id,
 		oc.waybill_id,
 		oc.req_vehicle_type,
 		oc.req_vehicle_length,
@@ -178,7 +176,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
 	<update id="updateCargoDispatch">
 		update tms_order_cargo
-		set vehicle_id = #{vehicleId}, waybill_id = #{waybillId}, update_time = sysdate()
+		set waybill_id = #{waybillId}, update_time = sysdate()
 		where cargo_id = #{cargoId} and is_del = '0'
 	</update>
 
@@ -192,7 +190,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			oc.quantity,
 			oc.unit,
 			oc.weight,
-			oc.vehicle_id,
 			oc.req_vehicle_type,
 			oc.req_vehicle_length,
 			oc.receive_status,

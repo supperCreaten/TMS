@@ -70,6 +70,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<if test="vehicleType != null and vehicleType != ''">
 			AND v.vehicle_type = #{vehicleType}
 		</if>
+		<if test="vehicleLength != null and vehicleLength != ''">
+			AND v.vehicle_length = #{vehicleLength}
+		</if>
 		<if test="carrierId != null">
 			AND v.carrier_id = #{carrierId}
 		</if>
@@ -81,6 +84,23 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		</if>
 		<if test="status != null and status != ''">
 			AND v.status = #{status}
+		</if>
+		<if test="keyword != null and keyword != ''">
+			AND (
+				v.plate_no like concat('%', #{keyword}, '%')
+				or d.driver_name like concat('%', #{keyword}, '%')
+				or d.phone like concat('%', #{keyword}, '%')
+			)
+		</if>
+		<if test="assignableOnly != null and assignableOnly">
+			AND v.driver_id is not null
+			AND d.status = '0'
+			AND NOT EXISTS (
+				select 1 from tms_tabulation w
+				where w.is_del = '0'
+					and w.driver_id = v.driver_id
+					and w.waybill_status in ('pending_depart', 'in_transit')
+			)
 		</if>
 		<if test="beginCreateTime != null">
 			AND v.create_time &gt;= #{beginCreateTime}

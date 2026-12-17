@@ -16,6 +16,7 @@ import com.tms.common.utils.ip.IpUtils;
 import com.tms.framework.manager.AsyncManager;
 import com.tms.framework.manager.factory.AsyncFactory;
 import com.tms.system.system.domain.dto.SysUserQuery;
+import com.tms.system.system.domain.enums.UserAccountType;
 import com.tms.system.system.domain.vo.SysUserVo;
 import com.tms.system.system.service.ISysUserService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -79,6 +80,9 @@ public class SysLoginService implements ISysLoginService {
         if (user == null) {
             recordLoginLog(loginKey, Constants.LOGIN_FAIL, "用户不存在", clientType);
             throw new ServiceException("用户不存在");
+        }
+        if (StringUtils.equals(user.getAccountType(), UserAccountType.DRIVER.getCode()) && StringUtils.equals(clientType, "web")) {
+            throw new ServiceException("司机账号不能登录后台平台");
         }
         userDetailsService.validateUserStatus(user);
         try {

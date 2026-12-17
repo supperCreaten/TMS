@@ -60,10 +60,9 @@ public interface TmsOrderCargoMapper {
     int batchUpdateCargo(@Param("cargoList") List<TmsOrderCargoSaveReq> cargoList);
 
     /**
-     * 回写本趟派车：车辆和所属运单。同一运单上的货物是一辆车、一名司机。
+     * 回写本趟派车所属运单。车/司机落在运单上，同一运单共用一车一司机。
      */
-    int updateCargoDispatch(@Param("cargoId") Long cargoId, @Param("vehicleId") String vehicleId,
-            @Param("waybillId") Long waybillId);
+    int updateCargoDispatch(@Param("cargoId") Long cargoId, @Param("waybillId") Long waybillId);
 
     /**
      * 按运单查询货物，用于一张运单展示多件货

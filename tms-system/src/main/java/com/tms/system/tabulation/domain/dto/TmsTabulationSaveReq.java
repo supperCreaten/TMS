@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 运单新增/修改。业务关联仅 orderId、driverId。
+ * 运单新增/修改。业务关联：orderId、driverId、vehicleId。
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -27,6 +27,9 @@ public class TmsTabulationSaveReq extends BaseEntity {
 
     /** 执行司机档案ID */
     private Long driverId;
+
+    /** 执行车辆ID */
+    private Long vehicleId;
 
     /** 运单状态 */
     private String waybillStatus;

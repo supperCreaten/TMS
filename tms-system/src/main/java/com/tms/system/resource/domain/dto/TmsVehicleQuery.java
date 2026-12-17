@@ -11,6 +11,8 @@ import lombok.Data;
 public class TmsVehicleQuery {
     /** 车辆类型 */
     private String vehicleType;
+    /** 车辆长度 */
+    private String vehicleLength;
     /** 所属承运商ID */
     private Long carrierId;
     /** 所属公司ID */
@@ -19,6 +21,14 @@ public class TmsVehicleQuery {
     private Long driverId;
     /** 状态 */
     private String status;
+
+    /**
+     * 调度指派专用：仅返回已绑空闲司机、且司机无待发车/运输中运单的车辆。
+     */
+    private Boolean assignableOnly;
+
+    /** 车牌 / 司机姓名 / 手机号模糊搜索 */
+    private String keyword;
 
     /** 创建开始日期 */
     @JsonFormat(pattern = "yyyy-MM-dd")

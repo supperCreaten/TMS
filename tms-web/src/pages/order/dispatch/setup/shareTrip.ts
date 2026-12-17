@@ -42,19 +42,27 @@ export function applySharedTrip(
   if (siblings.length === 0) return merged
 
   let driverId = edited.driverId
-  let driverName = edited.driverName
-  let driverPhone = edited.driverPhone
   if (vehicleChanged) {
     const lead = siblings.find(hasDriver)
     if (lead) {
       driverId = lead.driverId
-      driverName = lead.driverName
-      driverPhone = lead.driverPhone
     }
   }
 
+  const lead = merged.find((row) => sameId(row.vehicleId, edited.vehicleId) && hasDriver(row)) || edited
   return merged.map((row) =>
-    sameId(row.vehicleId, edited.vehicleId) ? { ...row, driverId, driverName, driverPhone } : row,
+    sameId(row.vehicleId, edited.vehicleId)
+      ? {
+          ...row,
+          driverId,
+          driverName: lead.driverName,
+          driverPhone: lead.driverPhone,
+          plateNo: lead.plateNo,
+          vehicleType: lead.vehicleType,
+          vehicleLength: lead.vehicleLength,
+          vehicleName: lead.vehicleName,
+        }
+      : row,
   )
 }
 

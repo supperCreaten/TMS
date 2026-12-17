@@ -41,10 +41,10 @@ public class TmsOrderCargoSaveReq extends BaseEntity {
     @NotNull(message = "重量不能为空")
     private BigDecimal weight;
 
-    /** 车辆id */
+    /** 调度选车（仅派车入参，不落货物表；写入运单） */
     private String vehicleId;
 
-    /** 司机ID */
+    /** 调度选司机（仅派车入参，不落货物表；写入运单） */
     private Long driverId;
 
     /** 需求车型（社会抢单） */

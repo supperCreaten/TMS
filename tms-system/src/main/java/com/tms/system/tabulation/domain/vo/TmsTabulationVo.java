@@ -12,7 +12,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * 运单列表/详情。库表仅存 orderId、driverId；展示字段由 LEFT JOIN 扁平映射。
+ * 运单列表/详情。库表存 orderId、driverId、vehicleId；展示字段由 LEFT JOIN 扁平映射。
  */
 @Data
 public class TmsTabulationVo {
@@ -37,6 +37,11 @@ public class TmsTabulationVo {
      * 执行司机档案ID（入库）
      */
     private Long driverId;
+
+    /**
+     * 执行车辆ID（入库）
+     */
+    private Long vehicleId;
 
     /**
      * 运单状态
@@ -89,14 +94,9 @@ public class TmsTabulationVo {
 
     @Excel(name = "车牌号", sort = 6, type = Type.EXPORT)
     /**
-     * 车牌号（LEFT JOIN）
+     * 车牌号（LEFT JOIN tms_vehicle）
      */
     private String plateNo;
-
-    /**
-     * 车辆ID（LEFT JOIN）
-     */
-    private Long vehicleId;
 
     @Excel(name = "货物名称", sort = 7, type = Type.EXPORT)
     private String cargoName;

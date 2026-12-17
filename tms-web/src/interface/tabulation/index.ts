@@ -6,7 +6,7 @@ export {
   getTabulationStatusLabel,
 } from "./status"
 
-/** 运单货物明细（联查订单货物） */
+/** 运单货物明细（联查订单货物；车/司机在运单上） */
 export interface TabulationCargoItem {
   cargoId?: number | string
   orderId?: number | string
@@ -18,7 +18,6 @@ export interface TabulationCargoItem {
   unit?: string
   unitText?: string
   weight?: number | string
-  vehicleId?: string
   waybillId?: number | string
   reqVehicleType?: string
   reqVehicleLength?: string
@@ -29,12 +28,13 @@ export interface TabulationCargoItem {
   confirmedTime?: string
 }
 
-/** 运单列表行：入库仅 orderId/driverId，展示字段由 LEFT JOIN 扁平填充 */
+/** 运单列表行：入库 orderId/driverId/vehicleId，展示字段由 LEFT JOIN 扁平填充 */
 export interface TabulationRow {
   waybillId: number | string
   waybillNo?: string
   orderId?: number | string
   driverId?: number | string
+  vehicleId?: number | string
   orderNo?: string
   waybillStatus?: string
   waybillStatusText?: string
@@ -45,7 +45,6 @@ export interface TabulationRow {
   driverName?: string
   driverPhone?: string
   plateNo?: string
-  vehicleId?: number | string
   cargoName?: string
   cargoQuantity?: number | string
   cargoWeight?: number | string

@@ -581,14 +581,14 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
             TmsTabulationSaveReq waybill = new TmsTabulationSaveReq();
             waybill.setOrderId(order.getOrderId());
             waybill.setDriverId(first.driver.getDriverId());
+            waybill.setVehicleId(first.vehicle.getVehicleId());
             waybill.setWaybillStatus(TabulationStatus.PENDING_DEPART.getCode());
             tabulationService.insertTabulation(waybill);
             if (waybill.getWaybillId() == null) {
                 throw new ServiceException("运单生成失败");
             }
             for (DispatchAssignment assignment : group) {
-                tmsOrderCargoMapper.updateCargoDispatch(assignment.cargo.getCargoId(),
-                        String.valueOf(assignment.vehicle.getVehicleId()), waybill.getWaybillId());
+                tmsOrderCargoMapper.updateCargoDispatch(assignment.cargo.getCargoId(), waybill.getWaybillId());
             }
             waybillNos.add(waybill.getWaybillNo());
         }
@@ -772,15 +772,17 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         TmsTabulationSaveReq waybill = new TmsTabulationSaveReq();
         waybill.setOrderId(order.getOrderId());
         waybill.setDriverId(driver.getDriverId());
+        if (vehicle != null) {
+            waybill.setVehicleId(vehicle.getVehicleId());
+        }
         waybill.setWaybillStatus(TabulationStatus.PENDING_DEPART.getCode());
         tabulationService.insertTabulation(waybill);
         if (waybill.getWaybillId() == null || StringUtils.isEmpty(waybill.getWaybillNo())) {
             throw new ServiceException("运单生成失败");
         }
 
-        String vehicleIdStr = vehicle != null ? String.valueOf(vehicle.getVehicleId()) : null;
         for (TmsOrderCargoVo cargo : cargoList) {
-            tmsOrderCargoMapper.updateCargoDispatch(cargo.getCargoId(), vehicleIdStr, waybill.getWaybillId());
+            tmsOrderCargoMapper.updateCargoDispatch(cargo.getCargoId(), waybill.getWaybillId());
         }
 
         int claimed = tmsOrderMapper.claimOpenForGrab(orderId, waybill.getWaybillNo());

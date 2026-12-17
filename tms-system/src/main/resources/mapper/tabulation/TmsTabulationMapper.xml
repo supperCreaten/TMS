@@ -31,6 +31,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			t.order_id,
 			o.order_no,
 			t.driver_id,
+			t.vehicle_id,
 			t.waybill_status,
 			t.transport_limit_hours,
 			t.actual_ship_time,
@@ -39,19 +40,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			d.driver_name,
 			d.phone as driver_phone,
 			v.plate_no,
-			v.vehicle_id,
 			t.remark,
 			t.create_by,
 			t.create_time
 		from tms_tabulation t
 		left join tms_order o on o.order_id = t.order_id and o.is_del = '0'
 		left join tms_driver d on d.driver_id = t.driver_id and d.is_del = '0'
-		left join tms_vehicle v on v.driver_id = t.driver_id and v.is_del = '0'
-			and v.vehicle_id = (
-				select min(v2.vehicle_id)
-				from tms_vehicle v2
-				where v2.driver_id = t.driver_id and v2.is_del = '0'
-			)
+		left join tms_vehicle v on v.vehicle_id = t.vehicle_id and v.is_del = '0'
 	</sql>
 
 	<select id="selectTabulationList" parameterType="com.tms.system.tabulation.domain.dto.TmsTabulationQuery" resultMap="TmsTabulationResult">
@@ -138,6 +133,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="waybillNo != null and waybillNo != ''">waybill_no,</if>
 			<if test="orderId != null">order_id,</if>
 			<if test="driverId != null">driver_id,</if>
+			<if test="vehicleId != null">vehicle_id,</if>
 			<if test="waybillStatus != null and waybillStatus != ''">waybill_status,</if>
 			<if test="actualShipTime != null">actual_ship_time,</if>
 			<if test="actualReceiveTime != null">actual_receive_time,</if>
@@ -149,6 +145,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="waybillNo != null and waybillNo != ''">#{waybillNo},</if>
 			<if test="orderId != null">#{orderId},</if>
 			<if test="driverId != null">#{driverId},</if>
+			<if test="vehicleId != null">#{vehicleId},</if>
 			<if test="waybillStatus != null and waybillStatus != ''">#{waybillStatus},</if>
 			<if test="actualShipTime != null">#{actualShipTime},</if>
 			<if test="actualReceiveTime != null">#{actualReceiveTime},</if>
@@ -164,6 +161,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			<if test="waybillNo != null and waybillNo != ''">waybill_no = #{waybillNo},</if>
 			<if test="orderId != null">order_id = #{orderId},</if>
 			<if test="driverId != null">driver_id = #{driverId},</if>
+			<if test="vehicleId != null">vehicle_id = #{vehicleId},</if>
 			<if test="waybillStatus != null and waybillStatus != ''">waybill_status = #{waybillStatus},</if>
 			<if test="actualShipTime != null">actual_ship_time = #{actualShipTime},</if>
 			<if test="actualReceiveTime != null">actual_receive_time = #{actualReceiveTime},</if>

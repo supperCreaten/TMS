@@ -271,7 +271,7 @@ export default function ContractSignPage() {
 
   return (
     <>
-      <ContentSection loading={loading} isContentFullCard={false}>
+      <ContentSection loading={loading} isContentFullCard={false} contentScroll={false}>
         <ContentSection.Header>
           <div className="flex items-center justify-between gap-4 px-5 py-4">
             <div className="min-w-0">

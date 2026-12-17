@@ -34,3 +34,8 @@ export async function getMyMessageDetail(id: string | number) {
 export async function readAllMyMessages() {
   return http.post("/message/readAll", undefined, { auth: true, showLoading: true })
 }
+
+/** 司机端：未读消息数量（用于消息 Tab 角标） */
+export async function getMyUnreadCount() {
+  return http.get<number>("/message/unreadCount", { auth: true, showLoading: false })
+}

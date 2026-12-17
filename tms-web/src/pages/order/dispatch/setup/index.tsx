@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   DatePicker,
@@ -11,45 +11,53 @@ import {
   Textarea,
   type FormRules,
   type TableProps,
-} from "tdesign-react"
-import { getOrderDetail, dispatchVehiclesOrder, publishGrabOrder } from "@/api/order"
-import BasicDialog from "@/components/BasicDialog"
-import BasicTable, { type BasicTableRef } from "@/components/BasicTable"
-import type { OrderCargoItem, OrderDetail } from "@/interface"
-import { getOrderStatusTagTheme } from "@/pages/order/constants"
+} from "tdesign-react";
+import {
+  getOrderDetail,
+  dispatchVehiclesOrder,
+  publishGrabOrder,
+} from "@/api/order";
+import { CartIcon, ChevronRightIcon, TimeIcon } from "tdesign-icons-react";
+import BasicDialog from "@/components/BasicDialog";
+import BasicTable, { type BasicTableRef } from "@/components/BasicTable";
+import type { OrderCargoItem, OrderDetail } from "@/interface";
+import { getOrderStatusTagTheme } from "@/pages/order/constants";
 import {
   DISPATCH_SETTLE_OPTIONS,
-  formatRegionText,
   maskPhone,
   SCHEDULING_METHOD,
   type DispatchCargoRow,
   type SchedulingMethod,
-} from "../constants"
-import AssignDriverPicker from "./AssignDriverPicker"
-import { GrabVehicleCascader } from "./VehicleAssignCell"
-import { applySharedTrip, isSharedDriverLocked, isSharedVehicle } from "./shareTrip"
-import "./index.css"
+} from "../constants";
+import AssignDriverPicker from "./AssignDriverPicker";
+import { GrabVehicleCascader } from "./VehicleAssignCell";
+import {
+  applySharedTrip,
+  isSharedDriverLocked,
+  isSharedVehicle,
+} from "./shareTrip";
+import "./index.css";
 
 type DispatchSetupProps = {
-  visible: boolean
-  orderId?: string | number
-  schedulingMethod: SchedulingMethod | string
-  title: string
-  onCancel: () => void
-  onBack: () => void
-  onSuccess: () => void
-}
+  visible: boolean;
+  orderId?: string | number;
+  schedulingMethod: SchedulingMethod | string;
+  title: string;
+  onCancel: () => void;
+  onBack: () => void;
+  onSuccess: () => void;
+};
 
 type GrabFormValues = {
-  loadTime?: string
-  quoteAmount?: number
-  settleType?: string
-  driverRemark?: string
-}
+  loadTime?: string;
+  quoteAmount?: number;
+  settleType?: string;
+  driverRemark?: string;
+};
 
-const DATE_PICKER_STYLE = { width: 280 }
-const INPUT_NUMBER_STYLE = { width: 280 }
-const TABLE_PROPS = { size: "small" as const, maxHeight: 260 }
+const DATE_PICKER_STYLE = { width: 280 };
+const INPUT_NUMBER_STYLE = { width: 280 };
+const TABLE_PROPS = { size: "small" as const, maxHeight: 260 };
 
 /**
  * 订单货物项转为调度表格行
@@ -59,34 +67,71 @@ const TABLE_PROPS = { size: "small" as const, maxHeight: 260 }
  * @returns 调度编辑行
  */
 
-function toDispatchCargoRow(item: OrderCargoItem, index: number): DispatchCargoRow {
+function toDispatchCargoRow(
+  item: OrderCargoItem,
+  index: number,
+): DispatchCargoRow {
   return {
     id: `${item.cargoId ?? item.id ?? `cargo-${index}`}`,
     cargoId: (item?.cargoId != null && `${item.cargoId}`) || undefined,
     cargoName: item?.cargoName || "-",
+    cargoTypeText: item?.cargoTypeText || "-",
     quantity: `${item?.quantity ?? "-"}`,
     weight: `${item?.weight ?? "-"}`,
     unitText: item?.unitText || "-",
     unit: item?.unit || "-",
     vehicleType: "不限",
     vehicleLength: "不限",
-  }
+  };
 }
 
 /**
- * 调度摘要区单行展示
+ * 路线端点卡片：起/终点标记 + 标签 + 地址 + 联系人
  *
- * @param props 标签与取值
+ * @param props 端点类型、标签、地址与联系人文案
  */
-const SummaryItem = memo(function SummaryItem(props: { label: string; value?: string | number | null }) {
-  const { label, value } = props
+const RoutePoint = memo(function RoutePoint(props: {
+  kind: "origin" | "destination";
+  label: string;
+  address?: string;
+  contact: string;
+}) {
+  const { kind, label, address, contact } = props;
+  return (
+    <div className={`dispatch-setup__route-point dispatch-setup__route-point--${kind}`}>
+      <span className="dispatch-setup__route-dot" aria-hidden />
+      <div className="dispatch-setup__route-body">
+        <div className="dispatch-setup__route-label">{label}</div>
+        <div className="dispatch-setup__route-address" title={address}>
+          {address || "-"}
+        </div>
+        <div className="dispatch-setup__route-contact">{contact}</div>
+      </div>
+    </div>
+  );
+});
+
+/**
+ * 调度摘要区信息项（图标 + 标签 + 值）
+ *
+ * @param props 图标、标签与取值
+ */
+const SummaryItem = memo(function SummaryItem(props: {
+  icon: ReactNode;
+  label: string;
+  value?: string | number | null;
+}) {
+  const { icon, label, value } = props;
   return (
     <div className="dispatch-setup__item">
-      <span className="dispatch-setup__label">{label}：</span>
-      <span className="dispatch-setup__value">{`${value ?? ""}` || "-"}</span>
+      <span className="dispatch-setup__item-icon">{icon}</span>
+      <span className="dispatch-setup__item-text">
+        <span className="dispatch-setup__label">{label}</span>
+        <span className="dispatch-setup__value">{`${value ?? ""}` || "-"}</span>
+      </span>
     </div>
-  )
-})
+  );
+});
 
 /**
  * 调度第二步：指派本公司司机或发布社会抢单
@@ -94,52 +139,62 @@ const SummaryItem = memo(function SummaryItem(props: { label: string; value?: st
  * @param props 订单、调度方式与弹窗回调
  */
 export default function DispatchSetup(props: DispatchSetupProps) {
-  const { visible, orderId, schedulingMethod, title, onCancel, onBack, onSuccess } = props
-  const isAssign = schedulingMethod === SCHEDULING_METHOD.assign
-  const tableRef = useRef<BasicTableRef<DispatchCargoRow>>(null)
-  const orderRequestIdRef = useRef(0)
-  const [form] = Form.useForm()
-  const [loading, setLoading] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [detail, setDetail] = useState<OrderDetail | null>(null)
-  const [cargoRows, setCargoRows] = useState<DispatchCargoRow[]>([])
+  const {
+    visible,
+    orderId,
+    schedulingMethod,
+    title,
+    onCancel,
+    onBack,
+    onSuccess,
+  } = props;
+  const isAssign = schedulingMethod === SCHEDULING_METHOD.assign;
+  const tableRef = useRef<BasicTableRef<DispatchCargoRow>>(null);
+  const orderRequestIdRef = useRef(0);
+  const [form] = Form.useForm();
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [detail, setDetail] = useState<OrderDetail | null>(null);
+  const [cargoRows, setCargoRows] = useState<DispatchCargoRow[]>([]);
   useEffect(() => {
     if (!visible) {
-      setDetail(null)
-      setCargoRows([])
-      return
+      setDetail(null);
+      setCargoRows([]);
+      return;
     }
     if (!orderId) {
-      MessagePlugin.warning("缺少订单信息")
-      return
+      MessagePlugin.warning("缺少订单信息");
+      return;
     }
-    const requestId = ++orderRequestIdRef.current
+    const requestId = ++orderRequestIdRef.current;
     const init = async () => {
-      setLoading(true)
+      setLoading(true);
       const res = await getOrderDetail(orderId).finally(() => {
-        if (requestId !== orderRequestIdRef.current) return
-        setLoading(false)
-      })
+        if (requestId !== orderRequestIdRef.current) return;
+        setLoading(false);
+      });
 
-      if (requestId !== orderRequestIdRef.current) return
-      setDetail(res ?? null)
-      const cargoList = res?.cargoList ?? []
-      setCargoRows(cargoList.map((item, index) => toDispatchCargoRow(item, index)))
-      form.reset()
+      if (requestId !== orderRequestIdRef.current) return;
+      setDetail(res ?? null);
+      const cargoList = res?.cargoList ?? [];
+      setCargoRows(
+        cargoList.map((item, index) => toDispatchCargoRow(item, index)),
+      );
+      form.reset();
       form.setFieldsValue({
         loadTime: undefined,
         quoteAmount: undefined,
         settleType: "arrival",
         driverRemark: "",
-      })
-    }
-    init()
-  }, [visible, orderId, form])
+      });
+    };
+    init();
+  }, [visible, orderId, form]);
 
   useEffect(() => {
-    if (!visible || loading) return
-    tableRef.current?.setTableData(cargoRows)
-  }, [visible, loading, cargoRows])
+    if (!visible || loading) return;
+    tableRef.current?.setTableData(cargoRows);
+  }, [visible, loading, cargoRows]);
 
   /**
    * 更新单行货物并防抖刷新合计
@@ -148,9 +203,14 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    * @param patch 单元格变更字段
    */
 
-  const commitCargoPatch = useCallback((rowId: string | number, patch: Record<string, string>) => {
-    setCargoRows((prev) => prev.map((row) => (row.id === `${rowId}` ? { ...row, ...patch } : row)))
-  }, [])
+  const commitCargoPatch = useCallback(
+    (rowId: string | number, patch: Record<string, string>) => {
+      setCargoRows((prev) =>
+        prev.map((row) => (row.id === `${rowId}` ? { ...row, ...patch } : row)),
+      );
+    },
+    [],
+  );
 
   /**
    * 更新指派行并同步同车货物司机
@@ -159,9 +219,12 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    * @param patch 车辆/司机变更
    */
 
-  const commitAssignPatch = useCallback((rowId: string | number, patch: Partial<DispatchCargoRow>) => {
-    setCargoRows((prev) => applySharedTrip(prev, `${rowId}`, patch))
-  }, [])
+  const commitAssignPatch = useCallback(
+    (rowId: string | number, patch: Partial<DispatchCargoRow>) => {
+      setCargoRows((prev) => applySharedTrip(prev, `${rowId}`, patch));
+    },
+    [],
+  );
 
   /**
    * 列表表格列配置
@@ -171,11 +234,24 @@ export default function DispatchSetup(props: DispatchSetupProps) {
 
   const columns = useMemo<TableProps<DispatchCargoRow>["columns"]>(() => {
     const base: TableProps<DispatchCargoRow>["columns"] = [
-      { title: "货物名称", colKey: "cargoName", width: 140, ellipsis: true },
+      {
+        title: "货物名称",
+        colKey: "cargoName",
+        width: 140,
+        align: "center",
+        ellipsis: true,
+      },
+      {
+        title: "货物类型",
+        colKey: "cargoTypeText",
+        width: 140,
+        align: "center",
+        ellipsis: true,
+      },
       { title: "件数", colKey: "quantity", width: 80, align: "center" },
       { title: "重量(kg)", colKey: "weight", width: 100, align: "center" },
       { title: "单位", colKey: "unitText", width: 80, align: "center" },
-    ]
+    ];
 
     if (!isAssign) {
       return [
@@ -193,7 +269,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
             />
           ),
         },
-      ]
+      ];
     }
 
     return [
@@ -203,45 +279,59 @@ export default function DispatchSetup(props: DispatchSetupProps) {
         colKey: "driverId",
         width: 460,
         cell: ({ row }) => {
-          const shared = isSharedVehicle(cargoRows, row)
-          const locked = isSharedDriverLocked(cargoRows, row)
+          const shared = isSharedVehicle(cargoRows, row);
+          const locked = isSharedDriverLocked(cargoRows, row);
           return (
             <AssignDriverPicker
               rowId={row.id}
               row={row}
               driverLocked={locked}
-              sharedTip={shared ? (locked ? "与同车货物同一司机" : "同车货物共用这名司机") : undefined}
+              sharedTip={
+                shared
+                  ? locked
+                    ? "与同车货物同一司机"
+                    : "同车货物共用这名司机"
+                  : undefined
+              }
               onCommit={commitAssignPatch}
             />
-          )
+          );
         },
       },
-    ]
-  }, [cargoRows, commitAssignPatch, commitCargoPatch, isAssign])
+    ];
+  }, [cargoRows, commitAssignPatch, commitCargoPatch, isAssign]);
 
   const rules = useMemo(() => {
     const base: FormRules<GrabFormValues> = {
       loadTime: [{ required: true, message: "请选择装货时间" }],
-    }
-    if (isAssign) return base
+    };
+    if (isAssign) return base;
     base.quoteAmount = [
       { required: true, message: "请输入报价" },
       {
         validator: (val: unknown) => {
           if (val == null || val === "") {
-            return { result: false, message: "请输入报价", type: "error" as const }
+            return {
+              result: false,
+              message: "请输入报价",
+              type: "error" as const,
+            };
           }
-          const amount = +`${val}`
+          const amount = +`${val}`;
           if (!(amount > 0)) {
-            return { result: false, message: "报价须大于 0", type: "error" as const }
+            return {
+              result: false,
+              message: "报价须大于 0",
+              type: "error" as const,
+            };
           }
-          return true
+          return true;
         },
       },
-    ]
-    base.settleType = [{ required: true, message: "请选择结算方式" }]
-    return base
-  }, [isAssign])
+    ];
+    base.settleType = [{ required: true, message: "请选择结算方式" }];
+    return base;
+  }, [isAssign]);
 
   /**
    * 校验调度货物行是否已选车/司机
@@ -250,36 +340,44 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    */
 
   const validateCargoRows = useCallback(() => {
-    const rows = cargoRows
+    const rows = cargoRows;
     if (!rows.length) {
-      MessagePlugin.warning("订单暂无货物明细，无法调度")
-      return false
+      MessagePlugin.warning("订单暂无货物明细，无法调度");
+      return false;
     }
     if (isAssign) {
-      const missingVehicle = rows.find((row) => row.vehicleId == null || row.vehicleId === "")
+      const missingVehicle = rows.find(
+        (row) => row.vehicleId == null || row.vehicleId === "",
+      );
       if (missingVehicle) {
-        MessagePlugin.warning(`请为「${missingVehicle.cargoName ?? "货物"}」选择车辆`)
-        return false
+        MessagePlugin.warning(
+          `请为「${missingVehicle.cargoName ?? "货物"}」选择车辆`,
+        );
+        return false;
       }
-      const missingDriver = rows.find((row) => row.driverId == null || row.driverId === "")
+      const missingDriver = rows.find(
+        (row) => row.driverId == null || row.driverId === "",
+      );
       if (missingDriver) {
-        MessagePlugin.warning(`「${missingDriver.cargoName ?? "货物"}」绑定司机不可用，请另选本趟司机`)
-        return false
+        MessagePlugin.warning(
+          `「${missingDriver.cargoName ?? "货物"}」绑定司机不可用，请另选本趟司机`,
+        );
+        return false;
       }
     }
-    return true
-  }, [cargoRows, isAssign])
+    return true;
+  }, [cargoRows, isAssign]);
 
   /**
    * 校验装货表单与货物行后提交指派或发布抢单
    */
 
   const handleSubmit = useCallback(async () => {
-    const values = await form.validate()
-    if (values !== true) return
-    if (!validateCargoRows()) return
+    const values = await form.validate();
+    if (values !== true) return;
+    if (!validateCargoRows()) return;
 
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       if (isAssign) {
         await dispatchVehiclesOrder({
@@ -289,10 +387,10 @@ export default function DispatchSetup(props: DispatchSetupProps) {
             vehicleId: row.vehicleId,
             driverId: row.driverId,
           })),
-        })
-        MessagePlugin.success("指派成功")
+        });
+        MessagePlugin.success("指派成功");
       } else {
-        const grabValues = form.getFieldsValue(true) as GrabFormValues
+        const grabValues = form.getFieldsValue(true) as GrabFormValues;
         await publishGrabOrder({
           orderId,
           loadTime: grabValues.loadTime,
@@ -304,28 +402,41 @@ export default function DispatchSetup(props: DispatchSetupProps) {
             vehicleType: row.vehicleType,
             vehicleLength: row.vehicleLength,
           })),
-        })
-        MessagePlugin.success("发布抢单成功")
+        });
+        MessagePlugin.success("发布抢单成功");
       }
-      onSuccess()
+      onSuccess();
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }, [cargoRows, form, isAssign, onSuccess, orderId, validateCargoRows])
+  }, [cargoRows, form, isAssign, onSuccess, orderId, validateCargoRows]);
 
   /**
-   * 订单联系人展示文案
+   * 联系人展示文案：姓名 + 脱敏电话
    *
+   * @param name 姓名
+   * @param phone 电话
    * @returns 姓名与脱敏电话
    */
 
-  const contactText = useMemo(() => {
-    if (!detail) return "-"
-    const text = [detail?.senderName, maskPhone(detail?.senderPhone)]
+  const formatContact = (name?: string, phone?: string) => {
+    const text = [name, maskPhone(phone)]
       .filter((part) => part != null && part !== "")
-      .join(" ")
-    return text || "-"
-  }, [detail])
+      .join(" ");
+    return text || "-";
+  };
+
+  /** 寄件人（发货方）展示文案 */
+  const senderText = useMemo(
+    () => formatContact(detail?.senderName, detail?.senderPhone),
+    [detail?.senderName, detail?.senderPhone],
+  );
+
+  /** 收货人展示文案 */
+  const receiverText = useMemo(
+    () => formatContact(detail?.receiverName, detail?.receiverPhone),
+    [detail?.receiverName, detail?.receiverPhone],
+  );
 
   /**
    * 起运地展示文案
@@ -333,14 +444,20 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    * @returns 格式化后的地区
    */
 
-  const originText = useMemo(() => formatRegionText(detail?.originText), [detail?.originText])
+  const originText = useMemo(
+    () => detail?.senderAddress,
+    [detail?.senderAddress],
+  );
   /**
    * 目的地展示文案
    *
    * @returns 格式化后的地区
    */
 
-  const destinationText = useMemo(() => formatRegionText(detail?.destinationText), [detail?.destinationText])
+  const destinationText = useMemo(
+    () => detail?.receiverAddress,
+    [detail?.receiverAddress],
+  );
   /**
    * 总重量展示文案
    *
@@ -348,16 +465,19 @@ export default function DispatchSetup(props: DispatchSetupProps) {
    */
 
   const totalWeightText = useMemo(() => {
-    if (detail?.totalWeight == null) return "-"
-    return `${detail.totalWeight} kg`
-  }, [detail?.totalWeight])
+    if (detail?.totalWeight == null) return "-";
+    return `${detail.totalWeight} kg`;
+  }, [detail?.totalWeight]);
   /**
    * 订单状态 Tag 主题
    *
    * @returns Tag theme
    */
 
-  const statusTheme = useMemo(() => getOrderStatusTagTheme(detail?.orderStatus), [detail?.orderStatus])
+  const statusTheme = useMemo(
+    () => getOrderStatusTagTheme(detail?.orderStatus),
+    [detail?.orderStatus],
+  );
 
   /**
    * 弹窗底部操作按钮
@@ -374,13 +494,17 @@ export default function DispatchSetup(props: DispatchSetupProps) {
         <Button variant="outline" onClick={onCancel} disabled={submitting}>
           取消
         </Button>
-        <Button theme="primary" loading={submitting} onClick={() => void handleSubmit()}>
+        <Button
+          theme="primary"
+          loading={submitting}
+          onClick={() => void handleSubmit()}
+        >
           {isAssign ? "确认指派" : "发布抢单"}
         </Button>
       </>
     ),
     [handleSubmit, isAssign, onBack, onCancel, submitting],
-  )
+  );
 
   return (
     <BasicDialog
@@ -394,18 +518,40 @@ export default function DispatchSetup(props: DispatchSetupProps) {
       <Loading loading={loading} showOverlay>
         <div className="dispatch-setup__summary">
           <div className="dispatch-setup__summary-head">
-            <span className="dispatch-setup__order-no">{detail?.orderNo ?? "-"}</span>
+            <span className="dispatch-setup__order-no">
+              {detail?.orderNo ?? "-"}
+            </span>
             <Tag theme={statusTheme} variant="light">
               {detail?.orderStatusText ?? "-"}
             </Tag>
-            <span className="dispatch-setup__meta">下单时间：{detail?.createTime ?? detail?.orderTime ?? "-"}</span>
+            <span className="dispatch-setup__meta">
+              下单时间：{detail?.createTime ?? detail?.orderTime ?? "-"}
+            </span>
           </div>
-          <div className="dispatch-setup__grid">
-            <SummaryItem label="起运地" value={originText} />
-            <SummaryItem label="目的地" value={destinationText} />
-            <SummaryItem label="客户期望送达时间" value={detail?.expectArriveTime ?? "-"} />
-            <SummaryItem label="总重量" value={totalWeightText} />
-            <SummaryItem label="联系人" value={contactText} />
+          <div className="dispatch-setup__route">
+            <RoutePoint
+              kind="origin"
+              label="始发地"
+              address={originText}
+              contact={`寄件人：${senderText}`}
+            />
+            <div className="dispatch-setup__route-arrow" aria-hidden>
+              <ChevronRightIcon size={22} />
+            </div>
+            <RoutePoint
+              kind="destination"
+              label="目的地"
+              address={destinationText}
+              contact={`收货人：${receiverText}`}
+            />
+          </div>
+          <div className="dispatch-setup__info-row">
+            <SummaryItem
+              icon={<TimeIcon size={18} />}
+              label="客户期望送达时间"
+              value={detail?.expectArriveTime ?? "-"}
+            />
+            <SummaryItem icon={<CartIcon size={18} />} label="总重量" value={totalWeightText} />
           </div>
           {detail?.remark ? (
             <div className="dispatch-setup__remark">
@@ -415,9 +561,16 @@ export default function DispatchSetup(props: DispatchSetupProps) {
           ) : null}
         </div>
 
-        <div className="dispatch-setup__section-title">{isAssign ? "指派设置" : "抢单设置"}</div>
+        <div className="dispatch-setup__section-title">
+          {isAssign ? "指派设置" : "抢单设置"}
+        </div>
 
-        <Form form={form} labelWidth={110} rules={rules} className="dispatch-setup__form">
+        <Form
+          form={form}
+          labelWidth={110}
+          rules={rules}
+          className="dispatch-setup__form"
+        >
           <Form.FormItem label="装货时间" name="loadTime" requiredMark>
             <DatePicker
               enableTimePicker
@@ -432,7 +585,12 @@ export default function DispatchSetup(props: DispatchSetupProps) {
 
           {!isAssign && (
             <>
-              <Form.FormItem label="报价（元）" name="quoteAmount" requiredMark help="整单报价，请填写司机实际到手金额">
+              <Form.FormItem
+                label="报价（元）"
+                name="quoteAmount"
+                requiredMark
+                help="整单报价，请填写司机实际到手金额"
+              >
                 <InputNumber
                   theme="normal"
                   min={0}
@@ -451,7 +609,11 @@ export default function DispatchSetup(props: DispatchSetupProps) {
                 </Radio.Group>
               </Form.FormItem>
               <Form.FormItem label="对司机可见备注" name="driverRemark">
-                <Textarea placeholder="选填，司机端可见" maxlength={200} autosize={{ minRows: 2, maxRows: 4 }} />
+                <Textarea
+                  placeholder="选填，司机端可见"
+                  maxlength={200}
+                  autosize={{ minRows: 2, maxRows: 4 }}
+                />
               </Form.FormItem>
             </>
           )}
@@ -474,5 +636,5 @@ export default function DispatchSetup(props: DispatchSetupProps) {
         </div>
       </Loading>
     </BasicDialog>
-  )
+  );
 }

@@ -41,6 +41,12 @@ type ContentSectionProps = {
   isFull?: boolean
   /** 外层是否预留 padding，默认 true；页面自行控制留白时传 false */
   padding?: boolean
+  /**
+   * 内容区是否随内容整体滚动，默认 true。
+   * 双栏布局（两列各自滚动）时传 false：宽屏下外层不滚，交由子元素各自滚动；
+   * 窄屏单栏仍保留整体滚动，避免内容被裁掉。
+   */
+  contentScroll?: boolean
   /** 整块内容 loading 遮罩 */
   loading?: boolean
   className?: string
@@ -57,6 +63,7 @@ function ContentSection(props: ContentSectionProps) {
     isContentFullCard = true,
     isFull = true,
     padding = true,
+    contentScroll = true,
     loading = false,
     children,
     className,
@@ -75,7 +82,12 @@ function ContentSection(props: ContentSectionProps) {
 
   const scrollClassName = clsx(
     "overflow-x-hidden",
-    isFull ? "min-h-0 flex-1 overflow-y-auto" : "overflow-y-visible",
+    isFull ? "min-h-0 flex-1" : "overflow-y-visible",
+    isFull
+      ? contentScroll
+        ? "overflow-y-auto"
+        : "overflow-y-auto xl:overflow-y-hidden"
+      : undefined,
   )
 
   /**

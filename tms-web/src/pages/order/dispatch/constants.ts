@@ -32,6 +32,7 @@ export type DispatchCargoRow = {
   id: string
   cargoId?: string
   cargoName?: string
+  cargoTypeText?: string
   quantity?: string
   weight?: string
   unit?: string

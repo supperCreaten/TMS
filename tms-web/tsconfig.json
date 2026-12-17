@@ -31,12 +31,13 @@
      * 其它类型由源码中的 import 或 /// <reference types="..." /> 引入（如 vite-env.d.ts 中的 vite/client）。
      */
     "types": ["node", "react", "react-dom"],
+    "composite": true,
     "baseUrl": "./",
     "paths": {
       "@": ["src"],
       "@/*": ["src/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/utils/menu.js"],
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "vite.config.ts"],
   "exclude": ["node_modules", "dist", "**/*.js"]
 }

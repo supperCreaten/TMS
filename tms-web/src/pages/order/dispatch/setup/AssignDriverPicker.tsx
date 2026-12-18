@@ -21,6 +21,10 @@ type AssignDriverPickerProps = {
   row: DispatchCargoRow
   driverLocked?: boolean
   sharedTip?: string
+  /** 已被其他货物行占用的车辆 */
+  takenVehicleIds?: Set<string>
+  /** 已被其他货物行占用的司机 */
+  takenDriverIds?: Set<string>
   onCommit: (rowId: string | number, patch: Partial<DispatchCargoRow>) => void
 }
 
@@ -49,7 +53,7 @@ function commitVehicle(vehicle: VehicleRow | undefined, onPick: (patch?: Partial
  * @param props 行数据与提交回调
  */
 export default memo(function AssignDriverPicker(props: AssignDriverPickerProps) {
-  const { rowId, row, driverLocked, sharedTip, onCommit } = props
+  const { rowId, row, driverLocked, sharedTip, takenVehicleIds, takenDriverIds, onCommit } = props
   const onCommitRef = useRef(onCommit)
   onCommitRef.current = onCommit
 
@@ -277,14 +281,22 @@ export default memo(function AssignDriverPicker(props: AssignDriverPickerProps) 
         <div className={`dispatch-setup__card-grid${loading ? " is-loading" : ""}`}>
           {rows.map((vehicle) => {
             const active = `${row.vehicleId}` === `${vehicle.vehicleId}`
+            const vehicleTaken = takenVehicleIds?.has(`${vehicle.vehicleId}`) ?? false
+            const driverTaken =
+              vehicle.driverId != null &&
+              vehicle.driverId !== "" &&
+              (takenDriverIds?.has(`${vehicle.driverId}`) ?? false)
+            const taken = !active && (vehicleTaken || driverTaken)
             const name = vehicle.driverName?.trim() || "-"
             const avatar = name.slice(0, 1)
             return (
               <button
                 key={`${vehicle.vehicleId}`}
                 type="button"
-                className={`dispatch-setup__driver-card${active ? " is-active" : ""}`}
+                disabled={taken}
+                className={`dispatch-setup__driver-card${active ? " is-active" : ""}${taken ? " is-taken" : ""}`}
                 onClick={() => {
+                  if (taken) return
                   commitVehicle(vehicle, handlePick)
                   setVisible(false)
                 }}
@@ -306,8 +318,12 @@ export default memo(function AssignDriverPicker(props: AssignDriverPickerProps) 
                       <span className="dispatch-setup__driver-card-plate">{vehicle.plateNo || "暂无车牌"}</span>
                     </div>
                   </div>
-                  <Tag size="small" variant="outline" theme="success">
-                    空闲
+                  <Tag
+                    size="small"
+                    variant={taken ? "light" : "outline"}
+                    theme={taken ? "warning" : "success"}
+                  >
+                    {taken ? "已被选" : "空闲"}
                   </Tag>
                 </div>
 

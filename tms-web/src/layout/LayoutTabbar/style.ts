@@ -5,7 +5,7 @@ import { createUseStyles } from "react-jss";
  *
  * @returns react-jss 样式类名映射
  */
-export const useStyles = createUseStyles({
+export const useStyles: () => Record<string, string> = createUseStyles({
   tabsContainer: {
     position: "relative",
     backgroundColor: "var(--td-bg-color-container)",

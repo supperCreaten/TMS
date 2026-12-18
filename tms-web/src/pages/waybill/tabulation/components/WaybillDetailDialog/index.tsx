@@ -51,6 +51,12 @@ function hasValue(value: unknown) {
   return value != null && value !== ""
 }
 
+/** 数字/字符串兼容取值：空值展示占位符，其余拼接单位 */
+function valueWithUnit(value: unknown, unit: string) {
+  const normalized = `${value ?? ""}`.trim() || ""
+  return normalized ? `${normalized} ${unit}` : "—"
+}
+
 function joinRegion(parts?: string[]) {
   if (!parts?.length) return "—"
   const filtered = parts.map((item) => `${item ?? ""}`.trim()).filter(Boolean)
@@ -216,10 +222,7 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
   const quantity = text(detail?.cargoQuantity ?? order?.totalQuantity)
   const weight = text(detail?.cargoWeight ?? order?.totalWeight)
   const limitHours = text(detail?.transportLimitHours)
-  const mileage =
-    order?.estimatedMileage != null && order.estimatedMileage !== ""
-      ? `${order.estimatedMileage}`
-      : "—"
+  const mileage = text(order?.estimatedMileage || "")
   const transport = text(order?.transportTypeText ?? order?.transportType)
   const origin = joinRegion(order?.originText)
   const destination = joinRegion(order?.destinationText)
@@ -250,11 +253,14 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
     return []
   }, [detail?.cargoList, detail?.cargoName, detail?.cargoQuantity, detail?.cargoWeight])
 
-  const deliveredCargoIds = useMemo(
+  const deliveredCargoIds = useMemo<Array<string | number>>(
     () =>
       cargoRows
-        .filter((row) => row.receiveStatus === "delivered" && row.cargoId != null)
-        .map((row) => row.cargoId!),
+        .filter(
+          (row): row is CargoTableRow & { cargoId: string | number } =>
+            row.receiveStatus === "delivered" && row.cargoId != null && row.cargoId !== "",
+        )
+        .map((row) => row.cargoId),
     [cargoRows],
   )
 
@@ -580,18 +586,12 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
                 <Field
                   icon={<FileIcon size={16} />}
                   label="客户报价"
-                  value={
-                    order?.customerQuote != null && order.customerQuote !== ""
-                      ? `${order.customerQuote} 元`
-                      : "—"
-                  }
+                  value={valueWithUnit(order?.customerQuote, "元")}
                 />
                 <Field
                   icon={<FileIcon size={16} />}
                   label="司机报价"
-                  value={
-                    order?.grabQuote != null && order.grabQuote !== "" ? `${order.grabQuote} 元/趟` : "—"
-                  }
+                  value={valueWithUnit(order?.grabQuote, "元/趟")}
                 />
               </div>
             </Panel>

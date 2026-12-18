@@ -65,7 +65,7 @@ const activeVertical = {
 };
 
 /** 布局菜单纵向/横向模式的 JSS 样式钩子 */
-export const useStyles = createUseStyles({
+export const useStyles: () => Record<string, string> = createUseStyles({
   horizontalMenu: {
     height: "100%",
     minWidth: 0,

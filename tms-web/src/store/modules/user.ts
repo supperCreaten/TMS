@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSelector, createSlice } from "@reduxjs/toolkit";
 import type { SessionUser, UserInfoPayload, UserInfoRes } from "@/interface";
+import type { RootState } from "@/store";
 import { getUserInfo as fetchUserInfo } from "@/api/common";
 import { logout } from "@/utils/auth";
 import { unwrapData } from "@/utils/service";
@@ -74,8 +75,8 @@ export type UserScope = {
 };
 
 /** 登录用户权限与组织范围。结果按 user slice 记忆化，避免每次返回新对象触发重复渲染。 */
-export const selectUserScope = createSelector(
-  (userState) => userState.user,
+export const selectUserScope: (state: RootState) => UserScope = createSelector(
+  (state: RootState) => state.user,
   (user): UserScope => ({
     permissions: user.permissions,
     companyType: user.userInfo?.companyType,

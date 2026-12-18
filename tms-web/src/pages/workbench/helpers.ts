@@ -115,7 +115,7 @@ export const EMPTY_CAPACITY: CapacityStats = {
 
 /** 发车时间 + 运输时限 → 预计送达 */
 export function estimateArriveText(row: TabulationRow) {
-  const hours = +row.transportLimitHours
+  const hours = +(row.transportLimitHours || 0)
   if (!row.actualShipTime || !isFinite(hours) || hours <= 0) return "-"
   return dayjs(row.actualShipTime).add(hours, "hour").format("MM-DD HH:mm")
 }

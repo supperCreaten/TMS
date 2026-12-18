@@ -160,37 +160,37 @@ export default function ContractSignPage() {
   const baseItems = useMemo<BasicDescriptionsItem[]>(() => {
     if (!detail) return []
     return [
-      { label: "合同编号", content: detail.contractNo },
-      { label: "合同名称", content: detail.contractName },
+      { label: "合同编号", content: detail?.contractNo || "-" },
+      { label: "合同名称", content: detail?.contractName || "-" },
       {
         label: "状态",
         content: (
           <Tag
-            theme={detail.contractStatus === ContractStatus.Signed ? "success" : "warning"}
+            theme={detail?.contractStatus === ContractStatus.Signed ? "success" : "warning"}
             variant="light"
             size="small"
           >
-            {getContractStatusLabel(detail.contractStatus)}
+            {getContractStatusLabel(detail?.contractStatus)}
           </Tag>
         ),
       },
-      { label: "关联订单", content: detail.orderNo },
-      { label: "合同金额", content: detail.contractAmount != null ? `${detail.contractAmount} 元` : "-" },
+      { label: "关联订单", content: detail?.orderNo || "-" },
+      { label: "合同金额", content: detail?.contractAmount != null ? `${detail.contractAmount} 元` : "-" },
       {
         label: "客户报价",
-        content: detail.customerQuote != null ? `${detail.customerQuote} 元` : "-",
+        content: detail?.customerQuote != null ? `${detail.customerQuote} 元` : "-",
       },
-      { label: "甲方", content: detail.partyA },
-      { label: "乙方", content: detail.partyB },
+      { label: "甲方", content: detail?.partyA || "-" },
+      { label: "乙方", content: detail?.partyB || "-" },
       {
         label: "运输线路",
-        content: `${detail.originText ?? "-"} → ${detail.destinationText ?? "-"}`,
+        content: `${detail?.originText || "-"} → ${detail?.destinationText || "-"}`,
       },
       {
         label: "有效期",
-        content: `${detail.contractStartTime ?? "-"} ~ ${detail.contractEndTime ?? "-"}`,
+        content: `${detail?.contractStartTime || "-"} ~ ${detail?.contractEndTime || "-"}`,
       },
-      { label: "备注", content: detail.remark || "-", span: 2 },
+      { label: "备注", content: detail?.remark || "-", span: 2 },
     ]
   }, [detail])
 

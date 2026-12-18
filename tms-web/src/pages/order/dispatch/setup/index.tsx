@@ -17,8 +17,15 @@ import {
   dispatchVehiclesOrder,
   publishGrabOrder,
 } from "@/api/order";
-import { CartIcon, ChevronRightIcon, TimeIcon } from "tdesign-icons-react";
+import {
+  CartIcon,
+  CheckCircleIcon,
+  LocationIcon,
+  TimeIcon,
+  UserIcon,
+} from "tdesign-icons-react";
 import BasicDialog from "@/components/BasicDialog";
+import TruckSvgIcon from "@/icons/svg/vehicle.svg?react";
 import BasicTable, { type BasicTableRef } from "@/components/BasicTable";
 import type { OrderCargoItem, OrderDetail } from "@/interface";
 import { getOrderStatusTagTheme } from "@/pages/order/constants";
@@ -86,26 +93,46 @@ function toDispatchCargoRow(
 }
 
 /**
- * 路线端点卡片：起/终点标记 + 标签 + 地址 + 联系人
+ * 路线端点卡片：图标标题 + 城市 + 两行地址 + 联系人
  *
- * @param props 端点类型、标签、地址与联系人文案
+ * @param props 端点类型、城市、地址行与联系人文案
  */
 const RoutePoint = memo(function RoutePoint(props: {
   kind: "origin" | "destination";
   label: string;
-  address?: string;
+  city?: string;
+  addressLines: string[];
+  contactLabel: string;
   contact: string;
 }) {
-  const { kind, label, address, contact } = props;
+  const { kind, label, city, addressLines, contactLabel, contact } = props;
   return (
     <div className={`dispatch-setup__route-point dispatch-setup__route-point--${kind}`}>
-      <span className="dispatch-setup__route-dot" aria-hidden />
-      <div className="dispatch-setup__route-body">
-        <div className="dispatch-setup__route-label">{label}</div>
-        <div className="dispatch-setup__route-address" title={address}>
-          {address || "-"}
-        </div>
-        <div className="dispatch-setup__route-contact">{contact}</div>
+      <div className="dispatch-setup__route-head">
+        {kind === "origin" ? (
+          <CheckCircleIcon size={16} />
+        ) : (
+          <LocationIcon size={16} />
+        )}
+        <span className="dispatch-setup__route-label">{label}</span>
+      </div>
+      <div className="dispatch-setup__route-city">{city || "-"}</div>
+      <div className="dispatch-setup__route-address">
+        {addressLines.length ? (
+          addressLines.map((line, index) => (
+            <div className="dispatch-setup__route-address-line" key={index} title={line}>
+              {line}
+            </div>
+          ))
+        ) : (
+          <div className="dispatch-setup__route-address-line">-</div>
+        )}
+      </div>
+      <div className="dispatch-setup__route-contact">
+        <UserIcon size={15} />
+        <span>
+          <span className="dispatch-setup__contact-label">{contactLabel}</span> {contact}
+        </span>
       </div>
     </div>
   );
@@ -130,6 +157,19 @@ const SummaryItem = memo(function SummaryItem(props: {
         <span className="dispatch-setup__value">{`${value ?? ""}` || "-"}</span>
       </span>
     </div>
+  );
+});
+
+/** 货车图标：使用项目内更细致的车辆 SVG，避免卡通观感 */
+const TruckGlyph = memo(function TruckGlyph(props: { size?: number }) {
+  const size = props.size ?? 22;
+  return (
+    <TruckSvgIcon
+      className="dispatch-setup__truck-icon"
+      width={size}
+      height={size}
+      aria-hidden
+    />
   );
 });
 
@@ -281,6 +321,16 @@ export default function DispatchSetup(props: DispatchSetupProps) {
         cell: ({ row }) => {
           const shared = isSharedVehicle(cargoRows, row);
           const locked = isSharedDriverLocked(cargoRows, row);
+          const takenVehicleIds = new Set(
+            cargoRows
+              .filter((item) => item.id !== row.id && item.vehicleId != null && item.vehicleId !== "")
+              .map((item) => `${item.vehicleId}`),
+          );
+          const takenDriverIds = new Set(
+            cargoRows
+              .filter((item) => item.id !== row.id && item.driverId != null && item.driverId !== "")
+              .map((item) => `${item.driverId}`),
+          );
           return (
             <AssignDriverPicker
               rowId={row.id}
@@ -293,6 +343,8 @@ export default function DispatchSetup(props: DispatchSetupProps) {
                     : "同车货物共用这名司机"
                   : undefined
               }
+              takenVehicleIds={takenVehicleIds}
+              takenDriverIds={takenDriverIds}
               onCommit={commitAssignPatch}
             />
           );
@@ -439,25 +491,123 @@ export default function DispatchSetup(props: DispatchSetupProps) {
   );
 
   /**
-   * 起运地展示文案
-   *
-   * @returns 格式化后的地区
+   * 把「省市区 + 详细地址」的完整地址拆成卡片用的两行：
+   * 去掉省/市前缀后，以第一个「号」为界分成「区+路+门牌」与「后续位置」。
    */
-
-  const originText = useMemo(
-    () => detail?.senderAddress,
-    [detail?.senderAddress],
+  const splitRouteAddress = useCallback(
+    (address?: string, province?: string, city?: string): string[] => {
+      let rest = address || "";
+      for (const prefix of [province, city]) {
+        if (prefix && rest.startsWith(prefix)) rest = rest.slice(prefix.length);
+      }
+      const idx = rest.indexOf("号");
+      if (idx >= 0) {
+        return [rest.slice(0, idx + 1), rest.slice(idx + 1)].filter(
+          (part) => part.trim() !== "",
+        );
+      }
+      return rest ? [rest] : [];
+    },
+    [],
   );
+
+  /** 城市短名：去掉结尾的「市/地区」 */
+  const shortCity = useCallback(
+    (city?: string) => (city ? city.replace(/[市地区]$/, "") : ""),
+    [],
+  );
+
   /**
-   * 目的地展示文案
-   *
-   * @returns 格式化后的地区
+   * 从完整地址兜底解析省/市/区文本：
+   * 接口未返回城市字段时，用「XX省XX市XX区」前缀补齐。
    */
-
-  const destinationText = useMemo(
-    () => detail?.receiverAddress,
-    [detail?.receiverAddress],
+  const resolveArea = useCallback(
+    (address?: string, province?: string, city?: string) => {
+      let p = province;
+      let c = city;
+      if (address) {
+        const match = address.match(/^(.+?省)?(.+?市)?(.+?区)?/);
+        if (match) {
+          if (!p && match[1]) p = match[1];
+          if (!c && match[2]) c = match[2];
+        }
+      }
+      return { province: p, city: c };
+    },
+    [],
   );
+
+  /** 起运地卡片数据 */
+  const originPoint = useMemo(() => {
+    const area = resolveArea(
+      detail?.senderAddress,
+      detail?.originProvinceText,
+      detail?.originCityText,
+    );
+    return {
+      city: shortCity(area.city),
+      addressLines: splitRouteAddress(
+        detail?.senderAddress,
+        area.province,
+        area.city,
+      ),
+    };
+  }, [
+    detail?.senderAddress,
+    detail?.originProvinceText,
+    detail?.originCityText,
+    resolveArea,
+    shortCity,
+    splitRouteAddress,
+  ]);
+
+  /** 目的地卡片数据 */
+  const destinationPoint = useMemo(() => {
+    const area = resolveArea(
+      detail?.receiverAddress,
+      detail?.destinationProvinceText,
+      detail?.destinationCityText,
+    );
+    return {
+      city: shortCity(area.city),
+      addressLines: splitRouteAddress(
+        detail?.receiverAddress,
+        area.province,
+        area.city,
+      ),
+    };
+  }, [
+    detail?.receiverAddress,
+    detail?.destinationProvinceText,
+    detail?.destinationCityText,
+    resolveArea,
+    shortCity,
+    splitRouteAddress,
+  ]);
+
+  /**
+   * 订单备注渲染：第一句里的路线（含箭头）高亮显示，箭头两侧补空格
+   */
+  const remarkNode = useMemo(() => {
+    const text = detail?.remark;
+    if (!text) return null;
+    const periodIdx = text.indexOf("。");
+    const first = periodIdx >= 0 ? text.slice(0, periodIdx) : text;
+    const rest = periodIdx >= 0 ? text.slice(periodIdx + 1) : "";
+    const colonIdx = first.indexOf("：");
+    const hasArrow = first.includes("→");
+    if (colonIdx < 0 || !hasArrow) return <>{text}</>;
+    const prefix = first.slice(0, colonIdx + 1);
+    const route = first.slice(colonIdx + 1).replace(/→/g, " → ");
+    return (
+      <>
+        {prefix}
+        <span className="dispatch-setup__remark-route">{route}</span>
+        {periodIdx >= 0 ? "。" : ""}
+        {rest}
+      </>
+    );
+  }, [detail?.remark]);
   /**
    * 总重量展示文案
    *
@@ -518,10 +668,13 @@ export default function DispatchSetup(props: DispatchSetupProps) {
       <Loading loading={loading} showOverlay>
         <div className="dispatch-setup__summary">
           <div className="dispatch-setup__summary-head">
+            <span className="dispatch-setup__order-badge" aria-hidden>
+              <TruckGlyph size={22} />
+            </span>
             <span className="dispatch-setup__order-no">
               {detail?.orderNo ?? "-"}
             </span>
-            <Tag theme={statusTheme} variant="light">
+            <Tag theme={statusTheme} variant="light" className="dispatch-setup__status">
               {detail?.orderStatusText ?? "-"}
             </Tag>
             <span className="dispatch-setup__meta">
@@ -532,17 +685,21 @@ export default function DispatchSetup(props: DispatchSetupProps) {
             <RoutePoint
               kind="origin"
               label="始发地"
-              address={originText}
-              contact={`寄件人：${senderText}`}
+              city={originPoint.city}
+              addressLines={originPoint.addressLines}
+              contactLabel="联系人"
+              contact={senderText}
             />
             <div className="dispatch-setup__route-arrow" aria-hidden>
-              <ChevronRightIcon size={22} />
+              <TruckGlyph size={20} />
             </div>
             <RoutePoint
               kind="destination"
               label="目的地"
-              address={destinationText}
-              contact={`收货人：${receiverText}`}
+              city={destinationPoint.city}
+              addressLines={destinationPoint.addressLines}
+              contactLabel="收货人"
+              contact={receiverText}
             />
           </div>
           <div className="dispatch-setup__info-row">
@@ -553,10 +710,10 @@ export default function DispatchSetup(props: DispatchSetupProps) {
             />
             <SummaryItem icon={<CartIcon size={18} />} label="总重量" value={totalWeightText} />
           </div>
-          {detail?.remark ? (
+          {remarkNode ? (
             <div className="dispatch-setup__remark">
-              <span className="dispatch-setup__label">订单备注：</span>
-              <span className="dispatch-setup__value">{detail.remark}</span>
+              <span className="dispatch-setup__remark-label">订单备注</span>
+              <span className="dispatch-setup__remark-text">{remarkNode}</span>
             </div>
           ) : null}
         </div>

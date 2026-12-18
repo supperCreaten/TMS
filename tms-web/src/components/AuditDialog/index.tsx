@@ -50,14 +50,12 @@ export default function AuditDialog(props: AuditDialogProps) {
       {
         label: "审批意见",
         name: "auditResult",
-        required: true,
         rules: [{ required: true, message: "请选择审批意见" }],
         component: <Radio.Group options={AUDIT_RESULT_OPTIONS} />,
       },
       {
         label: "批注",
         name: "remark",
-        required: rejectRequired,
         colProps: { span: 12 },
         rules: rejectRequired ? [{ required: true, message: "驳回时必须填写批注" }] : [],
         component: (

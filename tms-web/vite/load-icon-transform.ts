@@ -3,7 +3,7 @@ export async function loadIconTransform(isDev: boolean) {
     return undefined;
   }
 
-  const { cleanupSVG, isEmptyColor, parseColors, runSVGO, SVG } = await import("@iconify/tools");
+  const { cleanupSVG, parseColors, runSVGO, SVG } = await import("@iconify/tools");
 
   return (svg: string, collection: string) => {
     if (collection === "svg") {
@@ -12,12 +12,9 @@ export async function loadIconTransform(isDev: boolean) {
       runSVGO(svgObject);
       parseColors(svgObject, {
         defaultColor: "currentColor",
-        callback: (attr: string, colorStr: string, color: unknown) => {
-          if (!color) {
+        callback: (attr, colorStr, color) => {
+          if (color == null) {
             throw new Error(`Invalid color: "${colorStr}" in attribute ${attr}`);
-          }
-          if (isEmptyColor(color)) {
-            return color;
           }
           return color;
         },

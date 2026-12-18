@@ -41,8 +41,16 @@ export interface OrderRow {
   waybillNo?: string
   origin?: string[]
   originText?: string[]
+  /** 始发省/市/区文本（详情接口返回） */
+  originProvinceText?: string
+  originCityText?: string
+  originDistrictText?: string
   destination?: string[]
   destinationText?: string[]
+  /** 目的省/市/区文本（详情接口返回） */
+  destinationProvinceText?: string
+  destinationCityText?: string
+  destinationDistrictText?: string
   customerId?: number | string
   customerName?: string
   carrierId?: number | string

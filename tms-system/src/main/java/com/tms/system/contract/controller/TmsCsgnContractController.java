@@ -42,6 +42,7 @@ public class TmsCsgnContractController extends BaseController {
     public AjaxResult pageQuery(@RequestBody(required = false) TmsCsgnContractQueryDTO query) {
         startPage();
         List<TmsCsgnContractVO> list = csgnContractService.selectCsgnContractList(query);
+        clearPage();
         Map<String, String> totalInfo = csgnContractService.countFormContractStatus();
         Map<String, Object> extra = new HashMap<>();
         extra.put("totalInfo", totalInfo);

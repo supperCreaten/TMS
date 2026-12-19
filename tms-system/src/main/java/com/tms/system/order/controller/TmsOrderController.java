@@ -46,6 +46,7 @@ public class TmsOrderController extends BaseController {
     public AjaxResult pageQuery(@RequestBody TmsOrderQuery query) {
         startPage();
         List<TmsOrderVo> list = orderService.selectPageQuery(query);
+        clearPage();
         Map<String,String> totalInfo = orderService.countFormOrderStatus();
         Map<String, Object> extra = new HashMap<>();
         extra.put("totalInfo",totalInfo);

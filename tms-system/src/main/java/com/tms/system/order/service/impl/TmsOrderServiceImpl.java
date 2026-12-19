@@ -26,12 +26,12 @@ import com.tms.system.resource.domain.vo.TmsVehicleVo;
 import com.tms.system.resource.mapper.TmsCarrierMapper;
 import com.tms.system.resource.mapper.TmsDriverMapper;
 import com.tms.system.resource.mapper.TmsVehicleMapper;
-import com.tms.system.system.service.OrgAccessService;
 import com.tms.system.tabulation.domain.dto.TmsTabulationQuery;
 import com.tms.system.tabulation.domain.dto.TmsTabulationSaveReq;
 import com.tms.system.tabulation.domain.enums.TabulationStatus;
 import com.tms.system.tabulation.domain.vo.TmsTabulationVo;
 import com.tms.system.tabulation.service.ITmsTabulationService;
+import com.github.pagehelper.PageHelper;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -58,9 +58,6 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
 
     @Autowired
     private TmsOrderMapper tmsOrderMapper;
-
-    @Autowired
-    private OrgAccessService orgAccessService;
 
     @Autowired
     private TmsCsgnContractMapper csgnContractMapper;
@@ -137,10 +134,6 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     @Override
     public List<TmsOrderVo> selectPageQuery(TmsOrderQuery orderQuery) {
         TmsOrderQuery safeQuery = orderQuery == null ? new TmsOrderQuery() : orderQuery;
-        orgAccessService.applyCustomerCarrierScope(safeQuery);
-        if (safeQuery.getCarrierId() != null) {
-            safeQuery.setIncludeUnassignedPending(Boolean.TRUE);
-        }
         List<TmsOrderVo> list = tmsOrderMapper.selectOrderList(safeQuery);
         fillCargoAgg(list);
         return list;
@@ -201,6 +194,7 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
      * @param list 订单列表
      */
     private void fillCargoAgg(List<TmsOrderVo> list) {
+        PageHelper.clearPage();
         if (list == null || list.isEmpty()) {
             return;
         }
@@ -975,8 +969,11 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
     }
 
     /**
-     * 按货物到货确认状态刷新订单：
-     * 全部 confirmed → completed；全部至少 delivered → pending_confirm；否则运输中
+     * 按运单进度和货物确认结果刷新订单：
+     * 全部货物 confirmed → completed；
+     * 全部有效运单已送达（待客户确认/已签收）或货物均已送达 → pending_confirm；
+     * 任一运单已发车或已送达 → in_transit；
+     * 否则保持待发车。
      */
     private void refreshOrderStatusByCargoReceive(Long orderId) {
         if (orderId == null) {
@@ -995,32 +992,63 @@ public class TmsOrderServiceImpl implements ITmsOrderService {
         }
 
         List<TmsOrderCargoVo> cargos = tmsOrderCargoMapper.selectCargoListByOrderId(orderId);
-        if (cargos == null || cargos.isEmpty()) {
-            return;
+        boolean allConfirmed = cargos != null && !cargos.isEmpty();
+        boolean allCargoDelivered = cargos != null && !cargos.isEmpty();
+        if (cargos != null) {
+            for (TmsOrderCargoVo cargo : cargos) {
+                String rs = cargo.getReceiveStatus();
+                if (rs == null || rs.isEmpty()) {
+                    rs = CargoReceiveStatus.PENDING.getCode();
+                }
+                if (!CargoReceiveStatus.CONFIRMED.getCode().equals(rs)) {
+                    allConfirmed = false;
+                }
+                if (CargoReceiveStatus.PENDING.getCode().equals(rs)) {
+                    allCargoDelivered = false;
+                }
+            }
         }
 
-        boolean allConfirmed = true;
-        boolean allAtLeastDelivered = true;
-        for (TmsOrderCargoVo cargo : cargos) {
-            String rs = cargo.getReceiveStatus();
-            if (rs == null || rs.isEmpty()) {
-                rs = CargoReceiveStatus.PENDING.getCode();
+        TmsTabulationQuery waybillQuery = new TmsTabulationQuery();
+        waybillQuery.setOrderId(orderId);
+        List<TmsTabulationVo> waybills = tabulationService.selectTabulationList(waybillQuery);
+        boolean hasActiveWaybill = false;
+        boolean allWaybillArrived = true;
+        boolean anyWaybillStarted = false;
+        if (waybills != null) {
+            for (TmsTabulationVo waybill : waybills) {
+                if (waybill == null) {
+                    continue;
+                }
+                String ws = waybill.getWaybillStatus();
+                if (TabulationStatus.CANCELED.getCode().equals(ws)) {
+                    continue;
+                }
+                hasActiveWaybill = true;
+                boolean arrived = TabulationStatus.PENDING_CONFIRM.getCode().equals(ws)
+                        || TabulationStatus.SIGNED.getCode().equals(ws);
+                boolean started = arrived || TabulationStatus.IN_TRANSIT.getCode().equals(ws);
+                if (!arrived) {
+                    allWaybillArrived = false;
+                }
+                if (started) {
+                    anyWaybillStarted = true;
+                }
             }
-            if (!CargoReceiveStatus.CONFIRMED.getCode().equals(rs)) {
-                allConfirmed = false;
-            }
-            if (CargoReceiveStatus.PENDING.getCode().equals(rs)) {
-                allAtLeastDelivered = false;
-            }
+        }
+        if (!hasActiveWaybill) {
+            allWaybillArrived = false;
         }
 
         String next;
         if (allConfirmed) {
             next = OrderStatus.COMPLETED.getCode();
-        } else if (allAtLeastDelivered) {
+        } else if (allWaybillArrived || allCargoDelivered) {
             next = OrderStatus.PENDING_CONFIRM.getCode();
-        } else {
+        } else if (anyWaybillStarted) {
             next = OrderStatus.IN_TRANSIT.getCode();
+        } else {
+            next = OrderStatus.PENDING_DEPART.getCode();
         }
 
         if (!next.equals(current)) {

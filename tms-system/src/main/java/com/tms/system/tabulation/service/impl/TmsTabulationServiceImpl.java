@@ -293,6 +293,7 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
 
     /** 一张运单可能装多件货，名称拼接，数量和重量合计 */
     private void fillCargo(List<TmsTabulationVo> list) {
+        com.github.pagehelper.PageHelper.clearPage();
         if (list == null || list.isEmpty()) {
             return;
         }

@@ -53,6 +53,7 @@ public class TmsTabulationController extends BaseController {
         TmsTabulationQuery q = query == null ? new TmsTabulationQuery() : query;
         startPage();
         List<TmsTabulationVo> list = tabulationService.selectTabulationList(q);
+        clearPage();
         Map<String, String> totalInfo = tabulationService.countFormWaybillStatus();
         Map<String, Object> extra = new HashMap<>();
         extra.put("totalInfo", totalInfo);

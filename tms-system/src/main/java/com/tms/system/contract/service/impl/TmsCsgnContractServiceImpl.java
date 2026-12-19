@@ -96,7 +96,6 @@ public class TmsCsgnContractServiceImpl implements TmsCsgnContractService {
     @Override
     public List<TmsCsgnContractVO> selectCsgnContractList(TmsCsgnContractQueryDTO query) {
         TmsCsgnContractQueryDTO safeQuery = query == null ? new TmsCsgnContractQueryDTO() : query;
-        orgAccessService.applyCustomerCarrierScope(safeQuery);
         return csgnContractMapper.selectCsgnContractList(safeQuery);
     }
 

@@ -349,4 +349,24 @@ public class TmsTabulationServiceImpl implements ITmsTabulationService {
         });
         return result;
     }
+
+    @Override
+    public Map<String, String> countDriverWaybillStatus(Long driverId) {
+        Map<String, String> result = new LinkedHashMap<>();
+        if (driverId == null) {
+            return result;
+        }
+        Map<String, WaybillStatusCount> raw = tabulationMapper.countFormWaybillStatusByDriverId(driverId);
+        if (raw != null && !raw.isEmpty()) {
+            raw.forEach((status, row) -> {
+                if (status == null) {
+                    return;
+                }
+                Long count = row == null ? null : row.getCount();
+                result.put(status, count == null ? "0" : String.valueOf(count));
+            });
+        }
+        result.put("signed_today", String.valueOf(tabulationMapper.countSignedTodayByDriverId(driverId)));
+        return result;
+    }
 }

@@ -13,6 +13,7 @@ import {
   WaybillItem,
   WaybillStatus,
 } from "../../interface"
+import { useBadgeStore } from "../../store/badgeStore"
 import { colors, radius, spacing, s, ms } from "../../theme"
 import { showSuccess } from "../../utils/toast"
 
@@ -30,14 +31,6 @@ function routeRegion(originText?: string[]) {
   if (!originText?.length) return "—"
   const [province, city] = originText
   return `${province} - ${city}`
-}
-
-function isSameDay(value?: string) {
-  if (!value) return false
-  const d = new Date(value.replace(/-/g, "/"))
-  if (d.getTime() !== d.getTime()) return false
-  const now = new Date()
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
 }
 
 function activeStatusTitle(status?: string, statusText?: string) {
@@ -62,23 +55,23 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
       setTransitCount(0)
       setSignedTodayCount(0)
       setCurrentTask(null)
-      const [pendingPage, transitPage, signedPage] = await Promise.all([
-        queryMyWaybills({ pageNum: 1, pageSize: 20, waybillStatus: WaybillStatus.PendingDepart }),
-        queryMyWaybills({ pageNum: 1, pageSize: 20, waybillStatus: WaybillStatus.InTransit }),
-        queryMyWaybills({ pageNum: 1, pageSize: 50, waybillStatus: WaybillStatus.Signed }),
-      ]).finally(() => {
+      const page = await queryMyWaybills({
+        pageNum: 1,
+        pageSize: 50,
+        waybillStatuses: [WaybillStatus.PendingDepart, WaybillStatus.InTransit],
+      }).finally(() => {
         setLoading(false)
         setRefreshing(false)
       })
-      const pendingRows = pendingPage?.rows ?? []
-      const transitRows = transitPage?.rows ?? []
-      const signedRows = signedPage?.rows ?? []
+      const rows = page?.rows ?? []
+      const totalInfo = page?.totalInfo ?? {}
+      const pendingRows = rows.filter((row) => row?.waybillStatus === WaybillStatus.PendingDepart)
+      const transitRows = rows.filter((row) => row?.waybillStatus === WaybillStatus.InTransit)
 
-      setPendingCount(pendingRows.length)
-      setTransitCount(transitRows.length)
-      setSignedTodayCount(
-        (signedRows ?? []).filter((row) => isSameDay(row?.actualReceiveTime ?? row?.createTime)).length,
-      )
+      setPendingCount(Number(totalInfo.pending_depart ?? pendingRows.length) || 0)
+      setTransitCount(Number(totalInfo.in_transit ?? transitRows.length) || 0)
+      setSignedTodayCount(Number(totalInfo.signed_today ?? 0) || 0)
+      useBadgeStore.getState().syncActiveWaybillCount(page?.totalInfo)
 
       const task = pendingRows?.[0] ?? transitRows?.[0] ?? null
       setCurrentTask(task)
@@ -206,7 +199,7 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true)
-              void fetchBoard({ silent: true })
+              fetchBoard({ silent: true })
             }}
             tintColor={colors.primary}
           />

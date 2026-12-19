@@ -16,8 +16,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { getMyDriverProfile } from "../../api/driver"
 import { queryMyWaybills } from "../../api/waybill"
 import { PrimaryButton } from "../../components/PrimaryButton/PrimaryButton"
-import { DriverProfile, ProfileStackParamList, WaybillStatus } from "../../interface"
+import { DriverProfile, ProfileStackParamList } from "../../interface"
 import { isCompanyDriver, useAuthStore } from "../../store/authStore"
+import { useBadgeStore } from "../../store/badgeStore"
 import { colors, radius, spacing, typography, s, ms } from "../../theme"
 import { resolvePublicUrl } from "../../utils/publicUrl"
 import { showSuccess } from "../../utils/toast"
@@ -63,11 +64,6 @@ function certMeta(status?: string | null) {
   }
 }
 
-function totalOf(result: Awaited<ReturnType<typeof queryMyWaybills>>) {
-  if (typeof result?.total === "number") return result?.total ?? 0
-  return result?.rows?.length ?? 0
-}
-
 export function ProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets()
   const user = useAuthStore((s) => s.user)
@@ -78,21 +74,23 @@ export function ProfileScreen({ navigation }: Props) {
   const [stats, setStats] = useState<WaybillStats>(EMPTY_STATS)
 
   const load = useCallback(async () => {
-    const [driverRes, pendingRes, transitRes, signedRes] = await Promise.allSettled([
+    const [driverRes, waybillRes] = await Promise.allSettled([
       getMyDriverProfile(),
-      queryMyWaybills({ pageNum: 1, pageSize: 1, waybillStatus: WaybillStatus.PendingDepart }),
-      queryMyWaybills({ pageNum: 1, pageSize: 1, waybillStatus: WaybillStatus.InTransit }),
-      queryMyWaybills({ pageNum: 1, pageSize: 1, waybillStatus: WaybillStatus.Signed }),
+      queryMyWaybills({ pageNum: 1, pageSize: 1 }),
     ])
 
     if (driverRes.status === "fulfilled") {
       setDriver(driverRes.value ?? null)
     }
 
+    const totalInfo = waybillRes.status === "fulfilled" ? waybillRes.value?.totalInfo ?? {} : {}
+    if (waybillRes.status === "fulfilled") {
+      useBadgeStore.getState().syncActiveWaybillCount(waybillRes.value?.totalInfo)
+    }
     setStats({
-      pendingDepart: pendingRes.status === "fulfilled" ? totalOf(pendingRes.value) : 0,
-      inTransit: transitRes.status === "fulfilled" ? totalOf(transitRes.value) : 0,
-      signed: signedRes.status === "fulfilled" ? totalOf(signedRes.value) : 0,
+      pendingDepart: Number(totalInfo.pending_depart ?? 0) || 0,
+      inTransit: Number(totalInfo.in_transit ?? 0) || 0,
+      signed: Number(totalInfo.signed ?? 0) || 0,
     })
   }, [])
 

@@ -96,4 +96,12 @@ public interface ITmsTabulationService {
      * @return key 为运单状态（含 all），value 为数量字符串
      */
     Map<String, String> countFormWaybillStatus();
+
+    /**
+     * 统计指定司机运单各状态数量（含 all、signed_today）
+     *
+     * @param driverId 司机档案ID
+     * @return key 为运单状态（含 all、signed_today），value 为数量字符串
+     */
+    Map<String, String> countDriverWaybillStatus(Long driverId);
 }

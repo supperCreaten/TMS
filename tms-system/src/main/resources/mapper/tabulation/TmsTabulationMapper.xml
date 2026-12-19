@@ -22,6 +22,35 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<result property="remark"               column="remark"                />
 		<result property="createBy"             column="create_by"             />
 		<result property="createTime"           column="create_time"           />
+		<association property="order" javaType="com.tms.system.order.domain.vo.TmsOrderVo" columnPrefix="ord_">
+			<id     property="orderId"                   column="order_id"                    />
+			<result property="orderNo"                   column="order_no"                    />
+			<result property="customerId"                column="customer_id"                 />
+			<result property="customerName"              column="customer_name"               />
+			<result property="orderStatus"               column="order_status"                />
+			<result property="transportType"             column="transport_type"              />
+			<result property="transportTypeText"         column="transport_type_text"         />
+			<result property="senderName"                column="sender_name"                 />
+			<result property="senderPhone"               column="sender_phone"                />
+			<result property="originProvinceText"        column="origin_province_text"        />
+			<result property="originCityText"            column="origin_city_text"            />
+			<result property="originDistrictText"        column="origin_district_text"        />
+			<result property="senderAddress"             column="sender_address"              />
+			<result property="receiverName"              column="receiver_name"               />
+			<result property="receiverPhone"             column="receiver_phone"              />
+			<result property="destinationProvinceText"   column="destination_province_text"   />
+			<result property="destinationCityText"       column="destination_city_text"       />
+			<result property="destinationDistrictText"   column="destination_district_text"   />
+			<result property="receiverAddress"           column="receiver_address"            />
+			<result property="loadTime"                  column="load_time"                   />
+			<result property="expectArriveTime"          column="expect_arrive_time"          />
+			<result property="customerQuote"             column="customer_quote"              />
+			<result property="estimatedMileage"          column="estimated_mileage"           />
+			<result property="grabQuote"                 column="grab_quote"                  />
+			<result property="grabSettleType"            column="grab_settle_type"            />
+			<result property="driverRemark"              column="driver_remark"               />
+			<result property="remark"                    column="remark"                      />
+		</association>
 	</resultMap>
 
 	<sql id="selectTabulationVo">
@@ -42,11 +71,41 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 			v.plate_no,
 			t.remark,
 			t.create_by,
-			t.create_time
+			t.create_time,
+			o.order_id as ord_order_id,
+			o.order_no as ord_order_no,
+			o.customer_id as ord_customer_id,
+			c.customer_name as ord_customer_name,
+			o.order_status as ord_order_status,
+			o.transport_type as ord_transport_type,
+			dv.dict_label as ord_transport_type_text,
+			o.sender_name as ord_sender_name,
+			o.sender_phone as ord_sender_phone,
+			o.origin_province_text as ord_origin_province_text,
+			o.origin_city_text as ord_origin_city_text,
+			o.origin_district_text as ord_origin_district_text,
+			o.sender_address as ord_sender_address,
+			o.receiver_name as ord_receiver_name,
+			o.receiver_phone as ord_receiver_phone,
+			o.destination_province_text as ord_destination_province_text,
+			o.destination_city_text as ord_destination_city_text,
+			o.destination_district_text as ord_destination_district_text,
+			o.receiver_address as ord_receiver_address,
+			o.load_time as ord_load_time,
+			o.expect_arrive_time as ord_expect_arrive_time,
+			o.customer_quote as ord_customer_quote,
+			o.estimated_mileage as ord_estimated_mileage,
+			o.grab_quote as ord_grab_quote,
+			o.grab_settle_type as ord_grab_settle_type,
+			o.driver_remark as ord_driver_remark,
+			o.remark as ord_remark
 		from tms_tabulation t
 		left join tms_order o on o.order_id = t.order_id and o.is_del = '0'
+		left join tms_customer c on c.customer_id = o.customer_id and c.is_del = '0'
 		left join tms_driver d on d.driver_id = t.driver_id and d.is_del = '0'
 		left join tms_vehicle v on v.vehicle_id = t.vehicle_id and v.is_del = '0'
+		left join sys_dict tv on tv.dict_code = 'tms_transport_type' and tv.is_del = '0'
+		left join sys_dict_data dv on dv.dict_id = tv.dict_id and dv.dict_value = o.transport_type and dv.is_del = '0'
 	</sql>
 
 	<select id="selectTabulationList" parameterType="com.tms.system.tabulation.domain.dto.TmsTabulationQuery" resultMap="TmsTabulationResult">
@@ -186,5 +245,23 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		FROM tms_tabulation t
 		WHERE t.is_del = '0'
 		GROUP BY t.waybill_status WITH ROLLUP
+	</select>
+
+	<select id="countFormWaybillStatusByDriverId" resultType="com.tms.system.tabulation.domain.vo.WaybillStatusCount">
+		SELECT COALESCE(t.waybill_status, 'all') AS waybillStatus,
+		       COUNT(*) AS count
+		FROM tms_tabulation t
+		WHERE t.is_del = '0'
+			AND t.driver_id = #{driverId}
+		GROUP BY t.waybill_status WITH ROLLUP
+	</select>
+
+	<select id="countSignedTodayByDriverId" resultType="int">
+		SELECT COUNT(*)
+		FROM tms_tabulation t
+		WHERE t.is_del = '0'
+			AND t.driver_id = #{driverId}
+			AND t.waybill_status = 'signed'
+			AND DATE(COALESCE(t.actual_receive_time, t.create_time)) = CURDATE()
 	</select>
 </mapper>

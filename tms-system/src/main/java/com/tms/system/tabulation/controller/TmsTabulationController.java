@@ -73,7 +73,10 @@ public class TmsTabulationController extends BaseController {
         q.setDriverId(driver.getDriverId());
         startPage();
         List<TmsTabulationVo> list = tabulationService.selectTabulationList(q);
-        return getDataTable(list);
+        Map<String, String> totalInfo = tabulationService.countDriverWaybillStatus(driver.getDriverId());
+        Map<String, Object> extra = new HashMap<>();
+        extra.put("totalInfo", totalInfo);
+        return getDataTable(list, extra);
     }
 
     /**

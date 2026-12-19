@@ -11,7 +11,16 @@ type BadgeState = {
   refreshWaybillCount: () => Promise<void>
   refreshMessageCount: () => Promise<void>
   refreshAll: () => Promise<void>
+  syncActiveWaybillCount: (totalInfo?: Record<string, string>, fallback?: number) => void
   reset: () => void
+}
+
+function activeCountFromTotalInfo(totalInfo?: Record<string, string>) {
+  if (!totalInfo) return null
+  return WAYBILL_ACTIVE_STATUSES.reduce(
+    (sum, status) => sum + (Number(totalInfo[status] ?? 0) || 0),
+    0,
+  )
 }
 
 /**
@@ -32,7 +41,8 @@ export const useBadgeStore = create<BadgeState>((set) => ({
         },
         { silent: true, showLoading: false },
       )
-      set({ activeWaybillCount: result?.total ?? 0 })
+      const fromInfo = activeCountFromTotalInfo(result?.totalInfo)
+      set({ activeWaybillCount: fromInfo ?? (result?.total ?? 0) })
     } catch {
       // 保留上次数值；静默失败不弹 Toast
     }
@@ -52,6 +62,17 @@ export const useBadgeStore = create<BadgeState>((set) => ({
       useBadgeStore.getState().refreshWaybillCount(),
       useBadgeStore.getState().refreshMessageCount(),
     ])
+  },
+
+  syncActiveWaybillCount: (totalInfo, fallback) => {
+    const fromInfo = activeCountFromTotalInfo(totalInfo)
+    if (fromInfo != null) {
+      set({ activeWaybillCount: fromInfo })
+      return
+    }
+    if (fallback != null) {
+      set({ activeWaybillCount: fallback })
+    }
   },
 
   reset: () => set({ activeWaybillCount: 0, unreadMessageCount: 0 }),

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.tms.common.annotation.Excel;
 import com.tms.common.annotation.Excel.Type;
 import com.tms.system.order.domain.vo.TmsOrderCargoVo;
+import com.tms.system.order.domain.vo.TmsOrderVo;
 import com.tms.system.tabulation.domain.enums.TabulationStatus;
 import lombok.Data;
 
@@ -32,6 +33,11 @@ public class TmsTabulationVo {
     @Excel(name = "订单号", sort = 2, type = Type.EXPORT)
     /** 关联订单号*/
     private String orderNo;
+
+    /**
+     * 关联订单展示信息（LEFT JOIN tms_order，含起终点 originText / destinationText）
+     */
+    private TmsOrderVo order;
 
     /**
      * 执行司机档案ID（入库）

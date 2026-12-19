@@ -83,11 +83,9 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
   const unreadMessageCount = useBadgeStore((s) => s.unreadMessageCount);
   const focusedRouteName = state.routes[state.index]?.name as keyof MainTabParamList | undefined;
 
-  // 切到对应 Tab 时刷新角标：抢单后跳转运单、消息已读后返回都会走到这里
+  // 切到消息 Tab 时刷新未读角标；运单角标由运单列表接口的 totalInfo 回写，避免同接口打两次
   useEffect(() => {
-    if (focusedRouteName === 'Waybill') {
-      void useBadgeStore.getState().refreshWaybillCount();
-    } else if (focusedRouteName === 'Message') {
+    if (focusedRouteName === 'Message') {
       void useBadgeStore.getState().refreshMessageCount();
     }
   }, [focusedRouteName]);

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons"
+import { useFocusEffect } from "@react-navigation/native"
 import { NativeStackScreenProps } from "@react-navigation/native-stack"
-import { memo, useCallback, useEffect, useRef, useState } from "react"
+import { memo, useCallback, useRef, useState } from "react"
 import {
   ActivityIndicator,
   FlatList,
@@ -14,7 +15,7 @@ import {
   View,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { arriveMyWaybill, departMyWaybill, getMyRelatedOrderDetail, queryMyWaybills } from "../../api/waybill"
+import { arriveMyWaybill, departMyWaybill, queryMyWaybills } from "../../api/waybill"
 import { ListLoadFooter } from "../../components/ListLoadFooter/ListLoadFooter"
 import {
   getWaybillFilterStatuses,
@@ -23,11 +24,11 @@ import {
   WAYBILL_FILTER_TABS,
   WaybillFilterValue,
   WaybillItem,
-  WaybillOrderInfo,
   WaybillStackParamList,
   WaybillStatus,
 } from "../../interface"
 import { isCompanyDriver, useAuthStore } from "../../store/authStore"
+import { useBadgeStore } from "../../store/badgeStore"
 import { colors, radius, spacing, typography, s, ms } from "../../theme"
 import { showSuccess } from "../../utils/toast"
 
@@ -119,28 +120,6 @@ function formatMileage(value?: number | string) {
   const n = +value
   if (n !== n || Math.abs(n) === Infinity) return `${value} km`
   return `${Math.floor(n) === n ? n : +n.toFixed(1)} km`
-}
-
-/** 按 orderId 补齐路线等订单展示字段 */
-async function enrichWaybillsWithOrders(rows: WaybillItem[]): Promise<WaybillItem[]> {
-  const ids = [...new Set((rows ?? []).map((r) => r?.orderId).filter((id) => id != null))]
-  if (ids.length === 0) return rows
-  const entries = await Promise.all(
-    ids.map(async (id) => {
-      try {
-        const order = await getMyRelatedOrderDetail(id!)
-        return [String(id), order ?? null] as const
-      } catch {
-        return [String(id), null] as const
-      }
-    }),
-  )
-  const map = new Map(entries.filter(([, info]) => info != null) as Array<[string, WaybillOrderInfo]>)
-  return (rows ?? []).map((row) => {
-    if (row?.orderId == null) return row
-    const order = map.get(String(row?.orderId))
-    return order ? { ...row, order } : row
-  })
 }
 
 const WaybillCard = memo(function WaybillCard({
@@ -417,6 +396,8 @@ export function WaybillScreen({ navigation }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [departingId, setDepartingId] = useState<string | null>(null)
   const loadingMoreRef = useRef(false)
+  const hasLoadedRef = useRef(false)
+  const lastFilterRef = useRef(filter)
 
   const resolveHasMore = (loaded: number, pageTotal: number | undefined, pageRows: number) => {
     if (pageTotal != null) return loaded < pageTotal
@@ -441,7 +422,7 @@ export function WaybillScreen({ navigation }: Props) {
           pageSize: PAGE_SIZE,
           waybillStatuses: getWaybillFilterStatuses(filter),
         })
-        const rows = await enrichWaybillsWithOrders(result?.rows ?? [])
+        const rows = result?.rows ?? []
         const pageTotal = result?.total ?? 0
         setTotal(pageTotal)
         setPageNum(page)
@@ -450,6 +431,10 @@ export function WaybillScreen({ navigation }: Props) {
           setHasMore(resolveHasMore(next.length, pageTotal, rows.length))
           return next
         })
+        useBadgeStore.getState().syncActiveWaybillCount(
+          result?.totalInfo,
+          filter === "active" ? pageTotal : undefined,
+        )
       } catch (err) {
         if (!append) {
           setSourceData([])
@@ -467,12 +452,23 @@ export function WaybillScreen({ navigation }: Props) {
     [filter],
   )
 
-  useEffect(() => {
-    setSourceData([])
-    setPageNum(1)
-    setHasMore(true)
-    void fetchList({ page: 1 })
-  }, [fetchList])
+  useFocusEffect(
+    useCallback(() => {
+      const filterChanged = lastFilterRef.current !== filter
+      lastFilterRef.current = filter
+      if (filterChanged) {
+        setSourceData([])
+        setPageNum(1)
+        setHasMore(true)
+      }
+      void fetchList({
+        page: 1,
+        silent: hasLoadedRef.current && !filterChanged,
+      }).finally(() => {
+        hasLoadedRef.current = true
+      })
+    }, [fetchList, filter]),
+  )
 
   const onRefresh = useCallback(() => {
     setRefreshing(true)

@@ -60,4 +60,21 @@ public interface TmsTabulationMapper {
      */
     @MapKey("waybillStatus")
     Map<String, WaybillStatusCount> countFormWaybillStatus();
+
+    /**
+     * 按司机统计运单各状态数量（含 ROLLUP 汇总行，状态为 all）
+     *
+     * @param driverId 司机档案ID
+     * @return key 为 waybillStatus，value 为数量对象
+     */
+    @MapKey("waybillStatus")
+    Map<String, WaybillStatusCount> countFormWaybillStatusByDriverId(@Param("driverId") Long driverId);
+
+    /**
+     * 司机今日签收数量（按实际收货时间，缺省回退创建时间）
+     *
+     * @param driverId 司机档案ID
+     * @return 今日签收运单数
+     */
+    int countSignedTodayByDriverId(@Param("driverId") Long driverId);
 }

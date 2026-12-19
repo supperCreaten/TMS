@@ -5,6 +5,7 @@ import type { HttpRequestOptions } from "../utils/http"
 export type WaybillPageResult = {
   rows: WaybillItem[]
   total?: number
+  totalInfo?: Record<string, string>
 }
 
 export type MyWaybillQuery = {

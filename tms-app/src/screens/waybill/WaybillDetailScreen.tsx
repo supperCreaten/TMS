@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { getMyRelatedOrderDetail, getMyWaybillDetail } from "../../api/waybill"
+import { getMyWaybillDetail } from "../../api/waybill"
 import {
   CargoLines,
   DetailField,
@@ -28,7 +28,6 @@ import {
   getWaybillStatusColor,
   getWaybillStatusLabel,
   WaybillDetail,
-  WaybillOrderInfo,
   WaybillStackParamList,
 } from "../../interface"
 import { colors, radius, spacing, s, ms } from "../../theme"
@@ -48,15 +47,7 @@ export function WaybillDetailScreen({ navigation, route }: Props) {
     setError(null)
     try {
       const data = await getMyWaybillDetail(waybillId)
-      let order: WaybillOrderInfo | undefined
-      if (data?.orderId != null) {
-        try {
-          order = (await getMyRelatedOrderDetail(data.orderId)) ?? undefined
-        } catch {
-          order = undefined
-        }
-      }
-      setDetail(data ? { ...data, order } : null)
+      setDetail(data ?? null)
       if (data?.waybillNo) setHeaderNo(data.waybillNo)
     } catch (err) {
       setDetail(null)

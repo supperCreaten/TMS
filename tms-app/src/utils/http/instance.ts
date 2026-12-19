@@ -33,22 +33,23 @@ http.interceptors.response.use(
 
     if (status < 200 || status >= 300) {
       const message = (data as ApiEnvelope<unknown> | null)?.msg ?? `请求失败(${status})`
-      showError(message)
+      if (status === 401) notifyUnauthorized()
+      if (!config?.silent) showError(message)
       throw new ApiError(message, status)
     }
 
     const envelope = data as ApiEnvelope<unknown> | null
-    if (envelope == null || envelope.code == null) return data
+    if (envelope == null || envelope?.code == null) return data
 
-    if (envelope.code !== 200) {
-      if (envelope.code === 401) notifyUnauthorized()
-      const message = envelope.msg || "业务处理失败"
-      // 业务错误统一在此 toast，页面 catch 只做状态收尾，不再重复提示
-      showError(message)
-      throw new ApiError(message, envelope.code)
+    if (envelope?.code !== 200) {
+      if (envelope?.code === 401) notifyUnauthorized()
+      const message = envelope?.msg ?? "业务处理失败"
+      // 业务错误统一在此 toast；silent 场景由调用方自行处理提示
+      if (!config?.silent) showError(message)
+      throw new ApiError(message, envelope?.code)
     }
 
-    return config.rawEnvelope ? envelope : envelope.data
+    return config?.rawEnvelope ? envelope : envelope?.data
   },
   (error) => {
     // 网络超时等走 reject 链；业务错误已在上方 fulfilled 中 toast 并 throw，不会进入此处

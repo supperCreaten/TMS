@@ -64,7 +64,7 @@ function certMeta(status?: string | null) {
 }
 
 function totalOf(result: Awaited<ReturnType<typeof queryMyWaybills>>) {
-  if (typeof result?.total === "number") return result.total
+  if (typeof result?.total === "number") return result?.total ?? 0
   return result?.rows?.length ?? 0
 }
 
@@ -86,7 +86,7 @@ export function ProfileScreen({ navigation }: Props) {
     ])
 
     if (driverRes.status === "fulfilled") {
-      setDriver(driverRes.value)
+      setDriver(driverRes.value ?? null)
     }
 
     setStats({

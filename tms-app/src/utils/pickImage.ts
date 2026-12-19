@@ -23,7 +23,7 @@ export async function pickImage(): Promise<PickedImage | null> {
       }>
     }
     const permission = await mod.requestMediaLibraryPermissionsAsync()
-    if (!permission.granted) {
+    if (!permission?.granted) {
       return null
     }
     const result = await mod.launchImageLibraryAsync({
@@ -31,12 +31,13 @@ export async function pickImage(): Promise<PickedImage | null> {
       quality: 0.8,
       allowsEditing: false,
     })
-    if (result.canceled || !result.assets?.length) return null
-    const asset = result.assets[0]
+    if (result?.canceled || !result?.assets?.length) return null
+    const asset = result?.assets?.[0]
+    if (!asset?.uri) return null
     return {
-      uri: asset.uri,
-      name: asset.fileName || `image_${Date.now()}.jpg`,
-      type: asset.mimeType || "image/jpeg",
+      uri: asset?.uri,
+      name: asset?.fileName ?? `image_${Date.now()}.jpg`,
+      type: asset?.mimeType ?? "image/jpeg",
     }
   } catch {
     return pickImageWeb()
@@ -60,8 +61,8 @@ function pickImageWeb(): Promise<PickedImage | null> {
       }
       resolve({
         uri: URL.createObjectURL(file),
-        name: file.name || `image_${Date.now()}.jpg`,
-        type: file.type || "image/jpeg",
+        name: file?.name ?? `image_${Date.now()}.jpg`,
+        type: file?.type ?? "image/jpeg",
         fileObject: file,
       })
     }

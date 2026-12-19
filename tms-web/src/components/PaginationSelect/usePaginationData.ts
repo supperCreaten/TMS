@@ -51,9 +51,9 @@ export default function usePaginationData<T extends object, IdKey extends keyof 
     const data = await request({ pageNum, pageSize, ...params })
     setOptions(
       (data?.rows ?? []).map((row) => ({
-        label: typeof labelKey === "function" ? labelKey(row) : `${row[labelKey] ?? ""}`,
-        value: typeof valueKey === "function" ? valueKey(row) : (row[valueKey] as string | number),
-        id: row[idKey],
+        label: typeof labelKey === "function" ? labelKey(row) : `${row?.[labelKey] ?? ""}`,
+        value: typeof valueKey === "function" ? valueKey(row) : (row?.[valueKey] as string | number),
+        id: row?.[idKey],
         row,
       })),
     )

@@ -102,7 +102,7 @@ export function getOrderStatusTagTheme(status?: string) {
  */
 export function toCargoRow(item: OrderCargoItem): CargoRow {
   return {
-    id: item.cargoId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: item?.cargoId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     cargoId: item?.cargoId,
     cargoName: item?.cargoName ?? "",
     cargoType: item?.cargoType ?? "",

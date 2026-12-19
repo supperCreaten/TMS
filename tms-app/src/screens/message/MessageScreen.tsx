@@ -42,8 +42,8 @@ function formatMessageTime(value?: string) {
 }
 
 function isUnread(item: MessageItem) {
-  if (typeof item.unread === "boolean") return item.unread
-  return item.readFlag === "0" || item.readFlag == null
+  if (typeof item?.unread === "boolean") return item?.unread
+  return item?.readFlag === "0" || item?.readFlag == null
 }
 
 function msgTypeIcon(msgType?: string): keyof typeof Ionicons.glyphMap {
@@ -117,10 +117,10 @@ export function MessageScreen({ navigation }: Props) {
       const result = await queryMyMessages({ pageNum: page, pageSize: PAGE_SIZE })
       const rows = (result?.rows ?? []).map((row) => ({
         ...row,
-        id: `${row.messageId}`,
+        id: `${row?.messageId ?? ""}`,
         unread: isUnread(row),
       }))
-      const pageTotal = result?.total
+      const pageTotal = result?.total ?? 0
       setPageNum(page)
       setData((prev) => {
         const next = append ? [...prev, ...rows] : rows

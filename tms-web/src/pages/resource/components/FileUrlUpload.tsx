@@ -42,7 +42,7 @@ export default function FileUrlUpload(props: FileUrlUploadProps) {
     setLoading(true)
     try {
       const data = (await uploadApi(formData)) ?? {}
-      const url = data.url
+      const url = data?.url
       if (!url) {
         return { status: "fail", error: "上传失败", response: {} }
       }

@@ -135,8 +135,8 @@ export function UserPostField({
         .then((data) => ({
           ...data,
           rows: (data?.rows ?? []).map((row) => ({
-            postId: `${row.postId}`,
-            postName: row.postName,
+            postId: `${row?.postId ?? ""}`,
+            postName: row?.postName,
           })),
         })),
     [selectedDeptId],
@@ -205,9 +205,9 @@ export function UserRoleField({
         ...query,
       })
       .then((roleRes) => {
-        const roles = Array.isArray(roleRes?.rows) ? roleRes.rows : []
+        const roles = roleRes?.rows ?? []
         loadedKeyRef.current = key
-        setRoleOptions(roles.map((item) => ({ label: item.roleName, value: `${item.roleId}` })))
+        setRoleOptions(roles.map((item) => ({ label: item?.roleName, value: `${item?.roleId ?? ""}` })))
       })
       .catch(() => {
         setRoleOptions(EMPTY_OPTIONS)

@@ -80,7 +80,7 @@ export default function LoginLogPage() {
     setDetail({ visible: true, loading: true })
     try {
       const row = await getLoginLogDetail({ infoId })
-      setDetail({ visible: true, loading: false, row })
+      setDetail({ visible: true, loading: false, row: row ?? undefined })
     } catch {
       setDetail({ visible: false, loading: false })
     }

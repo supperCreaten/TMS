@@ -13,7 +13,7 @@ type Props = NativeStackScreenProps<HomeStackParamList, "HallDetail">
 
 export function HallDetailScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets()
-  const { orderId } = route.params
+  const { orderId } = route.params ?? {}
   const [loading, setLoading] = useState(true)
   const [detail, setDetail] = useState<HallCargoItem | null>(null)
   const [error, setError] = useState<string | null>(null)

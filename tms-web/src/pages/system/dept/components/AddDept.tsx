@@ -108,7 +108,7 @@ export default function AddDept(props: AddDeptProps) {
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const isEdit = !!deptId && title.includes("修改")
-  const loginOrgType = useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform"
+  const loginOrgType = useSelector((s: RootState) => s.user.userInfo?.companyType) ?? "platform"
   const platform = isPlatformOperator(loginOrgType)
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")

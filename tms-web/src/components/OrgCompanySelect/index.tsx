@@ -42,8 +42,8 @@ export default function OrgCompanySelect({
           return {
             ...data,
             rows: (data?.rows ?? []).map((row) => ({
-              carrierId: `${row.carrierId}`,
-              carrierName: row.carrierName,
+              carrierId: `${row?.carrierId ?? ""}`,
+              carrierName: row?.carrierName,
             })),
           }
         }}
@@ -74,8 +74,8 @@ export default function OrgCompanySelect({
         return {
           ...data,
           rows: (data?.rows ?? []).map((row) => ({
-            customerId: `${row.customerId}`,
-            customerName: row.customerName,
+            customerId: `${row?.customerId ?? ""}`,
+            customerName: row?.customerName,
           })),
         }
       }}

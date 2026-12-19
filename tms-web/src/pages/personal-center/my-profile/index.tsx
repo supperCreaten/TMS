@@ -109,7 +109,7 @@ export default function MyProfilePage() {
    *
    * @returns 角色名数组
    */
-  const roles = useMemo(() => splitRoles(userInfo.roleName), [userInfo.roleName])
+  const roles = useMemo(() => splitRoles(userInfo?.roleName), [userInfo?.roleName])
   const avatarUrl =
     resolvePublicUrl(userInfo?.avatar) ??
     resolvePublicUrl(userInfo?.fullAvatar) ??
@@ -216,8 +216,8 @@ export default function MyProfilePage() {
     }
   }
 
-  const fullAvatarUrl = resolvePublicUrl(userInfo.fullAvatar)
-  const storedAvatarUrl = resolvePublicUrl(userInfo.avatar)
+  const fullAvatarUrl = resolvePublicUrl(userInfo?.fullAvatar)
+  const storedAvatarUrl = resolvePublicUrl(userInfo?.avatar)
 
   /**
    * 上传裁剪后的头像文件并关闭裁剪弹窗。

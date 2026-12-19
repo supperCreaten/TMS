@@ -1,5 +1,6 @@
 import { MessageDetail, MessageItem } from "../interface"
 import { http } from "../utils/http"
+import type { HttpRequestOptions } from "../utils/http"
 
 export type MessagePageResult = {
   rows: MessageItem[]
@@ -36,6 +37,10 @@ export async function readAllMyMessages() {
 }
 
 /** 司机端：未读消息数量（用于消息 Tab 角标） */
-export async function getMyUnreadCount() {
-  return http.get<number>("/message/unreadCount", { auth: true, showLoading: false })
+export async function getMyUnreadCount(options?: HttpRequestOptions) {
+  return http.get<number>("/message/unreadCount", {
+    auth: true,
+    showLoading: false,
+    ...options,
+  })
 }

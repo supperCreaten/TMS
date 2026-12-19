@@ -76,17 +76,21 @@ export default function ContractSignPage() {
   const loadPdf = useCallback(async () => {
     if (!contractId) return
     const raw = await previewCsgnContractPdf(contractId)
-    if (raw.type && raw.type.includes("application/json")) {
-      const text = await raw.text()
+    if (!raw) {
+      showMessage("PDF 加载失败")
+      return
+    }
+    if (raw?.type?.includes("application/json")) {
+      const text = await raw?.text?.()
       try {
-        const body = JSON.parse(text) as { msg?: string }
-        showMessage(body.msg || "PDF 加载失败")
+        const body = JSON.parse(text ?? "") as { msg?: string }
+        showMessage(body?.msg ?? "PDF 加载失败")
       } catch {
         showMessage("PDF 加载失败")
       }
       return
     }
-    const pdfBlob = raw.type === "application/pdf" ? raw : new Blob([raw], { type: "application/pdf" })
+    const pdfBlob = raw?.type === "application/pdf" ? raw : new Blob([raw], { type: "application/pdf" })
     const objectUrl = URL.createObjectURL(pdfBlob)
     revokePdfObjectUrl()
     pdfObjectUrlRef.current = objectUrl
@@ -99,7 +103,7 @@ export default function ContractSignPage() {
     setLoading(true)
     try {
       const data = await getCsgnContractSignDetail(contractId)
-      setDetail(data)
+      setDetail(data ?? null)
     } finally {
       setLoading(false)
     }
@@ -124,9 +128,9 @@ export default function ContractSignPage() {
    */
   const cargoRows = useMemo<CargoTableRow[]>(() => {
     if (!detail?.cargoList?.length) return []
-    return detail.cargoList.map((item, index) => ({
+    return (detail?.cargoList ?? []).map((item, index) => ({
       ...item,
-      id: `${item.cargoId ?? item.id ?? index}`,
+      id: `${item?.cargoId ?? item?.id ?? index}`,
     }))
   }, [detail])
 

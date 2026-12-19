@@ -202,7 +202,7 @@ export default function TabulationList() {
     () =>
       TABULATION_STATUS_TABS.map((tab) => ({
         value: tab.value,
-        label: `${tab.label} (${totalInfo[tab.value] || 0})`,
+        label: `${tab.label} (${totalInfo?.[tab.value] ?? 0})`,
       })),
     [totalInfo],
   )

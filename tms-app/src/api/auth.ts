@@ -28,8 +28,11 @@ export async function registerApi(payload: RegisterPayload) {
   );
 }
 
-export async function getUserInfoApi() {
-  return http.get<UserInfoRes>('/userInfo', { showLoading: false });
+export async function getUserInfoApi(options?: { silent?: boolean }) {
+  return http.get<UserInfoRes>('/userInfo', {
+    showLoading: false,
+    silent: options?.silent,
+  });
 }
 
 export async function logoutApi() {

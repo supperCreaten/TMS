@@ -25,8 +25,8 @@ export async function uploadFile(file: {
   } else {
     form.append("file", {
       uri: file.uri,
-      name: file.name || `upload_${Date.now()}.jpg`,
-      type: file.type || "image/jpeg",
+      name: file?.name ?? `upload_${Date.now()}.jpg`,
+      type: file?.type ?? "image/jpeg",
     } as unknown as Blob)
   }
 
@@ -46,10 +46,10 @@ export async function uploadFile(file: {
       data?: UploadResult
     } | null
 
-    if (!response.ok || !json || json.code !== 200) {
-      throw new ApiError(json?.msg || `上传失败(${response.status})`, json?.code ?? response.status)
+    if (!response?.ok || !json || json?.code !== 200) {
+      throw new ApiError(json?.msg ?? `上传失败(${response?.status})`, json?.code ?? response?.status)
     }
-    const url = json.data?.url || json.data?.fileName
+    const url = json?.data?.url ?? json?.data?.fileName
     if (!url) {
       throw new ApiError("上传成功但未返回文件地址")
     }

@@ -208,7 +208,7 @@ export function CertScreen({ navigation }: Props) {
       setProfile(data ?? null)
       setDriverName(data?.driverName || sessionUser?.name || "")
       setLicenseType(data?.licenseType || "")
-      setDrivingYears(data?.drivingYears != null ? `${data.drivingYears}` : "")
+      setDrivingYears(data?.drivingYears != null ? `${data?.drivingYears}` : "")
       setEmergencyContact(data?.emergencyContact || "")
       setEmergencyPhone(data?.emergencyPhone || data?.phone || sessionUser?.phone || "")
       setAddress(data?.address || "")
@@ -228,15 +228,15 @@ export function CertScreen({ navigation }: Props) {
         )
         const first: VehicleItem | undefined = vehicles?.rows?.[0]
         if (first) {
-          setPlateNo(first.plateNo || "")
-          setVehicleType(first.vehicleType || "")
-          setVehicleLength(first.vehicleLength || "")
-          setVehicleColor(first.vehicleColor || "")
-          setVehicleBrand(first.vehicleBrand || "")
-          setRatedWeight(first.ratedWeight != null ? `${first.ratedWeight}` : "")
-          nextDocs.vehiclePhotoUrl = first.vehiclePhotoUrl || ""
-          nextDocs.roadPermitUrl = first.roadPermitUrl || ""
-          nextDocs.roadPermitBackUrl = first.roadPermitBackUrl || ""
+          setPlateNo(first?.plateNo ?? "")
+          setVehicleType(first?.vehicleType ?? "")
+          setVehicleLength(first?.vehicleLength ?? "")
+          setVehicleColor(first?.vehicleColor ?? "")
+          setVehicleBrand(first?.vehicleBrand ?? "")
+          setRatedWeight(first?.ratedWeight != null ? `${first?.ratedWeight}` : "")
+          nextDocs.vehiclePhotoUrl = first?.vehiclePhotoUrl ?? ""
+          nextDocs.roadPermitUrl = first?.roadPermitUrl ?? ""
+          nextDocs.roadPermitBackUrl = first?.roadPermitBackUrl ?? ""
         }
       } catch {
         // 车辆可选加载失败不影响证件

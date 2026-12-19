@@ -24,23 +24,26 @@ export const useBadgeStore = create<BadgeState>((set) => ({
 
   refreshWaybillCount: async () => {
     try {
-      const result = await queryMyWaybills({
-        pageNum: 1,
-        pageSize: 1,
-        waybillStatuses: WAYBILL_ACTIVE_STATUSES,
-      })
+      const result = await queryMyWaybills(
+        {
+          pageNum: 1,
+          pageSize: 1,
+          waybillStatuses: WAYBILL_ACTIVE_STATUSES,
+        },
+        { silent: true, showLoading: false },
+      )
       set({ activeWaybillCount: result?.total ?? 0 })
     } catch {
-      // 保留上次数值
+      // 保留上次数值；静默失败不弹 Toast
     }
   },
 
   refreshMessageCount: async () => {
     try {
-      const count = await getMyUnreadCount()
-      set({ unreadMessageCount: Number(count) || 0 })
+      const count = await getMyUnreadCount({ silent: true, showLoading: false })
+      set({ unreadMessageCount: Number(count ?? 0) || 0 })
     } catch {
-      // 保留上次数值
+      // 保留上次数值；静默失败不弹 Toast
     }
   },
 

@@ -123,7 +123,7 @@ function formatMileage(value?: number | string) {
 
 /** 按 orderId 补齐路线等订单展示字段 */
 async function enrichWaybillsWithOrders(rows: WaybillItem[]): Promise<WaybillItem[]> {
-  const ids = [...new Set(rows.map((r) => r.orderId).filter((id) => id != null))]
+  const ids = [...new Set((rows ?? []).map((r) => r?.orderId).filter((id) => id != null))]
   if (ids.length === 0) return rows
   const entries = await Promise.all(
     ids.map(async (id) => {
@@ -136,9 +136,9 @@ async function enrichWaybillsWithOrders(rows: WaybillItem[]): Promise<WaybillIte
     }),
   )
   const map = new Map(entries.filter(([, info]) => info != null) as Array<[string, WaybillOrderInfo]>)
-  return rows.map((row) => {
-    if (row.orderId == null) return row
-    const order = map.get(String(row.orderId))
+  return (rows ?? []).map((row) => {
+    if (row?.orderId == null) return row
+    const order = map.get(String(row?.orderId))
     return order ? { ...row, order } : row
   })
 }

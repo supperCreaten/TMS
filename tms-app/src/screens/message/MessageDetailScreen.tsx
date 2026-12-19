@@ -29,7 +29,7 @@ function typeLabel(msgType?: string) {
 
 export function MessageDetailScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets()
-  const { messageId, title } = route.params
+  const { messageId, title } = route.params ?? {}
   const [loading, setLoading] = useState(true)
   const [detail, setDetail] = useState<MessageDetail | null>(null)
   const [error, setError] = useState<string | null>(null)

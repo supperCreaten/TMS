@@ -34,7 +34,7 @@ function buildUrl(baseURL: string | undefined, url: string, params?: HttpRequest
   const full =
     url.startsWith("http://") || url.startsWith("https://")
       ? url
-      : `${(baseURL || "").replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`
+      : `${(baseURL ?? "").replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`
 
   if (!params) return full
 
@@ -52,7 +52,7 @@ function buildBody(data: unknown, headers: Record<string, string>) {
     delete headers["content-type"]
     return data
   }
-  headers["Content-Type"] = headers["Content-Type"] || "application/json"
+  headers["Content-Type"] = headers?.["Content-Type"] ?? "application/json"
   return JSON.stringify(data)
 }
 
@@ -106,7 +106,7 @@ export class HttpClient {
 
     let httpResponse: HttpResponse
     try {
-      const headers = { ...(finalConfig.headers || {}) }
+      const headers = { ...(finalConfig?.headers ?? {}) }
       const body =
         finalConfig.data !== undefined && finalConfig.method !== "GET"
           ? buildBody(finalConfig.data, headers)

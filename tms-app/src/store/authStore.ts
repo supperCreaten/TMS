@@ -37,18 +37,18 @@ type AuthState = {
   clearSession: () => Promise<void>;
 };
 
-function mapUser(info: Awaited<ReturnType<typeof getUserInfoApi>>, fallbackAccount: string): AuthUser {
-  const user = info.user ?? info;
+function mapUser(info: Awaited<ReturnType<typeof getUserInfoApi>> | null | undefined, fallbackAccount: string): AuthUser {
+  const user = info?.user ?? info;
   return {
-    id: `${user.userId ?? ''}`,
-    name: user.userName || user.account || '用户',
-    phone: user.phone || fallbackAccount,
-    account: user.account || user.userName || fallbackAccount,
-    email: user.email || undefined,
-    sex: user.sex || undefined,
-    avatar: user.avatar || user.fullAvatar || undefined,
-    driverType: user.driverType || 'company',
-    companyName: user.companyName || undefined,
+    id: `${user?.userId ?? ''}`,
+    name: user?.userName ?? user?.account ?? '用户',
+    phone: user?.phone ?? fallbackAccount,
+    account: user?.account ?? user?.userName ?? fallbackAccount,
+    email: user?.email ?? undefined,
+    sex: user?.sex ?? undefined,
+    avatar: user?.avatar ?? user?.fullAvatar ?? undefined,
+    driverType: user?.driverType ?? 'company',
+    companyName: user?.companyName ?? undefined,
   };
 }
 
@@ -77,21 +77,35 @@ export const useAuthStore = create<AuthState>((set, get) => {
           AsyncStorage.getItem(STORAGE_KEYS.AUTH_TOKEN),
           AsyncStorage.getItem(STORAGE_KEYS.AUTH_USER),
         ]);
-        setAccessToken(token);
-        set({
-          token,
-          user: userRaw ? (JSON.parse(userRaw) as AuthUser) : null,
-        });
+        const localUser = userRaw ? (JSON.parse(userRaw) as AuthUser) : null;
 
-        if (token) {
-          try {
-            const info = await getUserInfoApi();
-            const user = mapUser(info, get().user?.account || '');
-            await AsyncStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(user));
-            set({ user });
-          } catch {
-            // token 失效时由接口 401 清理；网络失败保留本地会话
+        // 无本地令牌：保持未登录，不触发角标等业务请求
+        if (!token) {
+          setAccessToken(null);
+          set({ token: null, user: null });
+          return;
+        }
+
+        // 先只挂到请求头，等校验通过后再写入 store.token，避免无效 token 触发 myPageQuery 等接口弹 Toast
+        setAccessToken(token);
+        try {
+          const info = await getUserInfoApi({ silent: true });
+          const user = mapUser(info, localUser?.account ?? '');
+          await AsyncStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(user));
+          set({ token, user });
+        } catch (error) {
+          if (error instanceof ApiError && error.code === 401) {
+            // 令牌失效：静默清会话，回到登录页（拦截器已 notifyUnauthorized）
+            setAccessToken(null);
+            await Promise.all([
+              AsyncStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN),
+              AsyncStorage.removeItem(STORAGE_KEYS.AUTH_USER),
+            ]);
+            set({ token: null, user: null });
+            return;
           }
+          // 网络失败等：保留本地会话，仍写入 token（角标请求失败会被 badgeStore 吞掉）
+          set({ token, user: localUser });
         }
       } catch {
         setAccessToken(null);
@@ -139,7 +153,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const token = get().token;
       if (!token) return;
       const info = await getUserInfoApi();
-      const user = mapUser(info, get().user?.account || '');
+      const user = mapUser(info, get().user?.account ?? '');
       await AsyncStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(user));
       set({ user });
     },

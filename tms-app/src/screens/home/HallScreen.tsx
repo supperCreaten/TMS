@@ -134,7 +134,7 @@ export function HallScreen({ navigation, route }: Props) {
       setPageNum(page)
       setList((prev) => {
         const next = append ? [...prev, ...rows] : rows
-        setHasMore(data?.total != null ? next.length < data.total : rows.length >= PAGE_SIZE)
+        setHasMore(data?.total != null ? next.length < (data?.total ?? 0) : rows.length >= PAGE_SIZE)
         return next
       })
     },

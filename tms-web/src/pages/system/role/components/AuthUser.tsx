@@ -62,8 +62,8 @@ export default function AuthUser(props: AuthUserProps) {
     if (!roleId) return
     try {
       const res = (await getUserConfig({ roleId })) ?? { rows: [] }
-      const rows = Array.isArray(res) ? res : Array.isArray(res.rows) ? res.rows : []
-      setSelectedKeys(rows.map((item) => `${item.userId}`))
+      const rows = Array.isArray(res) ? res : Array.isArray(res?.rows) ? res?.rows : []
+      setSelectedKeys((rows ?? []).map((item) => `${item?.userId ?? ""}`))
     } catch {
       setSelectedKeys([])
     }
@@ -81,7 +81,7 @@ export default function AuthUser(props: AuthUserProps) {
       const companyType = data?.companyType ?? "platform"
       setOrgQuery({
         companyType,
-        ...(companyType === "customer" || companyType === "carrier" ? { companyId: data.companyId } : {}),
+        ...(companyType === "customer" || companyType === "carrier" ? { companyId: data?.companyId } : {}),
       })
     }
     void loadOrg()

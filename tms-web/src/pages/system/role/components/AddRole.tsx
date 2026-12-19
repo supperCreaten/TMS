@@ -182,7 +182,7 @@ export default function AddRole(props: AddRoleProps) {
   const [state, dispatch] = useReducer(addRoleReducer, initialAddRoleState)
   const { menuTree, checkedKeys, expandedKeys, treeLoading, loading, submitting } = state
   const isEdit = title === "修改角色"
-  const loginOrgType = useSelector((s: RootState) => s.user.userInfo.companyType) ?? "platform"
+  const loginOrgType = useSelector((s: RootState) => s.user.userInfo?.companyType) ?? "platform"
   const platform = isPlatformOperator(loginOrgType)
   const companyType = (Form.useWatch("companyType", form) as string | undefined) ?? "platform"
   const showCompany = platform && (companyType === "customer" || companyType === "carrier")
@@ -278,7 +278,7 @@ export default function AddRole(props: AddRoleProps) {
     if (!roleId) return
     try {
       const res = (await getMenuConfig({ roleId })) ?? {}
-      const keys = (res.checkedKeys ?? []).map((id) => `${id}`)
+      const keys = (res?.checkedKeys ?? []).map((id) => `${id}`)
       const expandSet = collectExpandKeys(tree, new Set(keys))
       dispatch({
         checkedKeys: normalizeCheckedKeysForCascade(tree, keys),

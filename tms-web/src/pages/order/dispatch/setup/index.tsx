@@ -79,8 +79,8 @@ function toDispatchCargoRow(
   index: number,
 ): DispatchCargoRow {
   return {
-    id: `${item.cargoId ?? item.id ?? `cargo-${index}`}`,
-    cargoId: (item?.cargoId != null && `${item.cargoId}`) || undefined,
+    id: `${item?.cargoId ?? item?.id ?? `cargo-${index}`}`,
+    cargoId: (item?.cargoId != null && `${item?.cargoId}`) || undefined,
     cargoName: item?.cargoName || "-",
     cargoTypeText: item?.cargoTypeText || "-",
     quantity: `${item?.quantity ?? "-"}`,
@@ -218,7 +218,7 @@ export default function DispatchSetup(props: DispatchSetupProps) {
       setDetail(res ?? null);
       const cargoList = res?.cargoList ?? [];
       setCargoRows(
-        cargoList.map((item, index) => toDispatchCargoRow(item, index)),
+        (cargoList ?? []).map((item, index) => toDispatchCargoRow(item, index)),
       );
       form.reset();
       form.setFieldsValue({

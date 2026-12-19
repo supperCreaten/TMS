@@ -40,9 +40,9 @@ export function EditProfileScreen({ navigation }: Props) {
     setError(null)
     try {
       const data = await getProfileApi()
-      setAccount(data?.account || "")
-      setPhone(data?.phone || "")
-      setEmail(data?.email || "")
+      setAccount(data?.account ?? "")
+      setPhone(data?.phone ?? "")
+      setEmail(data?.email ?? "")
       setSex(data?.sex === "女" ? "女" : "男")
     } catch (err) {
       setError(err instanceof Error ? err.message : "加载失败")

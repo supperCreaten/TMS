@@ -18,6 +18,11 @@ export type HttpRequestConfig = {
    * 默认 true；列表/静默刷新等场景传 false，避免与页面内 loading 叠加重闪。
    */
   showLoading?: boolean
+  /**
+   * 为 true 时不弹全局错误 Toast（启动恢复会话等静默校验场景）。
+   * 业务错误仍会抛出；401 仍会触发登出清理。
+   */
+  silent?: boolean
 }
 
 /** get/delete/post/put/patch 共用配置 */

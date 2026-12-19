@@ -329,13 +329,13 @@ export default function OrderWizard() {
       const data = await fetchOrderDetail(orderId).finally(() => {
         dispatch({ loading: false })
       })
-      const { cargoList = [], ...formValues } = data ?? {}
+      const { cargoList, ...formValues } = data ?? {}
       setFormsValues([
         { form: baseInfoForm, values: formValues },
         { form: senderForm, values: formValues },
         { form: receiverForm, values: formValues },
       ])
-      tableRef.current?.setTableData(cargoList.map(toCargoRow))
+      tableRef.current?.setTableData((cargoList ?? []).map(toCargoRow))
       refreshCargoTotals()
       if (Array.isArray(formValues.originText)) {
         dispatch({ sendAreaList: formValues.originText })

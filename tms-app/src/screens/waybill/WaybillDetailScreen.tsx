@@ -37,7 +37,7 @@ type Props = NativeStackScreenProps<WaybillStackParamList, "WaybillDetail">
 
 export function WaybillDetailScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets()
-  const { waybillId, waybillNo } = route.params
+  const { waybillId, waybillNo } = route.params ?? {}
   const [loading, setLoading] = useState(true)
   const [detail, setDetail] = useState<WaybillDetail | null>(null)
   const [error, setError] = useState<string | null>(null)

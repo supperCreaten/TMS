@@ -12,7 +12,7 @@ export function normalizeUserInfoRes(res?: unknown): UserInfoPayload {
   const data = unwrapData<UserInfoRes>(res);
   if (data?.user != null) {
     return {
-      userInfo: data.user,
+      userInfo: data?.user ?? {},
       permissions: data.permissions ?? [],
       roles: data.roles ?? [],
     };

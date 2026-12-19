@@ -76,9 +76,11 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
 
       setPendingCount(pendingRows.length)
       setTransitCount(transitRows.length)
-      setSignedTodayCount(signedRows.filter((row) => isSameDay(row.actualReceiveTime || row.createTime)).length)
+      setSignedTodayCount(
+        (signedRows ?? []).filter((row) => isSameDay(row?.actualReceiveTime ?? row?.createTime)).length,
+      )
 
-      const task = pendingRows[0] ?? transitRows[0] ?? null
+      const task = pendingRows?.[0] ?? transitRows?.[0] ?? null
       setCurrentTask(task)
     } finally {
       setLoading(false)
@@ -107,7 +109,7 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
   }, [currentTask, goWaybill])
 
   const onDepart = useCallback(async () => {
-    if (!currentTask || departing) return
+    if (!currentTask || currentTask?.waybillId == null || departing) return
     setDeparting(true)
     await departMyWaybill(currentTask.waybillId).finally(() => {
       setDeparting(false)
@@ -118,16 +120,16 @@ export function CompanyHomePanel({ navigation, userName, companyName }: Props) {
 
   const taskMeta = useMemo(() => {
     if (!currentTask) return null
-    const order = currentTask.order
-    const statusColor = getWaybillStatusColor(currentTask.waybillStatus)
+    const order = currentTask?.order
+    const statusColor = getWaybillStatusColor(currentTask?.waybillStatus)
     return {
       statusColor,
-      statusTitle: activeStatusTitle(currentTask.waybillStatus, currentTask.waybillStatusText),
+      statusTitle: activeStatusTitle(currentTask?.waybillStatus, currentTask?.waybillStatusText),
       origin: routeRegion(order?.originText),
       destination: routeRegion(order?.destinationText),
-      cargo: currentTask.cargoName || "—",
-      plate: currentTask.plateNo || "—",
-      canDepart: currentTask.waybillStatus === WaybillStatus.PendingDepart,
+      cargo: currentTask?.cargoName ?? "—",
+      plate: currentTask?.plateNo ?? "—",
+      canDepart: currentTask?.waybillStatus === WaybillStatus.PendingDepart,
     }
   }, [currentTask])
 

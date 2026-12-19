@@ -141,7 +141,7 @@ export default memo(function AssignDriverPicker(props: AssignDriverPickerProps) 
       pageSize: 200,
       ...ASSIGNABLE_VEHICLE_QUERY,
     }).catch(() => ({ rows: [] as VehicleRow[], total: 0 }))
-    const types = [...new Set((page.rows ?? []).map((item) => `${item.vehicleType ?? ""}`.trim()).filter(Boolean))]
+    const types = [...new Set((page?.rows ?? []).map((item) => `${item?.vehicleType ?? ""}`.trim()).filter(Boolean))]
     setTypeOptions(
       types
         .sort((a, b) => a.localeCompare(b, "zh-CN"))
@@ -171,7 +171,7 @@ export default memo(function AssignDriverPicker(props: AssignDriverPickerProps) 
     })
       .then((page) => {
         const lengths = [
-          ...new Set((page.rows ?? []).map((item) => `${item.vehicleLength ?? ""}`.trim()).filter(Boolean)),
+          ...new Set((page?.rows ?? []).map((item) => `${item?.vehicleLength ?? ""}`.trim()).filter(Boolean)),
         ]
         setLengthOptions(
           lengths

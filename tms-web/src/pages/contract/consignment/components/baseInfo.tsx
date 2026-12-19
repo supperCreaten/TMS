@@ -24,7 +24,7 @@ export default function BaseInfo() {
       { label: "关联订单号", content: detailInfo?.orderNo },
       { label: "甲方", content: detailInfo?.partyA },
       { label: "乙方", content: detailInfo?.partyB },
-      { label: "合同金额", content: <>{detailInfo?.contractAmount ? `${detailInfo.contractAmount}元` : "-"}</> },
+      { label: "合同金额", content: <>{detailInfo?.contractAmount != null ? `${detailInfo?.contractAmount}元` : "-"}</> },
       { label: "客户报价", content: detailInfo?.customerQuote },
       { label: "合同开始时间", content: detailInfo?.contractStartTime },
       { label: "合同结束时间", content: detailInfo?.contractEndTime },

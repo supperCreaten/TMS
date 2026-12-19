@@ -190,13 +190,13 @@ export default function ImportDialog(props: ImportDialogProps) {
       const formData = new FormData()
       formData.append("file", file)
       formData.append("partialCommit", `${partialCommit}`)
-      const data = await importFile(formData)
+      const data = (await importFile(formData)) ?? {}
       setResult(data)
-      const imported = (data.successCount ?? 0) > 0
-      if (data.message) {
-        showMessage(data.message, imported && !(data.failCount ?? 0) ? "success" : imported ? "warning" : "error")
+      const imported = (data?.successCount ?? 0) > 0
+      if (data?.message) {
+        showMessage(data?.message, imported && !(data?.failCount ?? 0) ? "success" : imported ? "warning" : "error")
       }
-      if (imported && !(data.failCount ?? 0)) {
+      if (imported && !(data?.failCount ?? 0)) {
         onClose(true)
       }
     } catch {
@@ -333,13 +333,13 @@ export default function ImportDialog(props: ImportDialogProps) {
               {resultTone === "error" ? <CloseCircleIcon /> : <CheckCircleIcon />}
             </div>
             <div className="import-dialog__result-main">
-              <div className="import-dialog__result-msg">{result.message}</div>
+              <div className="import-dialog__result-msg">{result?.message}</div>
               <div className="import-dialog__result-stats">
-                <span>合计 {result.totalCount ?? 0}</span>
-                <span>成功 {result.successCount ?? 0}</span>
-                <span>失败 {result.failCount ?? 0}</span>
+                <span>合计 {result?.totalCount ?? 0}</span>
+                <span>成功 {result?.successCount ?? 0}</span>
+                <span>失败 {result?.failCount ?? 0}</span>
               </div>
-              {result.errorFileBase64 ? (
+              {result?.errorFileBase64 ? (
                 <Button size="small" variant="outline" icon={<DownloadIcon />} onClick={handleDownloadErrorLog}>
                   下载错误日志
                 </Button>

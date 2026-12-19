@@ -1,5 +1,6 @@
 import { WaybillDetail, WaybillItem, WaybillOrderInfo } from "../interface"
 import { http } from "../utils/http"
+import type { HttpRequestOptions } from "../utils/http"
 
 export type WaybillPageResult = {
   rows: WaybillItem[]
@@ -14,10 +15,14 @@ export type MyWaybillQuery = {
 }
 
 /** 司机端：我的运单列表（服务端按登录 user_id 过滤，社会/公司司机通用） */
-export async function queryMyWaybills(data: MyWaybillQuery | Record<string, unknown>) {
+export async function queryMyWaybills(
+  data: MyWaybillQuery | Record<string, unknown>,
+  options?: HttpRequestOptions,
+) {
   return http.post<WaybillPageResult>("/waybill/tabulation/myPageQuery", data, {
     auth: true,
     showLoading: false,
+    ...options,
   })
 }
 

@@ -51,14 +51,14 @@ export default function AuthRole(props: AuthRoleProps) {
           pageSize: 200,
           status: "0",
           companyType,
-          ...(companyType === "customer" || companyType === "carrier" ? { companyId: detail.companyId } : {}),
+          ...(companyType === "customer" || companyType === "carrier" ? { companyId: detail?.companyId } : {}),
         })
-        const rows = Array.isArray(roleRes?.rows) ? roleRes.rows : []
+        const rows = roleRes?.rows ?? []
         dispatch({
           roleOptions: rows.map((item) => ({
-            roleId: `${item.roleId}`,
-            roleName: item.roleName,
-            roleKey: item.roleKey,
+            roleId: `${item?.roleId ?? ""}`,
+            roleName: item?.roleName,
+            roleKey: item?.roleKey,
           })),
           roleIds: (detail?.roleIds ?? []).map((id) => `${id}`),
         })

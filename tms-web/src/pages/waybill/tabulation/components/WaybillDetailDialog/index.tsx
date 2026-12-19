@@ -222,7 +222,7 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
   const quantity = text(detail?.cargoQuantity ?? order?.totalQuantity)
   const weight = text(detail?.cargoWeight ?? order?.totalWeight)
   const limitHours = text(detail?.transportLimitHours)
-  const mileage = text(order?.estimatedMileage || "")
+  const mileage = text(order?.estimatedMileage ?? "")
   const transport = text(order?.transportTypeText ?? order?.transportType)
   const origin = joinRegion(order?.originText)
   const destination = joinRegion(order?.destinationText)

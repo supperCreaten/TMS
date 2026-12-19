@@ -314,7 +314,7 @@ export default function order() {
   const tabList = useMemo(() => {
     return ORDER_STATUS_TABS.map((tab) => ({
       ...tab,
-      label: `${tab.label} (${totalInfo[tab.value] || 0})`,
+      label: `${tab.label} (${totalInfo?.[tab.value] ?? 0})`,
     }))
   }, [totalInfo])
 

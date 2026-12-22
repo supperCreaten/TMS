@@ -16,6 +16,52 @@ export type {
 } from "@/interface"
 
 /**
+ * 解析查询条件：函数型即时取值，对象型直接使用。
+ *
+ * @param params 对象或返回查询条件的函数
+ * @returns 请求用的筛选参数
+ */
+function resolveSearchParams(
+  params: UseTableQueryOptions<TableRowData>["searchParams"],
+): Record<string, unknown> {
+  return typeof params === "function" ? (params() ?? {}) : (params ?? {})
+}
+
+/**
+ * 组装远程列表请求参数。
+ * 先合并筛选条件，再写入分页，避免 searchParams 覆盖 pageNum/pageSize。
+ *
+ * @param searchParams 当前查询条件
+ * @param enablePagination 是否附带分页参数
+ * @param page 页码
+ * @param size 每页条数
+ * @returns 发给 request 的完整参数
+ */
+function buildFetchParams(
+  searchParams: UseTableQueryOptions<TableRowData>["searchParams"],
+  enablePagination: boolean,
+  page: number,
+  size: number,
+): Record<string, unknown> {
+  return Object.assign(
+    {},
+    resolveSearchParams(searchParams),
+    enablePagination ? { pageNum: page, pageSize: size } : {},
+  )
+}
+
+/**
+ * 读取行主键。
+ *
+ * @param row 表格行
+ * @param keyField 主键字段名
+ * @returns 主键值
+ */
+function readRowKey(row: TableRowData, keyField: string) {
+  return (row as Record<string, unknown>)[keyField]
+}
+
+/**
  * 表格数据与分页。
  * - 远程：传 `request`；对象型 `searchParams` 变化会重置页码并重查；函数型在每次请求时取值。
  * - 本地：用 `setTableData` / `addRow` / `addRows` / `updateRow(ByKey)` / `removeRow(ByKey)`。
@@ -41,8 +87,8 @@ export default function useTableQuery<T extends TableRowData>(
   const [total, setTotal] = useState(0)
   const [dataSource, setDataSource] = useState<T[]>([])
 
-  const currentRef = useRef(current)
-  const pageSizeRef = useRef(pageSize)
+  /** 当前分页；请求与 refresh 读这里，避免闭包拿到旧页码 */
+  const pageRef = useRef({ current, pageSize })
   const searchParamsRef = useRef(searchParams)
   const requestRef = useRef(request)
   const dataSourceRef = useRef(dataSource)
@@ -51,8 +97,7 @@ export default function useTableQuery<T extends TableRowData>(
   /** 跳过 searchParams 首次 effect，避免与 autoRequest 重复请求 */
   const isFirstSearchParamsEffectRef = useRef(true)
 
-  currentRef.current = current
-  pageSizeRef.current = pageSize
+  pageRef.current = { current, pageSize }
   searchParamsRef.current = searchParams
   requestRef.current = request
   dataSourceRef.current = dataSource
@@ -65,14 +110,10 @@ export default function useTableQuery<T extends TableRowData>(
     [],
   )
 
-  const resolveSearchParams = useCallback(() => {
-    const params = searchParamsRef.current
-    return typeof params === "function" ? (params() ?? {}) : (params ?? {})
-  }, [])
-
   /**
    * 发起远程分页请求。
    * 通过 fetchId 丢弃过期响应，避免快速翻页时旧数据覆盖新数据。
+   * request / searchParams / 页码走 ref；enablePagination 很少变化，直接作为依赖。
    */
   const fetchData = useCallback(
     async (nextCurrent?: number, nextPageSize?: number) => {
@@ -85,33 +126,23 @@ export default function useTableQuery<T extends TableRowData>(
 
       setLoading(true)
       try {
-        const page = nextCurrent ?? currentRef.current
-        const size = nextPageSize ?? pageSizeRef.current
-        // 先合并筛选条件，再写入分页，避免 searchParams 覆盖 pageNum/pageSize
-        const data = await fetchRequest({
-          ...resolveSearchParams(),
-          ...(enablePagination
-            ? {
-                pageNum: page,
-                pageSize: size,
-              }
-            : {}),
-        })
+        const page = nextCurrent ?? pageRef.current.current
+        const size = nextPageSize ?? pageRef.current.pageSize
+        const data = await fetchRequest(buildFetchParams(searchParamsRef.current, enablePagination, page, size))
         if (!isLatest()) return
-        const rows = data?.rows ?? []
-        setDataSource(rows)
+        setDataSource(data?.rows ?? [])
         setTotal(data?.total ?? 0)
       } finally {
         if (isLatest()) setLoading(false)
       }
     },
-    [enablePagination, resolveSearchParams],
+    [enablePagination],
   )
 
   /** 页码重置为第 1 页（同步更新 state 与 ref） */
   const goFirstPage = useCallback(() => {
     setCurrent(1)
-    currentRef.current = 1
+    pageRef.current = { ...pageRef.current, current: 1 }
   }, [])
 
   /**
@@ -123,7 +154,7 @@ export default function useTableQuery<T extends TableRowData>(
       if (typeof requestRef.current !== "function") return
       if (opts?.resetCurrent) {
         goFirstPage()
-        await fetchData(1, pageSizeRef.current)
+        await fetchData(1, pageRef.current.pageSize)
         return
       }
       await fetchData()
@@ -136,6 +167,7 @@ export default function useTableQuery<T extends TableRowData>(
     (pageInfo: PageInfo) => {
       setCurrent(pageInfo.current)
       setPageSize(pageInfo.pageSize)
+      pageRef.current = { current: pageInfo.current, pageSize: pageInfo.pageSize }
       void fetchData(pageInfo.current, pageInfo.pageSize)
     },
     [fetchData],
@@ -146,6 +178,7 @@ export default function useTableQuery<T extends TableRowData>(
     (updater: (prev: T[]) => T[]) => {
       if (isRemote) return
       const next = updater(dataSourceRef.current)
+      if (next === dataSourceRef.current) return
       dataSourceRef.current = next
       setDataSource(next)
       setTotal(next.length)
@@ -191,7 +224,7 @@ export default function useTableQuery<T extends TableRowData>(
       patchLocalData((prev) => {
         let changed = false
         const next = prev.map((item) => {
-          if ((item as Record<string, unknown>)[keyField] !== key) return item
+          if (readRowKey(item, keyField) !== key) return item
           changed = true
           return { ...item, ...patch }
         })
@@ -217,7 +250,7 @@ export default function useTableQuery<T extends TableRowData>(
   const removeRowByKey = useCallback(
     (key: string | number, keyField = "id") => {
       patchLocalData((prev) => {
-        const next = prev.filter((item) => (item as Record<string, unknown>)[keyField] !== key)
+        const next = prev.filter((item) => readRowKey(item, keyField) !== key)
         return next.length === prev.length ? prev : next
       })
     },
@@ -227,11 +260,11 @@ export default function useTableQuery<T extends TableRowData>(
   /** 命令式读取当前 dataSource（走 ref，避免闭包过期） */
   const getDataSource = useCallback(() => dataSourceRef.current.slice(), [])
 
-  // 远程：函数型只做首次请求；对象型继续监听变化并重查
   const searchParamsKey = useMemo(
     () => (isSearchParamsGetter ? "" : JSON.stringify(searchParams ?? {})),
     [isSearchParamsGetter, searchParams],
   )
+  // 远程：函数型只做首次请求；对象型继续监听变化并重查
   useEffect(() => {
     if (!isRemote) return
 
@@ -247,7 +280,7 @@ export default function useTableQuery<T extends TableRowData>(
     }
 
     goFirstPage()
-    fetchData(1, pageSizeRef.current)
+    fetchData(1, pageRef.current.pageSize)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParamsKey])
 

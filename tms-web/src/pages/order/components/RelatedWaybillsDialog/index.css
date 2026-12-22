@@ -1,7 +1,45 @@
+/*
+ * 弹窗主体默认 overflow-y:auto，分页会跟着整页滚动。
+ * 这里关掉主体滚动，改由列表区单独滚动，分页固定在底部。
+ */
+.t-dialog.related-waybill-dialog .t-dialog__body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.t-dialog.related-waybill-dialog .basic-dialog__body-inner {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.related-waybill-dialog__layout {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+
 .related-waybill-dialog__body {
-  max-height: 64vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(64vh, calc(100vh - 240px));
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 2px 2px 4px;
+}
+
+.related-waybill-dialog__pager {
+  flex-shrink: 0;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--td-component-border);
+  background: var(--td-bg-color-container);
 }
 
 .related-waybill-dialog__state {

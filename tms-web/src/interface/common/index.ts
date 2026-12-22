@@ -47,24 +47,6 @@ export interface UseTableQueryOptions<T extends TableRowData> {
   searchParams?: Record<string, unknown> | (() => Record<string, unknown>)
 }
 
-/** useTableQuery reducer 状态 */
-export interface TableQueryState<T extends TableRowData = TableRowData> {
-  current: number
-  pageSize: number
-  loading: boolean
-  total: number
-  dataSource: T[]
-}
-
-/** useTableQuery reducer action */
-export type TableQueryAction<T extends TableRowData = TableRowData> =
-  | { type: "FETCH_START" }
-  | { type: "FETCH_SUCCESS"; rows: T[]; total: number }
-  | { type: "FETCH_END" }
-  | { type: "PAGE_CHANGE"; current: number; pageSize: number }
-  | { type: "GO_FIRST" }
-  | { type: "SET_DATA"; dataSource: T[]; total: number }
-
 /** 单字段校验规则 */
 export interface TableFieldRule<T extends TableRowData> {
   /** 字段名 */

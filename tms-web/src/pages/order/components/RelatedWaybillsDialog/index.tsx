@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
-import { CallIcon, CartIcon, TimeIcon, UserIcon, VehicleIcon } from "tdesign-icons-react"
-import { Button, Loading, MessagePlugin, Tag, type TagProps } from "tdesign-react"
+import {
+  CalculationIcon,
+  CallIcon,
+  CartIcon,
+  CatalogIcon,
+  DashboardIcon,
+  MeasurementIcon,
+  TimeIcon,
+  UserIcon,
+  VehicleIcon,
+} from "tdesign-icons-react"
+import { Button, Loading, MessagePlugin, Pagination, Tag, type TagProps } from "tdesign-react"
 import BasicDialog from "@/components/BasicDialog"
 import { confirmReceiveOrder } from "@/api/order"
 import { tabulationPageQuery } from "@/api/tabulation"
 import type { TabulationCargoItem, TabulationRow } from "@/interface"
 import { getTabulationStatusTagTheme } from "@/pages/waybill/tabulation/constants"
-import WaybillDetailDialog from "@/pages/waybill/tabulation/components/WaybillDetailDialog"
 import "./index.css"
 
 type RelatedWaybillsDialogProps = {
@@ -33,8 +42,14 @@ const RECEIVE_TAG: Record<string, { theme: "default" | "warning" | "success" | "
   delivered: { theme: "warning", label: "待确认" },
   confirmed: { theme: "success", label: "已确认" },
 }
-
-function text(value: TabulationRow[keyof TabulationRow]) {
+const CARGO_INFO: { key: keyof TabulationCargoItem; label: string; icon: ReactNode }[] = [
+  { key: "cargoName", label: "货物名称", icon: <CartIcon size={16} /> },
+  { key: "cargoTypeText", label: "货物类型", icon: <CatalogIcon size={16} /> },
+  { key: "unitText", label: "单位", icon: <MeasurementIcon size={16} /> },
+  { key: "quantity", label: "数量", icon: <CalculationIcon size={16} /> },
+  { key: "weight", label: "重量", icon: <DashboardIcon size={16} /> },
+]
+function text(value: unknown) {
   if (value == null || value === "") return "—"
   return `${value}`
 }
@@ -109,8 +124,7 @@ function summarizeReceive(cargos: TabulationCargoItem[] | undefined, waybillStat
   }
 
   // 待客户确认 / 已签收 但货物尚未刷成 delivered 时，仍允许客户确认本运单货物
-  const awaitCustomer =
-    waybillStatus === "pending_confirm" || waybillStatus === "signed"
+  const awaitCustomer = waybillStatus === "pending_confirm" || waybillStatus === "signed"
   const confirmIds =
     deliveredIds.length > 0
       ? deliveredIds
@@ -140,12 +154,12 @@ function summarizeReceive(cargos: TabulationCargoItem[] | undefined, waybillStat
 function WaybillCard({
   row,
   confirming,
-  onOpenDetail,
+  onOpenDetail = () => {},
   onConfirmReceive,
 }: {
   row: TabulationRow
   confirming: boolean
-  onOpenDetail: (target: DetailTarget) => void
+  onOpenDetail?: (target: DetailTarget) => void
   onConfirmReceive: (row: TabulationRow, cargoIds: Array<string | number>) => void
 }) {
   const theme = getTabulationStatusTagTheme(row.waybillStatus)
@@ -177,26 +191,29 @@ function WaybillCard({
           {row.waybillStatusText || "—"}
         </Tag>
       </div>
-
-      <div className="related-waybill-card__metrics">
-        <Metric label="数量" value={text(row.cargoQuantity)} extra={<CartIcon size={14} />} />
-        <Metric
-          label="重量"
-          value={text(row.cargoWeight)}
-          extra={<span className="related-waybill-metric__unit">kg</span>}
-        />
-      </div>
-
       <div className="related-waybill-card__section">
         <SectionTitle>运力信息</SectionTitle>
         <div className="related-waybill-card__grid">
           <MetaItem icon={<VehicleIcon size={16} />} label="车牌" value={text(row.plateNo)} />
           <MetaItem icon={<UserIcon size={16} />} label="司机" value={text(row.driverName)} />
           <MetaItem icon={<CallIcon size={16} />} label="电话" value={text(row.driverPhone)} />
-          <MetaItem icon={<CartIcon size={16} />} label="货物" value={text(row.cargoName)} />
         </div>
       </div>
-
+      <div className="related-waybill-card__section">
+        <SectionTitle>货物信息</SectionTitle>
+        <div className="related-waybill-card__grid">
+          {row?.cargoList?.map((cargo) => {
+            return CARGO_INFO.map((v) => (
+              <MetaItem
+                key={`${cargo?.cargoId}-${v.key}`}
+                icon={v.icon}
+                label={v.label}
+                value={text(cargo?.[v.key])}
+              />
+            ))
+          })}
+        </div>
+      </div>
       <div className="related-waybill-card__timeline">
         <SectionTitle>运输节点</SectionTitle>
         <div className="related-waybill-timeline">
@@ -238,41 +255,35 @@ function WaybillCard({
  * 订单关联运单弹窗：按 orderId 拉取运单，以卡片摘要展示；在此确认收货。
  */
 export default function RelatedWaybillsDialog(props: RelatedWaybillsDialogProps) {
-  const { orderId, orderNo, onClose } = props
+  const { orderId, onClose } = props
   const [loading, setLoading] = useState(true)
   const [rows, setRows] = useState<TabulationRow[]>([])
-  const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | number | null>(null)
-
+  const [pageInfo, setPageInfo] = useState<{ pageNum: number; pageSize: number; total: number }>({
+    pageNum: 1,
+    pageSize: 20,
+    total: 0,
+  })
   const loadRows = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await tabulationPageQuery<TabulationRow>({ orderId, pageNum: 1, pageSize: 100 })
+      const data = await tabulationPageQuery<TabulationRow>({
+        orderId,
+        pageNum: pageInfo.pageNum,
+        pageSize: pageInfo.pageSize,
+      })
       setRows(data?.rows ?? [])
+      setPageInfo((pre) => ({ ...pre, total: data?.total ?? 0 }))
     } catch {
       setRows([])
     } finally {
       setLoading(false)
     }
-  }, [orderId])
+  }, [orderId, pageInfo.pageNum, pageInfo.pageSize])
 
   useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    void tabulationPageQuery<TabulationRow>({ orderId, pageNum: 1, pageSize: 100 })
-      .then((data) => {
-        if (!cancelled) setRows(data?.rows ?? [])
-      })
-      .catch(() => {
-        if (!cancelled) setRows([])
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [orderId])
+    void loadRows()
+  }, [loadRows])
 
   const handleConfirmReceive = useCallback(
     async (row: TabulationRow, cargoIds: Array<string | number>) => {
@@ -295,42 +306,64 @@ export default function RelatedWaybillsDialog(props: RelatedWaybillsDialogProps)
     },
     [loadRows],
   )
-
-  const countSuffix = loading ? "" : `（${rows.length}）`
-  const header = orderNo ? `关联运单 · ${orderNo}${countSuffix}` : `关联运单${countSuffix}`
-
+  const onCurrentChange = (pageNum: number) => {
+    setPageInfo((pre) => ({ ...pre, pageNum }))
+  }
+  const onPageSizeChange = (pageSize: number) => {
+    setPageInfo((pre) => ({ ...pre, pageNum: 1, pageSize }))
+  }
   return (
     <>
-      <BasicDialog visible header={header} width={620} footer={false} onClose={onClose}>
-        <div className="related-waybill-dialog__body">
-          {loading ? (
-            <div className="related-waybill-dialog__state">
-              <Loading text="加载中..." />
-            </div>
-          ) : rows.length === 0 ? (
-            <div className="related-waybill-dialog__state related-waybill-dialog__state--empty">暂无关联运单</div>
-          ) : (
-            <ul className="related-waybill-dialog__list">
-              {rows.map((row) => (
-                <WaybillCard
-                  key={`${row.waybillId}`}
-                  row={row}
-                  confirming={confirmingId === row.waybillId}
-                  onOpenDetail={setDetailTarget}
-                  onConfirmReceive={handleConfirmReceive}
-                />
-              ))}
-            </ul>
-          )}
+      <BasicDialog
+        visible
+        header="关联运单信息"
+        width={800}
+        footer={false}
+        dialogClassName="related-waybill-dialog"
+        onClose={onClose}
+      >
+        <div className="related-waybill-dialog__layout">
+          <div className="related-waybill-dialog__body">
+            {loading ? (
+              <div className="related-waybill-dialog__state">
+                <Loading text="加载中..." />
+              </div>
+            ) : rows.length === 0 ? (
+              <div className="related-waybill-dialog__state related-waybill-dialog__state--empty">暂无关联运单</div>
+            ) : (
+              <ul className="related-waybill-dialog__list">
+                {rows.map((row) => (
+                  <WaybillCard
+                    key={`${row.waybillId}`}
+                    row={row}
+                    confirming={confirmingId === row.waybillId}
+                    // onOpenDetail={setDetailTarget}
+                    onConfirmReceive={handleConfirmReceive}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="related-waybill-dialog__pager">
+            <Pagination
+              total={pageInfo.total}
+              current={pageInfo.pageNum}
+              pageSize={pageInfo.pageSize}
+              pageSizeOptions={[20, 30, 100, 200]}
+              onCurrentChange={onCurrentChange}
+              onPageSizeChange={onPageSizeChange}
+              selectProps={{
+                popupProps: {
+                  overlayStyle: { fontWeight: "normal" },
+                  overlayInnerStyle: { fontWeight: "normal" },
+                  overlayClassName: "pagination-num-custom-overlay-class",
+                  overlayInnerClassName: "pagination-num-custom-overlay-inner-class",
+                },
+              }}
+            />
+          </div>
         </div>
       </BasicDialog>
-      {detailTarget != null && (
-        <WaybillDetailDialog
-          waybillId={detailTarget.waybillId}
-          waybillNo={detailTarget.waybillNo}
-          onClose={() => setDetailTarget(null)}
-        />
-      )}
     </>
   )
 }

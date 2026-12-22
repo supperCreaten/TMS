@@ -66,11 +66,11 @@ function joinRegion(parts?: string[]) {
 function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
   const empty = value === "—"
   return (
-    <div className="wb-metric">
-      <div className="wb-metric__label">{label}</div>
-      <div className={`wb-metric__value${empty ? " is-empty" : ""}`} title={empty ? undefined : `${value}${unit ?? ""}`}>
-        {value}
-        {!empty && unit ? <span className="wb-metric__unit">{unit}</span> : null}
+    <div className="wd-metric">
+      <div className="wd-metric__label">{label}</div>
+      <div className={`wd-metric__value${empty ? " is-empty" : ""}`} title={empty ? undefined : `${value}${unit ?? ""}`}>
+        <span className="wd-metric__num">{value}</span>
+        {!empty && unit ? <span className="wd-metric__unit">{unit}</span> : null}
       </div>
     </div>
   )
@@ -89,11 +89,11 @@ function Field({
 }) {
   const empty = value === "—"
   return (
-    <div className={`wb-field${multiline ? " is-multiline" : ""}`}>
-      <span className="wb-field__icon">{icon}</span>
+    <div className={`wd-field${multiline ? " is-multiline" : ""}`}>
+      <span className="wd-field__icon">{icon}</span>
       <div className="min-w-0 flex-1">
-        <div className="wb-field__label">{label}</div>
-        <div className={`wb-field__value${empty ? " is-empty" : ""}${multiline ? " is-wrap" : ""}`} title={value}>
+        <div className="wd-field__label">{label}</div>
+        <div className={`wd-field__value${empty ? " is-empty" : ""}${multiline ? " is-wrap" : ""}`} title={value}>
           {value}
         </div>
       </div>
@@ -115,9 +115,9 @@ function Panel({
   className?: string
 }) {
   return (
-    <section className={`wb-panel${className ? ` ${className}` : ""}`}>
-      <div className="wb-panel__title">
-        <span className="wb-panel__title-icon">{icon}</span>
+    <section className={`wd-panel${className ? ` ${className}` : ""}`}>
+      <div className="wd-panel__title">
+        <span className="wd-panel__title-icon">{icon}</span>
         {title}
         {extra}
       </div>
@@ -129,11 +129,11 @@ function Panel({
 function TimelineItem({ label, value, done }: { label: string; value: string; done: boolean }) {
   const empty = value === "—"
   return (
-    <div className={`wb-timeline__item${done ? " is-done" : ""}`}>
-      <span className="wb-timeline__dot" />
+    <div className={`wd-timeline__item${done ? " is-done" : ""}`}>
+      <span className="wd-timeline__dot" />
       <div className="min-w-0 flex-1">
-        <div className="wb-timeline__label">{label}</div>
-        <div className={`wb-timeline__value${empty ? " is-empty" : ""}`} title={value}>
+        <div className="wd-timeline__label">{label}</div>
+        <div className={`wd-timeline__value${empty ? " is-empty" : ""}`} title={value}>
           {value}
         </div>
       </div>
@@ -439,33 +439,33 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
       onClose={onClose}
     >
       {loading ? (
-        <div className="wb-detail__state">
+        <div className="wd-detail__state">
           <Loading text="正在加载中..." />
         </div>
       ) : (
-        <div className="wb-detail" style={{ ["--wb-accent" as string]: accent }}>
-          <header className="wb-hero">
-            <div className="wb-hero__top">
-              <div className="wb-hero__identity">
-                <span className="wb-hero__badge">
+        <div className="wd-detail" style={{ ["--wd-accent" as string]: accent }}>
+          <header className="wd-hero">
+            <div className="wd-hero__top">
+              <div className="wd-hero__identity">
+                <span className="wd-hero__badge">
                   <VehicleIcon size={20} />
                 </span>
                 <div className="min-w-0">
-                  <div className="wb-hero__no" title={displayNo}>
+                  <div className="wd-hero__no" title={displayNo}>
                     {displayNo}
                   </div>
-                  <div className="wb-hero__order">
+                  <div className="wd-hero__order">
                     <FileIcon size={13} />
                     <span>关联订单</span>
                     {detail?.orderId && orderNo !== "—" ? (
-                      <button type="button" className="wb-hero__order-link" onClick={openOrder}>
+                      <button type="button" className="wd-hero__order-link" onClick={openOrder}>
                         {orderNo}
                       </button>
                     ) : (
-                      <span className="wb-hero__order-muted">{orderNo}</span>
+                      <span className="wd-hero__order-muted">{orderNo}</span>
                     )}
                     {order?.orderStatusText || order?.orderStatus ? (
-                      <span className="wb-hero__order-status">
+                      <span className="wd-hero__order-status">
                         {order?.orderStatusText ?? order?.orderStatus}
                       </span>
                     ) : null}
@@ -477,38 +477,38 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
               </Tag>
             </div>
 
-            <div className="wb-route">
-              <div className="wb-route__point">
-                <span className="wb-route__tag is-origin">装</span>
+            <div className="wd-route">
+              <div className="wd-route__point">
+                <span className="wd-route__tag is-origin">装</span>
                 <div className="min-w-0">
-                  <div className="wb-route__city" title={origin}>
+                  <div className="wd-route__city" title={origin}>
                     {origin}
                   </div>
-                  <div className="wb-route__addr" title={text(order?.senderAddress)}>
+                  <div className="wd-route__addr" title={text(order?.senderAddress)}>
                     {text(order?.senderAddress)}
                   </div>
                 </div>
               </div>
-              <div className="wb-route__mid">
-                <span className="wb-route__arrow">→</span>
-                <span className="wb-route__mileage">
+              <div className="wd-route__mid">
+                <span className="wd-route__arrow">→</span>
+                <span className="wd-route__mileage">
                   {mileage === "—" ? "预计里程 —" : `${mileage} km`}
                 </span>
               </div>
-              <div className="wb-route__point">
-                <span className="wb-route__tag is-dest">卸</span>
+              <div className="wd-route__point">
+                <span className="wd-route__tag is-dest">卸</span>
                 <div className="min-w-0">
-                  <div className="wb-route__city" title={destination}>
+                  <div className="wd-route__city" title={destination}>
                     {destination}
                   </div>
-                  <div className="wb-route__addr" title={text(order?.receiverAddress)}>
+                  <div className="wd-route__addr" title={text(order?.receiverAddress)}>
                     {text(order?.receiverAddress)}
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="wb-hero__metrics">
+            <div className="wd-hero__metrics">
               <Metric label="货物件数" value={cargoRows.length ? `${cargoRows.length}` : "—"} unit="种" />
               <Metric label="货物数量" value={quantity} />
               <Metric label="货物重量" value={weight} unit="kg" />
@@ -518,9 +518,9 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
             </div>
           </header>
 
-          <div className="wb-detail__row">
+          <div className="wd-detail__row">
             <Panel icon={<LocationIcon size={14} />} title="发货信息">
-              <div className="wb-fields wb-fields--2">
+              <div className="wd-fields wd-fields--2">
                 <Field icon={<UserIcon size={16} />} label="发货人" value={text(order?.senderName)} />
                 <Field icon={<CallIcon size={16} />} label="发货电话" value={text(order?.senderPhone)} />
                 <Field
@@ -534,7 +534,7 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
             </Panel>
 
             <Panel icon={<LocationIcon size={14} />} title="收货信息">
-              <div className="wb-fields wb-fields--2">
+              <div className="wd-fields wd-fields--2">
                 <Field icon={<UserIcon size={16} />} label="收货人" value={text(order?.receiverName)} />
                 <Field icon={<CallIcon size={16} />} label="收货电话" value={text(order?.receiverPhone)} />
                 <Field
@@ -551,10 +551,10 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
           <Panel
             icon={<CartIcon size={14} />}
             title="货物明细"
-            extra={<span className="wb-panel__count">{cargoRows.length} 条</span>}
+            extra={<span className="wd-panel__count">{cargoRows.length} 条</span>}
           >
             {cargoRows.length === 0 ? (
-              <div className="wb-cargo-empty">暂无货物明细</div>
+              <div className="wd-cargo-empty">暂无货物明细</div>
             ) : (
               <Table
                 rowKey="rowKey"
@@ -564,14 +564,14 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
                 bordered
                 hover
                 maxHeight={cargoRows.length > 8 ? 360 : undefined}
-                className="wb-cargo-table"
+                className="wd-cargo-table"
               />
             )}
           </Panel>
 
-          <div className="wb-detail__row wb-detail__row--3">
+          <div className="wd-detail__row wd-detail__row--3">
             <Panel icon={<VehicleIcon size={14} />} title="运力信息">
-              <div className="wb-fields wb-fields--stack">
+              <div className="wd-fields wd-fields--stack">
                 <Field icon={<UserIcon size={16} />} label="司机" value={text(detail?.driverName)} />
                 <Field icon={<CallIcon size={16} />} label="司机电话" value={text(detail?.driverPhone)} />
                 <Field icon={<VehicleIcon size={16} />} label="车牌号" value={text(detail?.plateNo)} />
@@ -580,7 +580,7 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
             </Panel>
 
             <Panel icon={<FileIcon size={14} />} title="订单摘要">
-              <div className="wb-fields wb-fields--stack">
+              <div className="wd-fields wd-fields--stack">
                 <Field icon={<UserIcon size={16} />} label="客户" value={text(order?.customerName)} />
                 <Field icon={<VehicleIcon size={16} />} label="承运商" value={text(order?.carrierName)} />
                 <Field
@@ -597,7 +597,7 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
             </Panel>
 
             <Panel icon={<TimeIcon size={14} />} title="运输节点">
-              <div className="wb-timeline">
+              <div className="wd-timeline">
                 <TimelineItem
                   label="创建时间"
                   value={text(detail?.createTime)}
@@ -628,20 +628,20 @@ export default function WaybillDetailDialog(props: WaybillDetailDialogProps) {
           </div>
 
           {(waybillRemark || orderRemark || driverRemark) && (
-            <div className="wb-detail__row wb-detail__row--remarks">
+            <div className="wd-detail__row wd-detail__row--remarks">
               {waybillRemark ? (
                 <Panel icon={<FileIcon size={14} />} title="运单备注">
-                  <div className="wb-remark">{waybillRemark}</div>
+                  <div className="wd-remark">{waybillRemark}</div>
                 </Panel>
               ) : null}
               {orderRemark ? (
                 <Panel icon={<FileIcon size={14} />} title="订单备注">
-                  <div className="wb-remark">{orderRemark}</div>
+                  <div className="wd-remark">{orderRemark}</div>
                 </Panel>
               ) : null}
               {driverRemark ? (
                 <Panel icon={<FileIcon size={14} />} title="给司机备注">
-                  <div className="wb-remark">{driverRemark}</div>
+                  <div className="wd-remark">{driverRemark}</div>
                 </Panel>
               ) : null}
             </div>

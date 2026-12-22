@@ -16,7 +16,7 @@ const baseURL = import.meta.env.VITE_API_URL;
 const REFRESH_URL = "/api/refreshToken";
 const UNAUTHORIZED = 401;
 const DEFAULT_ERROR_MSG = "系统错误，请稍后再试";
-const FORM_DATA_MIN_TIMEOUT = 60_000;
+const FORM_DATA_MIN_TIMEOUT = 15 * 1000;
 
 type RetryableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
@@ -32,7 +32,7 @@ export type { AppRequest } from "@/interface";
 
 const service = axios.create({
   baseURL,
-  timeout: 5000,
+  timeout: 10 * 1000,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json;charset=utf-8",

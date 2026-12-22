@@ -46,7 +46,7 @@ public class TmsTabulationController extends BaseController {
      * @param query 运单查询条件
      * @return 分页数据
      */
-    @PreAuthorize("@ss.hasPermi('waybill:tabulation:list')")
+    @PreAuthorize("@ss.hasPermi('waybill:tabulation:list','order:list')")
     @Operation(summary = "运单分页列表")
     @PostMapping("/pageQuery")
     public AjaxResult pageQuery(@RequestBody(required = false) TmsTabulationQuery query) {
@@ -117,7 +117,7 @@ public class TmsTabulationController extends BaseController {
      * @param id 运单编号
      * @return 运单详情信息
      */
-    @PreAuthorize("@ss.hasPermi('waybill:tabulation:detail')")
+    @PreAuthorize("@ss.hasPermi('waybill:tabulation:detail','order:detail','order:list')")
     @Operation(summary = "运单详情")
     @PostMapping("/queryById/{id}")
     public AjaxResult queryById(@PathVariable("id") Long id) {
